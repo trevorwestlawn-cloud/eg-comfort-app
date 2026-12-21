@@ -1185,7 +1185,7 @@ function Footer() {
           <div>
             <div style={{ fontSize: 11, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Service Area</div>
             <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.8, margin: 0 }}>
-              Now serving Dallas–Fort Worth and surrounding North Texas communities. Expanding to new markets — contact us to check availability in your area.
+              Serving McKinney, Frisco, Prosper, Celina, Allen, Plano, Fairview, Lucas, Trophy Club, Southlake, Westlake, Roanoke, Keller, Colleyville, Flower Mound, Argyle and Highland Village, and the rest of Dallas–Fort Worth. Not on the list? Call us to check your area.
             </p>
           </div>
         </div>
