@@ -1073,7 +1073,7 @@ function Footer() {
                 <div style={{ fontSize: 10, color: C.sky, letterSpacing: "0.14em", textTransform: "uppercase" }}>Energy Guys</div>
               </div>
             </div>
-            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Diagnostic-based home performance for homeowners who want real answers.</p>
+            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Energy Guys Comfort, LLC is a Texas-based residential energy-efficiency company specializing in Aeroseal duct sealing, duct leakage testing, and home comfort improvements.</p>
             <a href="tel:4698636262" style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>(469) 863-6262</a>
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
