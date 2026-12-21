@@ -186,11 +186,16 @@ function Header() {
         </nav>
 
         <div style={{ display: "flex", gap: 10 }} className="eg-cta">
-          <BtnGhost href="tel:4698636262" style={{ fontSize: 13, padding: "9px 16px" }}>(469) 863-6262</BtnGhost>
+          <BtnGhost href="tel:+14698636262" style={{ fontSize: 13, padding: "9px 16px" }}>(469) 863-6262</BtnGhost>
           <BtnPrimary onClick={() => scrollTo("score")} style={{ fontSize: 13, padding: "9px 18px" }}>Get My Score</BtnPrimary>
         </div>
 
-        <button onClick={() => setOpen(!open)} className="eg-ham" style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, padding: 6 }}>
+        <a href="tel:+14698636262" className="eg-mcall" aria-label="Call EG Comfort at (469) 863-6262"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: "auto", marginRight: 6, background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 13, textDecoration: "none", borderRadius: 999, padding: "8px 14px" }}>
+          <svg viewBox="0 0 24 24" width={15} height={15} fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+          Call
+        </a>
+        <button onClick={() => setOpen(!open)} className="eg-ham" aria-label="Menu" style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, padding: 6 }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width={22} height={22}>
             {open ? <path strokeLinecap="round" d="M6 18 18 6M6 6l12 12" /> : <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />}
           </svg>
@@ -206,11 +211,15 @@ function Header() {
             </button>
           ))}
           <BtnPrimary onClick={() => { scrollTo("score"); setOpen(false); }} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Get My Score</BtnPrimary>
+          <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+            <BtnGhost href="tel:+14698636262" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Call (469) 863-6262</BtnGhost>
+            <BtnGhost href="mailto:admin@egcomfort.com" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Email us</BtnGhost>
+          </div>
         </div>
       )}
 
       <style>{`
-        @media(min-width:768px){.eg-ham{display:none!important}}
+        @media(min-width:768px){.eg-ham,.eg-mcall{display:none!important}}
         @media(max-width:767px){.eg-nav,.eg-cta{display:none!important}}
       `}</style>
     </header>
@@ -1007,7 +1016,7 @@ function LeadForm() {
       </div>
       {status === "error" && (
         <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#fca5a5" }}>
-          Couldn't submit — please call (469) 863-6262 or email admin@egcomfort.com.
+          Couldn't submit — please call <a href="tel:+14698636262" style={{ color: "#fca5a5" }}>(469) 863-6262</a> or email <a href="mailto:admin@egcomfort.com" style={{ color: "#fca5a5" }}>admin@egcomfort.com</a>.
         </div>
       )}
       <button type="submit" disabled={status === "submitting"} style={{
@@ -1058,7 +1067,7 @@ function CTA() {
 
             <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 24 }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: C.faint, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Prefer to talk?</div>
-              <a href="tel:4698636262" style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>(469) 863-6262</a>
+              <a href="tel:+14698636262" style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>(469) 863-6262</a>
               <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 14, textDecoration: "none" }}>admin@egcomfort.com</a>
             </div>
           </div>
@@ -1089,7 +1098,7 @@ function Footer() {
               </div>
             </div>
             <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Energy Guys Comfort, LLC is a Texas-based residential energy-efficiency company specializing in Aeroseal duct sealing, duct leakage testing, and home comfort improvements.</p>
-            <a href="tel:4698636262" style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
+            <a href="tel:+14698636262" style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>(469) 863-6262</a>
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>admin@egcomfort.com</a>
