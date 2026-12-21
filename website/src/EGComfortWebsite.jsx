@@ -19,29 +19,14 @@ const C = {
 };
 
 // ─── Lead form configuration ────────────────────────────────────────────────
-// After signing up at https://formspree.io, create a form and paste its endpoint
-// below (format: https://formspree.io/f/XXXXXXXX). Free plan = 50 submissions/mo.
-// Lead form destination.
-//
-// To make submissions actually reach admin@egcomfort.com:
-//   1. Sign up at https://formspree.io (free tier is fine for lead forms)
-//   2. Create a new form with admin@egcomfort.com as the recipient
-//   3. Copy the form endpoint (looks like https://formspree.io/f/xldabcde)
-//   4. Set it in Vercel: Project Settings → Environment Variables →
-//      add VITE_FORMSPREE_ENDPOINT = <your endpoint>
-//      (or set it locally in .env.local for dev)
-//   5. Redeploy
-//
-// Until that env var is set, the form will still render, but on submit
-// it will fall back to the error message which points the visitor at
-// admin@egcomfort.com directly.
-//
-// Later, to route to Housecall Pro: replace the endpoint with a Vercel
-// serverless function that both emails admin@ and creates a customer
-// in HCP.
-const FORMSPREE_ENDPOINT =
-  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_FORMSPREE_ENDPOINT) ||
-  "https://formspree.io/f/YOUR_FORM_ID";
+// The form posts to /api/lead (website/api/lead.js), which sends the lead to
+// GoHighLevel and falls back to the Formspree email if GHL is unavailable.
+// See docs/ghl-inbound-lead-system-plan.md.
+const LEAD_ENDPOINT = "/api/lead";
+
+// Keep in sync with SMS_CONSENT_TEXT in website/api/lead.js.
+const SMS_CONSENT_TEXT =
+  "I agree to receive text messages from Energy Guys Comfort about my inquiry and appointment scheduling at the number provided. Consent is not a condition of purchase. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.";
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 const GradText = ({ children, style = {} }) => (
@@ -935,16 +920,16 @@ function FAQ() {
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
 function LeadForm() {
-  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "" });
+  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "", smsConsent: false, company: "" });
   const [status, setStatus] = useState("idle");
 
-  const update = (field) => (e) => setData(d => ({ ...d, [field]: e.target.value }));
+  const update = (field) => (e) => setData(d => ({ ...d, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
   const submit = async (e) => {
     e.preventDefault();
     setStatus("submitting");
     try {
-      const res = await fetch(FORMSPREE_ENDPOINT, {
+      const res = await fetch(LEAD_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(data),
@@ -973,7 +958,7 @@ function LeadForm() {
   const onBlur  = e => { e.currentTarget.style.borderColor = C.border; };
 
   return (
-    <form onSubmit={submit} style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
+    <form onSubmit={submit} style={{ position: "relative", background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
       <div style={{ fontWeight: 700, fontSize: 16, color: C.text, marginBottom: 4 }}>Request your assessment</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <input required placeholder="Name" value={data.name} onChange={update("name")} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
@@ -990,6 +975,14 @@ function LeadForm() {
         <option value="notSure">Not sure yet</option>
       </select>
       <textarea placeholder="Anything else we should know? (optional)" value={data.message} onChange={update("message")} rows={3} style={{ ...inputStyle, resize: "vertical", minHeight: 72 }} onFocus={onFocus} onBlur={onBlur} />
+      {/* Honeypot: hidden from people, filled in by bots */}
+      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+        <label>Company<input tabIndex={-1} autoComplete="off" value={data.company} onChange={update("company")} /></label>
+      </div>
+      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 11.5, lineHeight: 1.55, color: C.muted, cursor: "pointer", marginTop: 2 }}>
+        <input type="checkbox" checked={data.smsConsent} onChange={update("smsConsent")} style={{ marginTop: 2, accentColor: C.sky, flexShrink: 0 }} />
+        <span>{SMS_CONSENT_TEXT} See our <a href="/privacy.html" style={{ color: C.sky }}>Privacy Policy</a> and <a href="/terms.html" style={{ color: C.sky }}>Terms</a>. (Optional)</span>
+      </label>
       {status === "error" && (
         <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#fca5a5" }}>
           Couldn't submit — please call (469) 863-6262 or email admin@egcomfort.com.
@@ -1102,7 +1095,7 @@ function Footer() {
         </div>
         <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${C.border}, transparent)`, marginBottom: 20 }} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
-          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort LLC. All rights reserved.</p>
+          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort LLC. All rights reserved. · <a href="/privacy.html" style={{ color: C.faint }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.faint }}>Terms</a></p>
           <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>Diagnostic-based home performance · Now serving Dallas–Fort Worth, expanding soon</p>
         </div>
       </div>
