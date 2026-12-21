@@ -104,8 +104,12 @@ const Divider = () => (
 );
 
 function scrollTo(id) {
+  if (id.startsWith("/")) { window.location.href = id; return; }
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
+
+const NAV = [["Services","solutions"],["How It Works","how"],["Our Process","approach"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]];
+const PRICE_PER_SYSTEM = "$3,000";
 
 // ─── Logo mark SVG (matches the uploaded logo's shield + house + EG shape) ───
 function LogoIcon({ size = 40 }) {
@@ -177,8 +181,8 @@ function Header() {
         </button>
 
         {/* Desktop nav */}
-        <nav style={{ display: "flex", gap: 32 }} className="eg-nav">
-          {[["Problem","problem"],["Our Approach","approach"],["Solutions","solutions"],["Score","score"],["FAQ","faq"]].map(([l,id]) => (
+        <nav style={{ display: "flex", gap: 26 }} className="eg-nav">
+          {NAV.map(([l,id]) => (
             <button key={id} onClick={() => scrollTo(id)} style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: 14, fontWeight: 500, fontFamily: "inherit", transition: "color 0.2s" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text}
               onMouseLeave={e => e.currentTarget.style.color = C.muted}>{l}</button>
@@ -187,7 +191,7 @@ function Header() {
 
         <div style={{ display: "flex", gap: 10 }} className="eg-cta">
           <BtnGhost href="tel:+14698636262" style={{ fontSize: 13, padding: "9px 16px" }}>(469) 863-6262</BtnGhost>
-          <BtnPrimary onClick={() => scrollTo("score")} style={{ fontSize: 13, padding: "9px 18px" }}>Get My Score</BtnPrimary>
+          <BtnPrimary onClick={() => scrollTo("cta")} style={{ fontSize: 13, padding: "9px 18px" }}>Book Free Duct Test</BtnPrimary>
         </div>
 
         <a href="tel:+14698636262" className="eg-mcall" aria-label="Call EG Comfort at (469) 863-6262"
@@ -204,13 +208,13 @@ function Header() {
 
       {open && (
         <div style={{ background: "rgba(13,17,23,0.98)", borderBottom: `1px solid ${C.border}`, padding: "8px 24px 20px" }}>
-          {[["Problem","problem"],["Our Approach","approach"],["Solutions","solutions"],["Score","score"],["FAQ","faq"]].map(([l,id]) => (
+          {NAV.map(([l,id]) => (
             <button key={id} onClick={() => { scrollTo(id); setOpen(false); }}
               style={{ display: "block", width: "100%", background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: 15, fontFamily: "inherit", textAlign: "left", padding: "11px 0", borderBottom: `1px solid ${C.border}` }}>
               {l}
             </button>
           ))}
-          <BtnPrimary onClick={() => { scrollTo("score"); setOpen(false); }} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Get My Score</BtnPrimary>
+          <BtnPrimary onClick={() => { scrollTo("cta"); setOpen(false); }} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Book Free Duct Test</BtnPrimary>
           <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
             <BtnGhost href="tel:+14698636262" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Call (469) 863-6262</BtnGhost>
             <BtnGhost href="mailto:admin@egcomfort.com" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Email us</BtnGhost>
@@ -239,36 +243,34 @@ function Hero() {
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "100px 24px 80px", width: "100%", position: "relative", zIndex: 1 }} className="eg-hero-inner">
         {/* Pill badge */}
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.2)", borderRadius: 999, padding: "6px 14px", marginBottom: 28 }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.2)", borderRadius: 999, padding: "6px 14px", marginBottom: 28, justifySelf: "start", width: "fit-content" }}>
           <div style={{ width: 6, height: 6, borderRadius: "50%", background: C.lime, boxShadow: `0 0 8px ${C.lime}` }} />
-          <span style={{ fontSize: 12, fontWeight: 600, color: C.sky, letterSpacing: "0.12em", textTransform: "uppercase" }}>Home Performance</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: C.sky, letterSpacing: "0.12em", textTransform: "uppercase" }}>Aeroseal® Duct Sealing · Dallas–Fort Worth</span>
         </div>
 
         <h1 style={{ fontSize: "clamp(2.6rem, 5.5vw, 4.2rem)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.03em", maxWidth: 680, marginBottom: 22 }}>
-          Fix the Home.<br />
-          <GradText>Not Just the HVAC.</GradText>
+          Hot rooms? High bills? Dusty house?<br />
+          <GradText>Your ducts are leaking.</GradText>
         </h1>
 
         <p style={{ fontSize: "1.15rem", color: C.muted, lineHeight: 1.75, maxWidth: 520, marginBottom: 36 }}>
-          Lower bills. Better comfort. Smarter solutions.<br />
-          We diagnose before we recommend — and we always start with the most cost-effective fix.
+          EG Comfort finds and seals duct leaks from the inside with Aeroseal®. We measure your leakage before and after,
+          and you get a written report. No new HVAC system needed.
         </p>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 56 }}>
-          <BtnPrimary onClick={() => scrollTo("score")}>Get Your Home Efficiency Score</BtnPrimary>
-          <BtnGhost onClick={() => scrollTo("approach")}>See How We Work →</BtnGhost>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+          <BtnPrimary onClick={() => scrollTo("cta")}>Book a Free Duct Leakage Test</BtnPrimary>
+          <BtnGhost href="tel:+14698636262">Call (469) 863-6262</BtnGhost>
         </div>
+        <button onClick={() => scrollTo("score")} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.sky, fontSize: 14, fontFamily: "inherit", marginBottom: 48, textAlign: "left" }}>
+          Not sure yet? Take the 60-second Home Efficiency Score →
+        </button>
 
         {/* Trust trio */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 32 }} className="eg-trust-row">
-          {[
-            { stat: "73.5%", label: "Avg. certified duct improvement" },
-            { stat: "18.7% → 4.5%", label: "Leakage reduced (real job)" },
-            { stat: "47%", label: "Electric reduction shown" },
-          ].map(({ stat, label }) => (
-            <div key={label}>
-              <div style={{ fontSize: "1.5rem", fontWeight: 700, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{stat}</div>
-              <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>{label}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px" }} className="eg-trust-row">
+          {["Free leakage test in DFW", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
+            <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: C.muted }}>
+              <span style={{ color: C.lime, fontWeight: 700 }}>✓</span>{t}
             </div>
           ))}
         </div>
@@ -289,11 +291,9 @@ function Hero() {
 function Problem() {
   const problems = [
     { icon: "🌡️", title: "Uneven temperatures", body: "One room is perfect. Another is always too hot or too cold. That gap is almost always an airflow problem — not a thermostat problem." },
-    { icon: "📈", title: "High energy bills", body: "When conditioned air leaks out of the duct system before it reaches a room, your equipment runs longer and costs more every single month." },
-    { icon: "😮‍💨", title: "Rooms that never feel right", body: "Humidity hangs, airflow feels weak, the system runs constantly. These are symptoms of a home performing below what it should — not signs you need a new unit." },
-    { icon: "⚙️", title: "System working too hard", body: "Short cycling, long runtime, high energy use — these are usually caused by leaky ducts, blocked airflow, or poor system design, not equipment failure." },
+    { icon: "📈", title: "High bills, AC that never stops", body: "When cooled air leaks into the attic before it reaches a room, your system runs longer to make up for it, and you pay for that every month." },
     { icon: "💨", title: "Dust and air quality", body: "Leaky return ducts pull dusty attic air into the system and distribute it through every room. A sealing fix costs a fraction of what a replacement would." },
-    { icon: "💸", title: "Being sold a replacement", body: "Most contractors lead with a new unit. In most cases that is not the real problem — and it is definitely not the most cost-effective solution." },
+    { icon: "💸", title: "Told you need a new unit", body: "A newer, bigger system still pushes air through the same leaky ducts. Test the ducts first. The test is free." },
   ];
 
   return (
@@ -302,10 +302,10 @@ function Problem() {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "64px 24px 0" }}>
         <Label>The Real Problem</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          Most comfort and energy problems<br />are not equipment problems.
+          Most comfort and energy problems<br />are duct problems.
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 560, marginBottom: 52 }}>
-          They are airflow problems. Leakage problems. Imbalance problems. And most companies solve all of them by recommending something new. That is not a diagnosis. That is a sales pitch.
+          In most homes, the ducts run through the attic, and they leak. The air you paid to cool escapes before it reaches your rooms, and dusty attic air gets pulled back in. A new unit will not fix that. Sealing the ducts will.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
@@ -321,10 +321,10 @@ function Problem() {
         {/* Callout */}
         <div style={{ marginTop: 48, borderRadius: 20, border: "1px solid rgba(132,204,22,0.2)", background: "rgba(132,204,22,0.05)", padding: "28px 32px", display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ maxWidth: 600 }}>
-            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.1rem", marginBottom: 6 }}>Most companies solve this by replacing your system.</div>
-            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>That is often not the real problem. And it is almost never the most cost-effective path. We look at the whole home before we recommend anything.</div>
+            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.1rem", marginBottom: 6 }}>Test the ducts before you replace anything.</div>
+            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>A free leakage test tells you, in measured numbers, whether your ducts are the problem. We only do ducts, so we have nothing else to sell you.</div>
           </div>
-          <BtnPrimary onClick={() => scrollTo("approach")}>See Our Approach</BtnPrimary>
+          <BtnPrimary onClick={() => scrollTo("solutions")}>See What We Do</BtnPrimary>
         </div>
       </div>
       <Divider />
@@ -337,18 +337,18 @@ function Problem() {
 // ═════════════════════════════════════════════════════════════════════════════
 function Approach() {
   const steps = [
-    { num: "01", title: "On-site Duct Assessment", body: "We measure your duct system's actual leakage in CFM (cubic feet per minute) — the industry-standard test. It takes about an hour and produces a real number, not an estimate." },
-    { num: "02", title: "Compare to Code (4%)", body: "Current code allows up to 4% leakage. If your ducts test at or below that, we disconnect and leave at no cost. If they test above it (as most homes do), you have measured proof that sealing is worth doing." },
-    { num: "03", title: "Seal to Code or Better", body: "We use Aeroseal to bring the system down to code or better, then re-test the same way and give you a written before/after CFM report. What we did is measurable, verifiable, and permanent." },
-    { num: "04", title: "Optional: Clean First", body: "For homes with visible dust in the ducts, pets, or ducts that have never been serviced, cleaning first improves how well the seal bonds. Bundled into our Performance package." },
+    { num: "01", title: "Free Duct Leakage Test", body: "We pressurize your duct system and measure how much air it leaks, in CFM (cubic feet per minute). It takes about an hour and gives you a real number, not a guess." },
+    { num: "02", title: "Compare to the Target", body: "We compare your result to the energy-code target for new duct systems: 4 CFM per 100 sq ft of floor area. If your ducts already meet it, there is nothing to buy and no charge. Most older homes don't." },
+    { num: "03", title: "Seal with Aeroseal®", body: "We seal the leaks from the inside, then re-test the same way and hand you a written before/after report. You see exactly what changed." },
+    { num: "04", title: "Fix What Sealing Can't", body: "Aeroseal closes gaps up to about 5/8 inch. Crushed or disconnected ducts get flagged in your report and repaired by a licensed HVAC contractor before we seal. Cleaning first is optional for dusty systems." },
   ];
 
   return (
     <section id="approach" style={{ background: C.bg, padding: "96px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        <Label>Our Edge</Label>
+        <Label>Our Process</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          We diagnose before we recommend.
+          We measure before we recommend.
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 520, marginBottom: 56 }}>
           Every job starts with data. Every recommendation is backed by measurement. And every solution is chosen because it is the smartest fix — not the highest margin one.
@@ -383,21 +383,22 @@ function Approach() {
 // ═════════════════════════════════════════════════════════════════════════════
 function Solutions() {
   const ladder = [
-    { cost: "$",   tag: "Diagnostic-first", title: "On-site Duct Assessment",   body: "We measure duct leakage in CFM against the 4% code threshold. If your system tests at or below code, we disconnect and leave at no cost. Written before/after report either way.", color: C.lime },
-    { cost: "$$",  tag: "Highest impact",   title: "Duct Sealing (Aeroseal)",   body: "Certified pressurized sealing from the inside. Fixes leaks that visual inspection cannot find. Ranked #1 home efficiency improvement by McKinsey (via NYT).", color: C.sky, highlight: true },
-    { cost: "$$",  tag: "Air quality",      title: "Duct Cleaning",             body: "Removes accumulated dust, allergens, and debris from the entire duct system. Bundled with sealing in our Performance package.", color: "#818cf8" },
+    { cost: "01", tag: "Start here",     price: "Free in Dallas–Fort Worth",               title: "Duct Leakage Test",       body: "We measure how much air your ducts leak and give you the written results either way. If they already meet the target, there is nothing to buy.", color: C.lime },
+    { cost: "02", tag: "Highest impact",   price: `Typically ${PRICE_PER_SYSTEM} per HVAC system`, title: "Aeroseal® Duct Sealing", body: "We seal leaks from the inside, including the ones behind walls and ceilings no one can reach, then re-test and hand you a before/after report. Most homes are done in one day.", color: C.sky, highlight: true },
+    { cost: "03", tag: "Optional prep",  price: "Quoted after your test",                  title: "Duct Cleaning",           body: "For dusty systems or homes with pets, we clean the ducts before we seal them so the system starts fresh.", color: "#818cf8" },
+    { cost: "04", tag: "After we seal",  price: "Quoted after your test",                  title: "Attic Insulation Upgrade", body: "Once the ducts are tight, topping up attic insulation helps keep Texas heat out of the whole house. We'll tell you if your attic needs it, and if it doesn't.", color: C.limeLight },
   ];
 
   return (
     <section id="solutions" style={{ background: C.surfaceAlt, padding: "96px 0" }}>
       <Divider />
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "64px 24px 0" }}>
-        <Label>Solutions</Label>
+        <Label>Services</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          Lowest cost first. <GradText>Always.</GradText>
+          What we do. <GradText>And what it costs.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 540, marginBottom: 52 }}>
-          This is our solution ladder. We move down it only as far as the data justifies. Most homes need something from the first three rows.
+          One core service, done right, plus two add-ons when the test shows they're worth it. We only recommend what the numbers support.
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 860, margin: "0 auto" }}>
@@ -428,14 +429,18 @@ function Solutions() {
                     <span style={{ fontFamily: "monospace", fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "rgba(14,165,233,0.10)", color: C.sky, letterSpacing: "0.08em", textTransform: "uppercase" }}>Our core service</span>
                   )}
                 </div>
+                <div style={{ color: item.color, fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{item.price}</div>
                 <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, margin: 0 }}>{item.body}</p>
               </div>
             </div>
           ))}
+          <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, margin: "8px 0 0", padding: "0 6px" }}>
+            <strong style={{ color: C.text }}>Crushed or disconnected ducts?</strong> Aeroseal can't reconnect a duct. We flag any damage in your report, and a licensed HVAC contractor (yours, or one we refer) repairs it before we seal.
+          </p>
         </div>
 
         <p style={{ textAlign: "center", fontSize: 13, color: C.faint, marginTop: 24 }}>
-          We prioritize the most cost-effective solutions first. Always.
+          Price is per HVAC system. Your exact quote comes after the free test.
         </p>
 
         {/* NYT / McKinsey chart -- independent third-party validation */}
@@ -484,11 +489,68 @@ function Solutions() {
                 <div style={{ width: 60, textAlign: "right", color: C.faint, fontFamily: "monospace", fontSize: 11 }}>{row.cost}</div>
               </div>
             ))}
-            <div style={{ fontSize: 10, color: C.faint, marginTop: 10, fontStyle: "italic" }}>Source: McKinsey & Company via The New York Times. Cost figures are per million BTUs of lifetime energy savings.</div>
+            <div style={{ fontSize: 10, color: C.faint, marginTop: 10, fontStyle: "italic" }}>Source: McKinsey & Company, “Unlocking Energy Efficiency in the U.S. Economy” (2009), as charted by The New York Times. National figures for duct sealing in general, not a specific product or region. Cost figures are per million BTUs of lifetime energy savings.</div>
           </div>
         </div>
       </div>
       <Divider />
+    </section>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// HOW AEROSEAL WORKS (click-to-load video keeps the page fast)
+// ═════════════════════════════════════════════════════════════════════════════
+const AEROSEAL_VIDEO_ID = "u_duaY-CP28"; // "Aeroseal Duct Sealing Animation", official Aeroseal channel
+
+function HowItWorks() {
+  const [play, setPlay] = useState(false);
+  const steps = [
+    ["Protect", "We cover your vents and isolate the furnace, coil and blower so only the ductwork is sealed."],
+    ["Seal", "We pressurize the ducts and inject a water-based sealant mist. It sticks only where air escapes, building up until the leaks close."],
+    ["Prove", "Leakage is tracked live as it drops. Then we re-test and hand you a written before/after report."],
+  ];
+  return (
+    <section id="how" style={{ background: C.bg, padding: "96px 0" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }} className="eg-how">
+        <div>
+          <Label>How Aeroseal® Works</Label>
+          <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
+            Sealed from the inside.<br /><GradText>Proven with numbers.</GradText>
+          </h2>
+          <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 520, marginBottom: 32 }}>
+            Most duct leaks are hidden behind walls, under insulation and in places no one can reach. Aeroseal finds and seals them from the inside, without tearing anything out.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            {steps.map(([t, b], i) => (
+              <div key={t} style={{ display: "flex", gap: 14 }}>
+                <div style={{ fontFamily: "monospace", fontSize: 12, color: C.sky, paddingTop: 3 }}>0{i + 1}</div>
+                <div>
+                  <div style={{ fontWeight: 700, color: C.text, marginBottom: 4 }}>{t}</div>
+                  <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, margin: 0 }}>{b}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 20, overflow: "hidden", border: `1px solid ${C.borderGlow}`, background: C.surface }}>
+            {play ? (
+              <iframe src={`https://www.youtube-nocookie.com/embed/${AEROSEAL_VIDEO_ID}?autoplay=1&rel=0`} title="How Aeroseal duct sealing works"
+                allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
+            ) : (
+              <button onClick={() => setPlay(true)} aria-label="Play video: how Aeroseal duct sealing works"
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, padding: 0, cursor: "pointer", background: `center / cover no-repeat url(https://i.ytimg.com/vi/${AEROSEAL_VIDEO_ID}/hqdefault.jpg)` }}>
+                <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 72, height: 72, borderRadius: "50%", background: C.grad, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 8px 32px rgba(0,0,0,0.4)" }}>
+                  <svg viewBox="0 0 24 24" width={28} height={28} fill="#0d1117" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                </span>
+              </button>
+            )}
+          </div>
+          <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Video: Aeroseal, LLC. <a href={`https://www.youtube.com/watch?v=${AEROSEAL_VIDEO_ID}`} style={{ color: C.muted }}>Watch on YouTube</a>.</div>
+        </div>
+      </div>
+      <style>{`.eg-how{display:grid;gap:48px}@media(min-width:900px){.eg-how{grid-template-columns:1fr 1fr;align-items:center}}`}</style>
     </section>
   );
 }
@@ -499,7 +561,7 @@ function Solutions() {
 function Trust() {
   const [ref, visible] = useInView(0.2);
   const pillars = [
-    { icon: "🔍", title: "We don't lead with replacement", body: "A new system is a last resort, not a first recommendation. We will tell you when it is necessary and why." },
+    { icon: "🔍", title: "Nothing else to sell", body: "We don't sell, install or service HVAC equipment. Our advice is about your ducts, and your HVAC company stays your HVAC company." },
     { icon: "📊", title: "We show you the options", body: "You see the full picture: the problem, the possible fixes, the cost of each, and the expected outcome. You decide." },
     { icon: "💬", title: "We explain the why", body: "Every recommendation comes with data behind it. Not a gut feeling, not a sales technique — measured evidence." },
     { icon: "🤝", title: "We let you decide", body: "There is no pressure and no countdown timer. If you are not ready, the data will still be there when you are." },
@@ -510,8 +572,8 @@ function Trust() {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>Why EG Comfort</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 52 }}>
-          We are not a typical HVAC company.<br />
-          <GradText>We are a trusted advisor.</GradText>
+          We only do ducts.<br />
+          <GradText>So we never sell you equipment.</GradText>
         </h2>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 14, marginBottom: 56 }}>
@@ -526,7 +588,7 @@ function Trust() {
 
         {/* Real home case study — measured before and after */}
         <div ref={ref} style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>Real home · measured before and after</div>
+          <div style={{ fontSize: 11, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>One DFW home · measured before and after</div>
 
           <div className="eg-beforeafter-grid" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 24, alignItems: "center", marginBottom: 28 }}>
             <div style={{ textAlign: "center" }}>
@@ -564,7 +626,7 @@ function Trust() {
           </div>
 
           <div style={{ fontSize: 11, color: C.faint, marginTop: 20, textAlign: "center", lineHeight: 1.65 }}>
-            Verified utility bills · same 28-day billing cycle year over year · same family, same thermostat · individual results vary
+            One customer's utility bills · same 28-day billing cycle year over year · same family, same thermostat · not adjusted for weather · your results will vary with your home, weather and usage
           </div>
         </div>
         <style>{`@media(max-width:600px){.eg-beforeafter-grid{grid-template-columns:1fr!important}}`}</style>
@@ -698,8 +760,8 @@ function ScoreTool() {
   const color   = overall >= 75 ? C.lime : overall >= 55 ? "#f59e0b" : "#ef4444";
 
   const recs = [];
-  if (dims.airflow < 60) recs.push("Duct sealing (Aeroseal) — your duct system is likely leaking well over the 4% code threshold. Sealing brings it down to code or better.");
-  if (dims.comfort < 60) recs.push("On-site CFM assessment — measured duct leakage test with a written before/after report. If you're already at code, we walk away at no cost.");
+  if (dims.airflow < 60) recs.push("Duct sealing (Aeroseal®) — your answers point to significant duct leakage. A free test will confirm it, and sealing closes the leaks from the inside.");
+  if (dims.comfort < 60) recs.push("Free duct leakage test — measured in CFM, with written results either way. If your ducts already meet the target, there's nothing to buy.");
   if (dims.air     < 55) recs.push("Duct cleaning + seal — remove accumulated dust from the duct system, then seal from the inside (bundled in our Performance package).");
   if (dims.hvac    < 50) recs.push("Full duct assessment — measured CFM leakage test with clear before/after numbers.");
   if (recs.length === 0) recs.push("Schedule a check-in — your ducts look solid, but a periodic diagnostic keeps them that way.");
@@ -737,7 +799,7 @@ function ScoreTool() {
               Answer a few quick questions. Get a real efficiency profile — plus an estimate of what your home could be wasting every year.
             </p>
             <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, marginBottom: 32 }}>
-              No email required to see your score. If the results suggest real issues, the next step is a free on-site CFM assessment — if your ducts test at or below the 4% code threshold, we disconnect and leave at no cost.
+              No email required to see your score. If the results suggest real issues, the next step is a free duct leakage test. You get the written results either way, and if your ducts already meet the target, there's nothing to buy.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {[
@@ -894,12 +956,14 @@ function ScoreTool() {
 function FAQ() {
   const [open, setOpen] = useState(null);
   const faqs = [
-    { q: "What is the first step?", a: "Start with the Home Efficiency Score above. If the profile suggests real issues, we come out and measure duct leakage in CFM against the 4% code threshold. That on-site assessment is free — if you're already at code, we disconnect and leave at no cost." },
-    { q: "Is this just another HVAC sales pitch?", a: "No. We do not sell HVAC systems, and we do not do balancing or system capacity work. Our scope is two things: measuring your duct leakage in CFM against the 4% code threshold, and sealing it (with optional cleaning first) to bring it back into code. If your ducts already test in code, we walk away at no cost." },
-    { q: "How does Aeroseal duct sealing work?", a: "We pressurize your duct system and inject a polymer aerosol that finds and seals leaks from the inside. It works on leaks visual inspection cannot find. Every job comes with a certified before-and-after report." },
-    { q: "Do I need a new HVAC unit?", a: "Probably not — and either way, that is not what we do. Most comfort and efficiency problems are caused by duct leakage, airflow imbalance, or poor filtration, not by equipment failure. Our whole scope is fixing those duct-side issues so your existing equipment can perform the way it was designed to." },
-    { q: "Who is this for?", a: "Homeowners dealing with hot and cold rooms, high bills, excessive dust, long system runtime, or a house that just never feels right — regardless of when the equipment was last replaced." },
-    { q: "What does the on-site assessment cost?", a: "Nothing. Our on-site assessment is free. We test your duct leakage in CFM against the 4% code threshold and give you a written report either way. If your ducts test at or below code, we disconnect and leave at no cost. If they test above (as most homes do), you have measured proof that sealing is worth doing and we can quote the job on the spot." },
+    { q: "What is the first step?", a: "Book a free duct leakage test (or take the Home Efficiency Score first if you're not sure). We measure your duct leakage in CFM and give you written results either way. If your ducts already meet the target, there's nothing to buy and no charge." },
+    { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We test, we seal with Aeroseal, and we add cleaning or attic insulation only when the test shows it's worth it." },
+    { q: "How does Aeroseal duct sealing work?", a: "We cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. We re-test and give you a written before-and-after report." },
+    { q: "What does it cost?", a: `The leakage test is free in our service area. Aeroseal duct sealing is typically ${PRICE_PER_SYSTEM} per HVAC system, and we quote it on the spot once we've measured. If your ducts already meet the target, there's nothing to buy and no charge.` },
+    { q: "Is the sealant safe, and how long does it take?", a: "The sealant is water-based and cures in place inside the ducts. Most homes are done in one day." },
+    { q: "What if my ducts are crushed or disconnected?", a: "Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If we find damage, we flag it in your report and a licensed HVAC contractor (yours, or one we refer) repairs it before we seal." },
+    { q: "Do I need a new HVAC unit?", a: "Probably not, and either way, that is not what we do. Most comfort and efficiency problems in DFW homes come from leaky ducts, not equipment failure. Sealing the ducts lets your existing system deliver the air it was designed to." },
+    { q: "Who is this for?", a: "Homeowners dealing with hot and cold rooms, high bills, excessive dust, a system that runs constantly, or a house that just never feels right, no matter when the equipment was last replaced." },
   ];
 
   return (
@@ -971,7 +1035,7 @@ function LeadForm() {
       <div style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 40, textAlign: "center" }}>
         <div style={{ fontSize: 36, color: C.lime, marginBottom: 12 }}>✓</div>
         <div style={{ fontWeight: 700, fontSize: 18, color: C.text, marginBottom: 8 }}>Thanks — we got it.</div>
-        <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, margin: 0 }}>One of our team will reach out within one business day to schedule your assessment.</p>
+        <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, margin: 0 }}>One of our team will reach out within one business day to schedule your free duct leakage test.</p>
       </div>
     );
   }
@@ -1047,17 +1111,17 @@ function CTA() {
           <div>
             <Label>Get Started</Label>
             <h2 style={{ fontSize: "clamp(2rem, 3.8vw, 2.6rem)", fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.1, marginBottom: 18 }}>
-              Book your<br /><GradText>home assessment.</GradText>
+              Book your<br /><GradText>free duct leakage test.</GradText>
             </h2>
             <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, marginBottom: 28 }}>
-              Free efficiency score. Free on-site CFM assessment. If your ducts test at or below the 4% code threshold, we disconnect and leave at no cost. No pressure, no sales games.
+              We measure your ducts' leakage and give you the written results either way. If they already meet the target, there's nothing to buy. No pressure, no sales games.
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
               {[
-                "Typical response: same business day",
-                "Free score — no credit card",
-                "Free on-site assessment — walk-away guarantee if you're at code",
+                "Free leakage test in Dallas–Fort Worth",
+                `Aeroseal® sealing typically ${PRICE_PER_SYSTEM} per HVAC system`,
+                "We reply within one business day",
               ].map(t => (
                 <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: C.muted }}>
                   <span style={{ color: C.lime, fontWeight: 700, fontSize: 12 }}>✓</span>{t}
@@ -1084,7 +1148,7 @@ function CTA() {
 // FOOTER
 // ═════════════════════════════════════════════════════════════════════════════
 function Footer() {
-  const services = ["Aeroseal Duct Sealing","Duct Cleaning","On-site Duct Assessment","Duct Leakage Testing","Pre/Post Verification Reports"];
+  const services = ["Free Duct Leakage Test","Aeroseal® Duct Sealing","Duct Cleaning","Attic Insulation Upgrade","Before/After Leakage Reports"];
   return (
     <footer style={{ background: "rgba(7,10,15,0.98)", borderTop: `1px solid ${C.border}` }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "56px 24px 36px" }}>
@@ -1097,7 +1161,7 @@ function Footer() {
                 <div style={{ fontSize: 10, color: C.sky, letterSpacing: "0.14em", textTransform: "uppercase" }}>Energy Guys</div>
               </div>
             </div>
-            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Energy Guys Comfort, LLC is a Texas-based residential energy-efficiency company specializing in Aeroseal duct sealing, duct leakage testing, and home comfort improvements.</p>
+            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Energy Guys Comfort, LLC is a Texas-based residential energy-efficiency company specializing in Aeroseal® duct sealing, duct leakage testing, duct cleaning and attic insulation.</p>
             <a href="tel:+14698636262" style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>(469) 863-6262</a>
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
@@ -1112,7 +1176,7 @@ function Footer() {
           </div>
           <div>
             <div style={{ fontSize: 11, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Company</div>
-            {[["How We Work","approach"],["Solutions","solutions"],["Get Your Score","score"],["Book Assessment","cta"],["FAQ","faq"]].map(([l,id]) => (
+            {[["How It Works","how"],["Services","solutions"],["Get Your Score","score"],["Book Free Test","cta"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]].map(([l,id]) => (
               <button key={id} onClick={() => scrollTo(id)} style={{ display: "block", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", textAlign: "left", padding: "4px 0", transition: "color 0.2s" }}
                 onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{l}</button>
             ))}
@@ -1127,7 +1191,7 @@ function Footer() {
         <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${C.border}, transparent)`, marginBottom: 20 }} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
           <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort, LLC. All rights reserved. · <a href="/privacy.html" style={{ color: C.faint }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.faint }}>Terms</a></p>
-          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>Diagnostic-based home performance · Now serving Dallas–Fort Worth, expanding soon</p>
+          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
         </div>
       </div>
     </footer>
@@ -1152,8 +1216,9 @@ export default function EGComfortWebsite() {
       <main>
         <Hero />
         <Problem />
-        <Approach />
         <Solutions />
+        <HowItWorks />
+        <Approach />
         <Trust />
         <ScoreTool />
         <FAQ />

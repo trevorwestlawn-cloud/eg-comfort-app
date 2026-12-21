@@ -34,6 +34,9 @@ const TIMEOUT_MS = 6000;
 const MIN_FILL_MS = 2500; // humans don't complete the form faster than this
 
 export const LEAD_TAG = "website-lead";
+// HVAC contractors from /hvac-partners get their own tag so they never enter
+// the homeowner follow-up workflow (which triggers on website-lead).
+export const PARTNER_TAG = "hvac-partner-lead";
 export const SMS_SERVICE_TAG = "sms-consent-service";
 export const SMS_MARKETING_TAG = "sms-consent-marketing";
 
@@ -51,6 +54,7 @@ const ISSUE_LABELS = {
   dust: "Excessive dust",
   runtime: "System runs constantly",
   notSure: "Not sure yet",
+  hvacPartner: "HVAC partner inquiry",
 };
 
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -159,7 +163,7 @@ export async function sendToGhl(lead, env, meta) {
   const contactId = upsert.contact && upsert.contact.id;
   if (!contactId) throw new Error("GHL upsert returned no contact id");
 
-  const tags = [LEAD_TAG];
+  const tags = [lead.issue === ISSUE_LABELS.hvacPartner ? PARTNER_TAG : LEAD_TAG];
   if (lead.smsService) tags.push(SMS_SERVICE_TAG);
   if (lead.smsMarketing) tags.push(SMS_MARKETING_TAG);
 
@@ -239,7 +243,8 @@ export async function handleLead(body, env = process.env, reqMeta = {}) {
 
   const alwaysEmail = (env.LEAD_EMAIL_COPY || "always") !== "fallback";
   if (alwaysEmail || problems.length) {
-    const subject = problems.length ? "New website lead (GHL needs attention)" : "New website lead";
+    const kind = lead.issue === ISSUE_LABELS.hvacPartner ? "New HVAC partner inquiry" : "New website lead";
+    const subject = problems.length ? `${kind} (GHL needs attention)` : kind;
     try {
       await sendEmail(lead, env, meta, { subject, problems });
     } catch (e) {

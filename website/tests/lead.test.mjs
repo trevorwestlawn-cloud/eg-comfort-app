@@ -168,3 +168,11 @@ test("parseLead caps lengths", () => {
   const { lead } = parseLead({ ...LEAD, message: "x".repeat(5000) });
   assert.equal(lead.message.length, 2000);
 });
+
+test("HVAC partner inquiry gets the partner tag, not the homeowner tag, and its own email subject", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
+  await handleLead({ ...LEAD, issue: "hvacPartner", smsService: false }, env);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["hvac-partner-lead"]);
+  assert.equal(byPath("/workflow/wf1").length, 1);
+  assert.equal(byPath("formspree")[0].body._subject, "New HVAC partner inquiry");
+});
