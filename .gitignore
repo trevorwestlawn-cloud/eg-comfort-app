@@ -9,5 +9,6 @@ yarn-debug.log*
 yarn-error.log*
 build/
 dist/
+dist-ssr/
 .DS_Store
 .vercel
