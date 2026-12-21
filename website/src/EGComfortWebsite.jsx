@@ -19,29 +19,19 @@ const C = {
 };
 
 // ─── Lead form configuration ────────────────────────────────────────────────
-// After signing up at https://formspree.io, create a form and paste its endpoint
-// below (format: https://formspree.io/f/XXXXXXXX). Free plan = 50 submissions/mo.
-// Lead form destination.
-//
-// To make submissions actually reach admin@egcomfort.com:
-//   1. Sign up at https://formspree.io (free tier is fine for lead forms)
-//   2. Create a new form with admin@egcomfort.com as the recipient
-//   3. Copy the form endpoint (looks like https://formspree.io/f/xldabcde)
-//   4. Set it in Vercel: Project Settings → Environment Variables →
-//      add VITE_FORMSPREE_ENDPOINT = <your endpoint>
-//      (or set it locally in .env.local for dev)
-//   5. Redeploy
-//
-// Until that env var is set, the form will still render, but on submit
-// it will fall back to the error message which points the visitor at
-// admin@egcomfort.com directly.
-//
-// Later, to route to Housecall Pro: replace the endpoint with a Vercel
-// serverless function that both emails admin@ and creates a customer
-// in HCP.
+// The form posts to /api/lead (website/api/lead.js), which sends the lead to
+// GoHighLevel and falls back to the Formspree email if GHL is unavailable.
+// See docs/ghl-inbound-lead-system-plan.md.
+const LEAD_ENDPOINT = "/api/lead";
+// Last-resort direct email if /api/lead itself is unreachable or fails.
 const FORMSPREE_ENDPOINT =
-  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_FORMSPREE_ENDPOINT) ||
-  "https://formspree.io/f/YOUR_FORM_ID";
+  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_FORMSPREE_ENDPOINT) || "";
+
+// Keep in sync with SMS_SERVICE_TEXT / SMS_MARKETING_TEXT in website/api/lead.js.
+const SMS_SERVICE_TEXT =
+  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my assessment request, including scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
+const SMS_MARKETING_TEXT =
+  "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 const GradText = ({ children, style = {} }) => (
@@ -935,19 +925,31 @@ function FAQ() {
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
 function LeadForm() {
-  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "" });
+  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "", smsService: false, smsMarketing: false, eg_hp: "" });
+  const loadedAt = useRef(0);
+  useEffect(() => { loadedAt.current = Date.now(); }, []);
   const [status, setStatus] = useState("idle");
 
-  const update = (field) => (e) => setData(d => ({ ...d, [field]: e.target.value }));
+  const update = (field) => (e) => setData(d => ({ ...d, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
   const submit = async (e) => {
     e.preventDefault();
     setStatus("submitting");
+    const payload = { ...data, fillMs: loadedAt.current ? Date.now() - loadedAt.current : null, pageUrl: window.location.href };
     try {
+      const res = await fetch(LEAD_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok || res.status === 400) { setStatus(res.ok ? "success" : "error"); return; }
+    } catch { /* fall through to direct email */ }
+    try {
+      if (!FORMSPREE_ENDPOINT) throw new Error("no fallback");
       const res = await fetch(FORMSPREE_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...payload, _subject: "New website lead (site API down)" }),
       });
       setStatus(res.ok ? "success" : "error");
     } catch {
@@ -973,7 +975,7 @@ function LeadForm() {
   const onBlur  = e => { e.currentTarget.style.borderColor = C.border; };
 
   return (
-    <form onSubmit={submit} style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
+    <form onSubmit={submit} style={{ position: "relative", background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
       <div style={{ fontWeight: 700, fontSize: 16, color: C.text, marginBottom: 4 }}>Request your assessment</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <input required placeholder="Name" value={data.name} onChange={update("name")} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
@@ -990,6 +992,19 @@ function LeadForm() {
         <option value="notSure">Not sure yet</option>
       </select>
       <textarea placeholder="Anything else we should know? (optional)" value={data.message} onChange={update("message")} rows={3} style={{ ...inputStyle, resize: "vertical", minHeight: 72 }} onFocus={onFocus} onBlur={onBlur} />
+      {/* Honeypot: hidden from people, filled in by bots. Name avoids browser autofill. */}
+      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+        <label>Leave this empty<input name="eg_hp" tabIndex={-1} autoComplete="off" value={data.eg_hp} onChange={update("eg_hp")} /></label>
+      </div>
+      {[["smsService", SMS_SERVICE_TEXT], ["smsMarketing", SMS_MARKETING_TEXT]].map(([field, text]) => (
+        <label key={field} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.55, color: C.muted, cursor: "pointer" }}>
+          <input type="checkbox" checked={data[field]} onChange={update(field)} style={{ marginTop: 3, accentColor: C.sky, flexShrink: 0 }} />
+          <span>{text}</span>
+        </label>
+      ))}
+      <div style={{ fontSize: 12.5, color: C.muted }}>
+        Both boxes are optional. <a href="/privacy.html" style={{ color: C.sky }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.sky }}>SMS Terms</a>
+      </div>
       {status === "error" && (
         <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#fca5a5" }}>
           Couldn't submit — please call (469) 863-6262 or email admin@egcomfort.com.
@@ -1102,7 +1117,7 @@ function Footer() {
         </div>
         <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${C.border}, transparent)`, marginBottom: 20 }} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
-          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort LLC. All rights reserved.</p>
+          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort, LLC. All rights reserved. · <a href="/privacy.html" style={{ color: C.faint }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.faint }}>Terms</a></p>
           <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>Diagnostic-based home performance · Now serving Dallas–Fort Worth, expanding soon</p>
         </div>
       </div>
