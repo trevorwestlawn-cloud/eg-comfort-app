@@ -23,10 +23,15 @@ const C = {
 // GoHighLevel and falls back to the Formspree email if GHL is unavailable.
 // See docs/ghl-inbound-lead-system-plan.md.
 const LEAD_ENDPOINT = "/api/lead";
+// Last-resort direct email if /api/lead itself is unreachable or fails.
+const FORMSPREE_ENDPOINT =
+  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_FORMSPREE_ENDPOINT) || "";
 
-// Keep in sync with SMS_CONSENT_TEXT in website/api/lead.js.
-const SMS_CONSENT_TEXT =
-  "I agree to receive text messages from Energy Guys Comfort about my inquiry and appointment scheduling at the number provided. Consent is not a condition of purchase. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.";
+// Keep in sync with SMS_SERVICE_TEXT / SMS_MARKETING_TEXT in website/api/lead.js.
+const SMS_SERVICE_TEXT =
+  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my assessment request, including scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
+const SMS_MARKETING_TEXT =
+  "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 
 // ─── Shared primitives ────────────────────────────────────────────────────────
 const GradText = ({ children, style = {} }) => (
@@ -920,7 +925,9 @@ function FAQ() {
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
 function LeadForm() {
-  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "", smsConsent: false, company: "" });
+  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "", smsService: false, smsMarketing: false, eg_hp: "" });
+  const loadedAt = useRef(0);
+  useEffect(() => { loadedAt.current = Date.now(); }, []);
   const [status, setStatus] = useState("idle");
 
   const update = (field) => (e) => setData(d => ({ ...d, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
@@ -928,11 +935,21 @@ function LeadForm() {
   const submit = async (e) => {
     e.preventDefault();
     setStatus("submitting");
+    const payload = { ...data, fillMs: loadedAt.current ? Date.now() - loadedAt.current : null, pageUrl: window.location.href };
     try {
       const res = await fetch(LEAD_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
+      });
+      if (res.ok || res.status === 400) { setStatus(res.ok ? "success" : "error"); return; }
+    } catch { /* fall through to direct email */ }
+    try {
+      if (!FORMSPREE_ENDPOINT) throw new Error("no fallback");
+      const res = await fetch(FORMSPREE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ...payload, _subject: "New website lead (site API down)" }),
       });
       setStatus(res.ok ? "success" : "error");
     } catch {
@@ -975,14 +992,19 @@ function LeadForm() {
         <option value="notSure">Not sure yet</option>
       </select>
       <textarea placeholder="Anything else we should know? (optional)" value={data.message} onChange={update("message")} rows={3} style={{ ...inputStyle, resize: "vertical", minHeight: 72 }} onFocus={onFocus} onBlur={onBlur} />
-      {/* Honeypot: hidden from people, filled in by bots */}
+      {/* Honeypot: hidden from people, filled in by bots. Name avoids browser autofill. */}
       <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
-        <label>Company<input tabIndex={-1} autoComplete="off" value={data.company} onChange={update("company")} /></label>
+        <label>Leave this empty<input name="eg_hp" tabIndex={-1} autoComplete="off" value={data.eg_hp} onChange={update("eg_hp")} /></label>
       </div>
-      <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 11.5, lineHeight: 1.55, color: C.muted, cursor: "pointer", marginTop: 2 }}>
-        <input type="checkbox" checked={data.smsConsent} onChange={update("smsConsent")} style={{ marginTop: 2, accentColor: C.sky, flexShrink: 0 }} />
-        <span>{SMS_CONSENT_TEXT} See our <a href="/privacy.html" style={{ color: C.sky }}>Privacy Policy</a> and <a href="/terms.html" style={{ color: C.sky }}>Terms</a>. (Optional)</span>
-      </label>
+      {[["smsService", SMS_SERVICE_TEXT], ["smsMarketing", SMS_MARKETING_TEXT]].map(([field, text]) => (
+        <label key={field} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.55, color: C.muted, cursor: "pointer" }}>
+          <input type="checkbox" checked={data[field]} onChange={update(field)} style={{ marginTop: 3, accentColor: C.sky, flexShrink: 0 }} />
+          <span>{text}</span>
+        </label>
+      ))}
+      <div style={{ fontSize: 12.5, color: C.muted }}>
+        Both boxes are optional. <a href="/privacy.html" style={{ color: C.sky }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.sky }}>SMS Terms</a>
+      </div>
       {status === "error" && (
         <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#fca5a5" }}>
           Couldn't submit — please call (469) 863-6262 or email admin@egcomfort.com.
@@ -1095,7 +1117,7 @@ function Footer() {
         </div>
         <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${C.border}, transparent)`, marginBottom: 20 }} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
-          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort LLC. All rights reserved. · <a href="/privacy.html" style={{ color: C.faint }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.faint }}>Terms</a></p>
+          <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort, LLC. All rights reserved. · <a href="/privacy.html" style={{ color: C.faint }}>Privacy Policy</a> · <a href="/terms.html" style={{ color: C.faint }}>Terms</a></p>
           <p style={{ color: C.faint, fontSize: 11, margin: 0 }}>Diagnostic-based home performance · Now serving Dallas–Fort Worth, expanding soon</p>
         </div>
       </div>
