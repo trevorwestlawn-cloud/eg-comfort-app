@@ -56,7 +56,7 @@ const CONFIG = {
     coreSeal: {
       id: "coreSeal",
       name: "EG Comfort Core Seal",
-      priceBySystem: { 1: 2250, 2: 3000, 3: 3500 },
+      priceBySystem: { 1: 3250, 2: 3750, 3: 4250 },
       priceIncrement: 500,
       baseSystems: 3,
       badge: "Assessment + Seal",
@@ -64,23 +64,22 @@ const CONFIG = {
         "Certified Aeroseal duct sealing (all systems)",
         "Before/after duct leakage test",
         "Written verification report",
-        "Guarantee: if measured leakage does not exceed the 4% code threshold, we disconnect and leave at no cost",
       ],
-      guarantee: "If your measured duct leakage does not exceed 4% (current code), we disconnect and leave at no cost.",
+      guarantee: "Leakage measured before and after sealing, with the numbers in writing.",
       includedAddons: [],
     },
     performance: {
       id: "performance",
       name: "EG Comfort Performance",
-      priceBySystem: { 1: 3250, 2: 4000, 3: 4500 },
+      priceBySystem: { 1: 4250, 2: 4750, 3: 5250 },
       priceIncrement: 500,
       baseSystems: 3,
       badge: "Most Popular",
       includes: [
-        "Everything in Core Seal (with the same 4% guarantee)",
+        "Everything in Core Seal",
         "Full duct system cleaning",
       ],
-      guarantee: "Same 4% leakage guarantee as Core Seal.",
+      guarantee: "Same before/after measurement and written report as Core Seal.",
       includedAddons: ["ductCleaning"],
     },
   },
@@ -989,8 +988,8 @@ function subtotalPrice(pid, addons, sys) { return getBasePrice(pid, sys) + addon
 // Catalog of everything a rep can add to an order (duct-focused)
 var ORDER_CATALOG = [
   // Packages
-  { id: "pkg_coreSeal",    type: "package", label: "Core Seal Package (2-system default)",     unitPrice: 3000, category: "Packages",  defaultQty: 1, note: "1sys $2,250 / 2sys $3,000 / 3sys $3,500 / +$500 per additional" },
-  { id: "pkg_performance", type: "package", label: "Performance Package (2-system default)",   unitPrice: 4000, category: "Packages",  defaultQty: 1, note: "Core Seal + cleaning. 1sys $3,250 / 2sys $4,000 / 3sys $4,500 / +$500" },
+  { id: "pkg_coreSeal",    type: "package", label: "Core Seal Package (2-system default)",     unitPrice: 3750, category: "Packages",  defaultQty: 1, note: "1sys $3,250 / 2sys $3,750 / 3sys $4,250 / +$500 per additional" },
+  { id: "pkg_performance", type: "package", label: "Performance Package (2-system default)",   unitPrice: 4750, category: "Packages",  defaultQty: 1, note: "Core Seal + cleaning. 1sys $4,250 / 2sys $4,750 / 3sys $5,250 / +$500" },
   // Duct Services (add-on)
   { id: "ao_ductClean",    type: "addon",   label: "Duct Cleaning",                  unitPrice: 799,  category: "Add-Ons",   defaultQty: 1, note: "Adjust qty for multiple systems" },
   // Service
@@ -1395,11 +1394,11 @@ function CoverScreen({ onNext }) {
         })}
       </div>
 
-      {/* The 4% guarantee -- the assessment-first hook */}
+      {/* Measured before and after -- the proof promise */}
       <div style={{ background: T.accentLight, border: "1.5px solid " + T.accent + "55", borderRadius: T.radius, padding: "20px 22px", marginBottom: 14 }}>
-        <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>The 4% Guarantee</div>
+        <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>Measured, in writing</div>
         <p style={{ fontFamily: T.sans, fontSize: 15, color: T.textPrimary, lineHeight: 1.6, margin: 0, fontWeight: 500 }}>
-          We test your duct system on-site. Current code allows up to <strong>4% leakage</strong> — if yours measures at or under that, we disconnect and leave at no cost. In our experience, most homes measure far above.
+          We measure your duct leakage before and after sealing, live, and you get the <strong>numbers in writing</strong>. You see the result for yourself.
         </p>
       </div>
 
@@ -1433,7 +1432,7 @@ function CoverScreen({ onNext }) {
         </div>
       )}
 
-      <RepNote say="Lead with the assessment and the 4% guarantee. Hand them the NYT article as an independent third-party reference." phrase="Independent reporting -- not our marketing. Take a look at what the Times says about duct leakage." ask="Would it be worth 30 minutes to know exactly where your ducts test?" />
+      <RepNote say="Lead with the before/after measurement and written report. Hand them the NYT article as an independent third-party reference." phrase="Independent reporting -- not our marketing. Take a look at what the Times says about duct leakage." ask="Would it be worth 30 minutes to know exactly where your ducts test?" />
     </Wrap>
   );
 }
@@ -2024,7 +2023,7 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
             // Dynamic "why it fits" based on score inputs
             var whyFit;
             if (pkg.id === "coreSeal") {
-              whyFit = "The assessment-first entry point: we test your duct leakage on-site. If it doesn't exceed the 4% code threshold, we walk away at no cost. If it does (as it does in most homes we test), we seal it and give you a written before/after report.";
+              whyFit = "The core service: we measure your duct leakage, seal it from the inside, and give you a written before/after report.";
             } else if (pkg.id === "performance") {
               whyFit = "Core Seal + full duct cleaning for an additional $1,000. Best fit when there's visible dust in the system, pets, recent renovations, or the ducts have never been serviced -- cleaning also helps the sealant bond better.";
             } else {
@@ -2793,7 +2792,7 @@ function PackagesScreen({ selectedPackageId, setSelectedPackageId, homeProfile, 
 
   return (
     <Wrap>
-      <SecTitle children="Choose the Right Package" sub="All packages include the 4% guarantee — if we don't measure leakage over the code threshold, we disconnect and leave at no cost." />
+      <SecTitle children="Choose the Right Package" sub="All packages include a before/after leakage measurement and a written report." />
 
       {/* System count selector -- source of truth, prices update live */}
       <div style={{ background: T.surface, border: "1.5px solid " + T.border, borderRadius: T.radius, padding: "20px 22px", marginBottom: 24, boxShadow: T.shadow }}>
@@ -2892,7 +2891,7 @@ function PackagesScreen({ selectedPackageId, setSelectedPackageId, homeProfile, 
       </div>
 
       <AerosealModule packageId={selectedPackageId} context="package" />
-      <RepNote say="Lead with the assessment and the 4% guarantee. The price is upfront, the risk is on us." phrase="If your ducts test tighter than 4% -- current code -- we walk away, no charge. In our experience that's rare." ask="Does the assessment-first approach feel fair?" />
+      <RepNote say="Lead with the upfront price and the before/after measurement." phrase="The price is upfront, and we measure before and after, so you see the result in writing." ask="Does that approach feel fair?" />
     </Wrap>
   );
 }

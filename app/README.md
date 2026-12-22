@@ -78,7 +78,7 @@ Shows:
 
 ### 4. Package Selection
 Choose from:
-- **Core Seal** ($3,000): Basic duct sealing and optimization
+- **Core Seal** ($3,250 first system + $500 each additional): Basic duct sealing and optimization
 - **Performance** ($4,198): Core Seal + duct cleaning + boot sealing
 - **Ultimate** ($6,995): Performance + smart thermostats + sensors + monitoring
 

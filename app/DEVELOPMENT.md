@@ -107,8 +107,8 @@ Result: 0-100 score mapped to efficiency band
 - **Pool Pump**: Type + install + pool size multipliers
 
 ### Base Prices
-- Core Seal: $3,000
-- Performance: $4,198
+- Core Seal: $3,250 first system + $500 each additional
+- Performance: $4,250 first system + $500 each additional (Core Seal + duct cleaning)
 - Ultimate: $6,995
 - Add-ons: $250-$3,000 range
 
