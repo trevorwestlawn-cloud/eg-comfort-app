@@ -743,7 +743,7 @@ function Trust() {
           <div className="eg-homecase" style={{ display: "grid", gap: 14, marginBottom: 24 }}>
             {[
               ["~$850 / yr", "less gas and electricity used, priced at our December 2026 utility rates"],
-              ["10% less gas", "per day, the year after sealing vs the year before (Atmos meter reads)"],
+              ["10% less gas", "per day, a full year after sealing vs the full year before (Atmos meter reads)"],
               ["1,783 kWh less", "electricity, Jan–Nov 2026 vs Jan–Nov 2025 (7% lower)"],
             ].map(([big, small]) => (
               <div key={big} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 14, padding: "16px 18px" }}>
@@ -754,12 +754,12 @@ function Trust() {
           </div>
 
           <blockquote style={{ margin: "0 0 20px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
-            <p style={{ color: C.text, fontSize: "1.1rem", lineHeight: 1.6, margin: "0 0 6px" }}>"No more cold spots, less dust, and our house is much more comfortable in every season."</p>
-            <footer style={{ color: C.muted, fontSize: 13 }}>EG Comfort owner, on their own home</footer>
+            <p style={{ color: C.text, fontSize: "1.1rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
+            <footer style={{ color: C.muted, fontSize: 13 }}>Stonebridge Ranch homeowner, McKinney</footer>
           </blockquote>
 
           <div style={{ fontSize: 12, color: C.faint, lineHeight: 1.65 }}>
-            Sealed October 31, 2025. One home, owned by an EG Comfort owner. Bills compared as metered, not adjusted for weather: winter 2026 was milder than 2025, which helped the gas numbers, and the hotter summer of 2026 used more electricity than 2025. Dollar value = gas saved × $2.36 per CCF plus electricity saved × $0.156 per kWh, including taxes and fees on our December 2026 bills. Your home, weather and usage will differ; we don't promise a savings amount.
+            This is our own home: we had it sealed on October 31, 2025, before we offered Aeroseal to anyone else. One home. Bills compared as metered, not adjusted for weather: winter 2026 was milder than 2025, which helped the gas numbers, and the hotter summer of 2026 used more electricity than 2025. Dollar value = gas saved × $2.36 per CCF plus electricity saved × $0.156 per kWh, including taxes and fees on our December 2026 bills; utility rates rose during 2026, so the same savings were worth less at last year's rates. Your home, weather and usage will differ; we don't promise a savings amount.
           </div>
         </div>
         <style>{`@media(min-width:760px){.eg-homecase{grid-template-columns:repeat(3,1fr)}}`}</style>
