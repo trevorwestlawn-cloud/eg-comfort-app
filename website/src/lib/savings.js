@@ -23,7 +23,9 @@
 //     study averages on purpose, because some sealed homes saved very little
 //     and a photo shows a leak, not how much air it loses. All band edges are
 //     our judgment within those results.
-//   Rates and baseload: 2026 Atmos/CoServ/Oncor rates and EIA RECS 2020 Texas.
+//   Default gas rate: Atmos rates from Oct 1, 2026 (Rockwall council packet,
+//   Aug 3, 2026), about $2.01 per CCF with riders.
+//   Other rates and baseload: 2026 Atmos/CoServ/Oncor rates and EIA RECS 2020 Texas.
 
 export const MAX_BAND = 0.2;
 
@@ -46,8 +48,11 @@ const MIN_PERIOD_DD = 240;
 
 const DEFAULTS = {
   electric: { rate: [0.11, 0.16], plausible: [0.07, 0.3], fixed: 15 },
-  gas:      { rate: [1.45, 2.2],  plausible: [0.8, 4],    fixed: 28 },
+  gas:      { rate: [1.8, 2.3],   plausible: [0.8, 4],    fixed: 28 },
 };
+
+// Local gas rates changed on this date, so older bills are priced at old rates.
+const GAS_RATES_FROM = "2026-10-01";
 
 // Yearly use per sq ft when no bill covers the season. Deliberately wide.
 const PER_SQFT = {
@@ -256,6 +261,7 @@ export function estimateSavings({ home, electric, gas, flags = [], condition = "
   if (parts.some((p) => p.method === "scaled")) notes.push("We scaled up from a few months using normal Dallas–Fort Worth weather. Twelve months of usage would narrow the range.");
   if (parts.some((p) => p.rateWhy === "plan")) notes.push("Your electric plan has credits, tiers or free hours, so we used a typical local rate. On a bill-credit plan, using less can cost you the credit. Check your plan's terms.");
   if (parts.some((p) => p.rateWhy === "missing" || p.rateWhy === "implausible")) notes.push("We couldn't work out your price per unit, so we used a typical local rate. Check the charges you entered.");
+  if (home.heating === "gas" && gas && gas.periodEnd && gas.periodEnd < GAS_RATES_FROM && heating && heating.rateFromBill) notes.push("Your gas bill is from before October 2026, so it may not show today's price. Your latest bill would.");
   if (home.heating === "other") notes.push("Heating savings are left out, because we can only estimate gas and electric heat.");
   if (condition === "unknown") notes.push("We don't know much about your ducts yet, so the range is wide.");
   if (home.pool) notes.push("Your pool pump also runs more in summer, so we lowered the bottom of the range. A gas pool heater can make heating look bigger than it is.");

@@ -5,12 +5,13 @@ import { estimateSavings, ductCondition, summaryText, spendText, coversText, ran
 const hist = (year, values) => values.map((usage, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, usage }));
 
 // The owner's home, from the public case study on egcomfort.com: usage in the
-// year before sealing. Observed result: about 246 CCF (~$580) less gas.
+// year before sealing. The bills then fell by about 246 CCF (~$580), but that
+// isn't weather-adjusted, so don't tune the bands to it.
 const ownGas = { fuel: "gas", unit: "CCF", periodEnd: "2025-10-20", periodDays: 30, usage: 99, currentCharges: 99 * 2.36, fixedCharges: 0, history: hist(2025, [538, 462, 226, 170, 111, 35, 40, 31, 85, 99, 213, 347]) };
 const ownElec = { fuel: "electric", unit: "kWh", periodEnd: "2025-10-05", periodDays: 30, usage: 2737, currentCharges: 25 + 2737 * 0.137, fixedCharges: 25, history: hist(2025, [1697, 2565, 1982, 1816, 1917, 2247, 2261, 3046, 3931, 2737, 1784]) };
 const gasHome = { heating: "gas", sqft: 3700, pool: false };
 
-test("back-test: the owner's observed gas savings fall inside the range", () => {
+test("sanity check: the owner's raw gas drop falls inside the range", () => {
   const r = estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" });
   const heat = r.parts.find((p) => p.key === "heating").savings;
   assert.ok(heat[0] < 580 && heat[1] > 580, `heating ${heat}`);
@@ -100,6 +101,12 @@ test("spend: shown for the parts we estimated, and named that way", () => {
   const one = estimateSavings({ home: gasHome, electric: ownElec, condition: "typical" });
   assert.equal(coversText(one), "cooling");
   assert.ok(one.spend[1] < both.spend[1]);
+});
+
+test("an old gas bill is flagged, because gas rates have changed", () => {
+  const notes = (periodEnd) => estimateSavings({ home: gasHome, gas: { ...ownGas, periodEnd }, condition: "typical" }).notes.join(" ");
+  assert.match(notes("2026-03-20"), /before October 2026/);
+  assert.doesNotMatch(notes("2026-11-20"), /before October 2026/);
 });
 
 test("AC age only matters when no bill covers summer", () => {
