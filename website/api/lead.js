@@ -35,6 +35,7 @@
 // contact id only.
 
 import { signPhotoToken } from "./_photoToken.js";
+import { zipMarket } from "../src/lib/market.js";
 
 const GHL_BASE = "https://services.leadconnectorhq.com";
 const DEFAULT_VERSION = "2021-07-28";
@@ -49,8 +50,12 @@ export const SMS_SERVICE_TAG = "sms-consent-service";
 export const SMS_MARKETING_TAG = "sms-consent-marketing";
 // Which market the lead came from: the Nevada pages (/las-vegas) send
 // market "NV"; everything else (and older clients that send none) is "TX".
+// Never rejected for it: an unknown market is treated as Texas and noted, and
+// a Texas lead with a Nevada ZIP (889–891) is accepted, noted and tagged
+// market-check so someone looks before it's routed.
 export const MARKETS = { TX: "Texas", NV: "Nevada" };
 export const MARKET_TAGS = { TX: "market-tx", NV: "market-nv" };
+export const MARKET_CHECK_TAG = "market-check";
 
 // Keep in sync with the checkbox labels in LeadForm (EGComfortWebsite.jsx).
 // Bump CONSENT_VERSION whenever the wording changes.
@@ -111,9 +116,18 @@ export function parseLead(body) {
     pageUrl: str(b.pageUrl, 300),
     referrer: str(b.referrer, 300),
     market: b.market === undefined || b.market === null || b.market === "" ? "TX" : (typeof b.market === "string" ? b.market.trim().toUpperCase() : ""),
+    marketNotes: [],
+    marketCheck: false,
   };
   const errors = [];
-  if (!MARKETS[lead.market]) { errors.push("market"); lead.market = "TX"; }
+  if (!MARKETS[lead.market]) {
+    lead.marketNotes.push(`Market value ${JSON.stringify(String(b.market).slice(0, 20))} not recognized; treated as Texas`);
+    lead.market = "TX";
+  }
+  if (lead.market === "TX" && zipMarket(lead.zip) === "NV") {
+    lead.marketNotes.push("ZIP looks like Nevada");
+    lead.marketCheck = true;
+  }
   if (!lead.name) errors.push("name");
   if (!lead.phone) errors.push("phone");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) errors.push("email");
@@ -150,6 +164,7 @@ function noteBody(lead, meta) {
   return [
     "Website lead (egcomfort.com form)",
     `Market: ${MARKETS[lead.market]}`,
+    ...lead.marketNotes.map((n) => `Market check: ${n}`),
     `AC systems: ${lead.acSystems || "(not given)"}`,
     `Price shown: ${quotedPrice(lead.acSystems) || "(none)"}`,
     `Main issue: ${lead.issue || "(not given)"}`,
@@ -203,6 +218,7 @@ export async function sendToGhl(lead, env, meta) {
   if (lead.smsService) tags.push(SMS_SERVICE_TAG);
   if (lead.smsMarketing) tags.push(SMS_MARKETING_TAG);
   tags.push(MARKET_TAGS[lead.market]);
+  if (lead.marketCheck) tags.push(MARKET_CHECK_TAG);
 
   const steps = {
     tags: ghl(`/contacts/${contactId}/tags`, { tags }, env),
@@ -244,6 +260,7 @@ export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
   return postFormspree({
     _subject: subjectFor(lead, subject),
     market: MARKETS[lead.market],
+    ...(lead.marketNotes.length ? { marketCheck: lead.marketNotes.join("; ") } : {}),
     name: lead.name, phone: lead.phone, email: lead.email, zip: lead.zip,
     acSystems: lead.acSystems, priceShown: quotedPrice(lead.acSystems),
     issue: lead.issue, message: lead.message, cameFrom: lead.referrer,
@@ -311,6 +328,7 @@ export async function handleLead(body, env = process.env, reqMeta = {}) {
       fn: splitName(lead.name).firstName,
       zip: lead.zip.slice(0, 5),
       sys: lead.acSystems,
+      mkt: lead.market,
     }, env);
     if (photoToken) return { status: 200, json: { ok: true, photoToken } };
   }

@@ -7,8 +7,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { signPhotoToken } from "../api/_photoToken.js";
 import { zipFromSearch, prefillFromSearch, prefillSearch } from "../src/lib/leadForm.js";
-import { leadSession, serializeLeadSession, restoreLeadSession } from "../src/lib/session.js";
+import { leadSession, serializeLeadSession, restoreLeadSession, sessionForMarket } from "../src/lib/session.js";
 import { PAGES, pageForPath, pageHead } from "../src/lib/pages.js";
+import { NV_LIVE } from "../src/lib/market.js";
 
 const REF = "abc123xyz0";
 const NOW = Date.UTC(2026, 11, 22, 12);
@@ -36,10 +37,28 @@ test("price check prefill: the hand-off URL round-trips", () => {
 test("lead session: saves only the summary and restores it", () => {
   const t = tok();
   const s = leadSession({ token: t, name: "  Jane Q Homeowner ", acSystems: "2", zip: "75070-1234", phone: "4698636262", email: "j@x.com" }, NOW);
-  assert.deepEqual(s, { token: t, firstName: "Jane", acSystems: "2", price: "$3,400", zip: "75070", ref: REF });
+  assert.deepEqual(s, { token: t, firstName: "Jane", acSystems: "2", price: "$3,400", zip: "75070", market: "TX", ref: REF });
   const raw = serializeLeadSession(s);
   assert.ok(!raw.includes("4698636262") && !raw.includes("j@x.com") && !raw.includes("Homeowner"));
   assert.deepEqual(restoreLeadSession(raw, NOW + 60_000), s);
+});
+
+test("lead session: remembers the market and only restores on that market's page", () => {
+  const nv = leadSession({ token: tok({ zip: "89052" }), name: "Jane", acSystems: "1", zip: "89052", market: "NV" }, NOW);
+  assert.equal(nv.market, "NV");
+  const back = restoreLeadSession(serializeLeadSession(nv), NOW);
+  assert.equal(back.market, "NV");
+  assert.equal(sessionForMarket(back, "NV"), back);
+  assert.equal(sessionForMarket(back, "TX"), null, "a Nevada lead doesn't reopen on the Texas page");
+  const tx = restoreLeadSession(serializeLeadSession(leadSession({ token: tok(), name: "Jane", acSystems: "1", zip: "75070" }, NOW)), NOW);
+  assert.equal(sessionForMarket(tx, "NV"), null, "a Texas lead doesn't reopen on the Nevada page");
+  assert.equal(sessionForMarket(tx, "TX"), tx);
+  assert.equal(sessionForMarket(tx), tx, "default market is Texas");
+  // Saved before markets existed: Texas. Unknown values: Texas.
+  const { market: _m, ...old } = tx;
+  assert.equal(restoreLeadSession(JSON.stringify(old), NOW).market, "TX");
+  assert.equal(restoreLeadSession(JSON.stringify({ ...tx, market: "CA" }), NOW).market, "TX");
+  assert.equal(sessionForMarket(null, "TX"), null);
 });
 
 test("lead session: nothing to save without a usable token", () => {
@@ -73,7 +92,7 @@ test("pages: path routing and head rewrite", () => {
 });
 
 // The compact menu, without the market switch nested at its top.
-const mobileMenu = html => html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav><\/div>/)[0].replace(/<nav aria-label="Market"[\s\S]*?<\/nav>/, "");
+const mobileMenu = html => html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav><\/div>/)[0].replace(/<nav aria-label="Market \(menu\)"[\s\S]*?<\/nav>/, "");
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const built = Object.values(PAGES).every(p => existsSync(`${dist}${p.file}`));
 test("prerender: every page exists with one H1 and the right canonical", { skip: built ? false : "run npm run build first" }, () => {
@@ -102,8 +121,9 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
       // Shared navigation: same order as the static pages, Get Your Price -> /#price.
       assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>Aeroseal<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/faq"[^>]*>FAQ<\/a><a href="\/hvac-partners"[^>]*>HVAC Partners<\/a><\/nav>/);
       assert.ok(!/<a [^>]*aria-current="page"/.test(html), "no current page on the homepage");
-      // The market switch marks Texas as the current market.
-      assert.match(html, /<nav aria-label="Market" class="eg-mkt"><span><a href="\/" aria-current="true">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas">Nevada<\/a><\/span><\/nav>/);
+      // The market switch (once Nevada is live) marks Texas as the current market.
+      if (NV_LIVE) assert.match(html, /<nav aria-label="Market" class="eg-mkt"><span><a href="\/" aria-current="true">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas">Nevada<\/a><\/span><\/nav>/);
+      else assert.ok(!html.slice(html.indexOf("<body")).includes("/las-vegas"), "homepage doesn't link to Nevada before launch");
     }
     if (key === "score") {
       const menu = mobileMenu(html);

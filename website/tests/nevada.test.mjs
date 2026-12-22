@@ -1,16 +1,18 @@
 // Run: npm test. The Nevada (Las Vegas Valley) section: market helpers, the
 // separate Nevada phone number and set-phone --nv, the static Nevada pages
 // (public/las-vegas/) and the prerendered /las-vegas page (dist checks need
-// `npm run build` first and are skipped when dist/ is missing).
+// `npm run build` first and are skipped when dist/ is missing). The launch
+// gate (NV_LIVE) has its own file: nevada-gate.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { zipMarket, zipNote, MARKETS } from "../src/lib/market.js";
-import { FAQS_NV, FAQ_NV_HOME, WARRANTY_ANSWER } from "../src/lib/faqNv.js";
+import { zipMarket, zipNote, zipNoteText, MARKETS, NV_LIVE, nvPhoneNote } from "../src/lib/market.js";
+import { FAQS_NV, FAQ_NV_HOME, WARRANTY_ANSWER, WARRANTY_ANSWER_NV } from "../src/lib/faqNv.js";
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_DISPLAY, PHONE_NV_TEL } from "../src/lib/business.js";
 import { formats, currentDigits, siteFiles, nvFiles, segments, applyPhone } from "../scripts/set-phone.mjs";
-import { PAGES } from "../src/lib/pages.js";
+import { PAGES, NV_PLACES } from "../src/lib/pages.js";
+import { generate, defaults } from "../scripts/static-pages.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = f => readFileSync(f, "utf8");
@@ -22,6 +24,9 @@ const flat = o => (o["@graph"] ? o["@graph"] : [o]);
 // Words we may not use about ourselves in Nevada until the owner confirms them.
 const NO_CLAIMS = /\b(licen[cs]ed|licen[cs]e|insured|insurance|bonded)\b/i;
 const stripComments = html => html.replace(/<!--[\s\S]*?-->/g, "");
+// llms.txt as it will be once Nevada is live (generated in memory).
+const llmsLive = () => generate({ ...defaults(), live: true })["public/llms.txt"];
+const PHONE_NOTE = "Texas office line; it also answers Las Vegas calls. A local 702 number is coming.";
 
 test("ZIP market: 889–891 is Nevada, Texas ranges are Texas", () => {
   for (const z of ["89101", "89052", "88901", "89149-1234", " 89002 "]) assert.equal(zipMarket(z), "NV", z);
@@ -30,15 +35,34 @@ test("ZIP market: 889–891 is Nevada, Texas ranges are Texas", () => {
   for (const z of ["", "8910", "abcde", null]) assert.equal(zipMarket(z), "", String(z));
 });
 
-test("ZIP note: gentle, only for the other market, never on partial input", () => {
-  assert.equal(zipNote("NV", "89101"), null);
-  assert.equal(zipNote("NV", "891"), null);
-  assert.deepEqual(zipNote("NV", "75070"), { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/" });
-  assert.equal(zipNote("NV", "10001").href, "/");
-  assert.equal(zipNote("TX", "75070"), null);
-  assert.equal(zipNote("TX", "10001"), null, "Texas pages only point Nevada ZIPs elsewhere");
-  assert.deepEqual(zipNote("TX", "89052"), { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas" });
-  assert.equal(zipNote(undefined, "89052").href, "/las-vegas", "default market is Texas");
+test("ZIP note: gentle, only for ZIPs outside the page's market, never on partial input", () => {
+  for (const live of [false, true]) {
+    assert.equal(zipNote("NV", "89101", live), null);
+    assert.equal(zipNote("NV", "891", live), null);
+    assert.deepEqual(zipNote("NV", "75070", live), { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/" });
+    assert.deepEqual(zipNote("NV", "10001", live), { text: "We currently serve the Las Vegas Valley and North Texas." });
+    assert.equal(zipNote("TX", "75070", live), null);
+    assert.equal(zipNote("TX", "10001", live), null, "Texas pages only comment on Nevada ZIPs");
+  }
+  // Texas pages point Nevada ZIPs to /las-vegas only once Nevada is live.
+  assert.deepEqual(zipNote("TX", "89052", true), { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas" });
+  assert.deepEqual(zipNote("TX", "89052", false), { text: "That ZIP looks outside our North Texas service area." });
+  assert.deepEqual(zipNote(undefined, "89052"), zipNote("TX", "89052", NV_LIVE), "default market is Texas, default gate is NV_LIVE");
+  assert.equal(zipNoteText(zipNote("TX", "89052", false)), "That ZIP looks outside our North Texas service area.");
+  assert.equal(zipNoteText(zipNote("NV", "75070")), "That ZIP looks outside the Las Vegas Valley. Texas homes: see egcomfort.com.");
+  assert.equal(zipNoteText(null), "");
+});
+
+test("Nevada phone note: shown while the Nevada number is the Texas placeholder, gone once they differ", () => {
+  assert.equal(nvPhoneNote("+14698636262", "+14698636262"), PHONE_NOTE);
+  assert.equal(nvPhoneNote("+17025550123", "+14698636262"), "");
+  const placeholder = PHONE_NV_TEL === PHONE_TEL;
+  assert.equal(nvPhoneNote(), placeholder ? PHONE_NOTE : "");
+  for (const file of NV_STATIC) {
+    const html = read(file);
+    assert.equal((html.match(/Texas office line; it also answers Las Vegas calls/g) || []).length, placeholder ? 2 : 0, `${file}: under the call button and in the footer`);
+  }
+  for (const f of readdirSync(`${root}public`).filter(f => f.endsWith(".html"))) assert.ok(!read(`${root}public/${f}`).includes("Texas office line"), `${f}: Texas pages never show it`);
 });
 
 test("Nevada phone: its own setting in business.js, used by the Nevada market", () => {
@@ -58,8 +82,10 @@ test("every phone on the Nevada pages and in llms.txt's Nevada section is the Ne
     assert.ok(found.length > 0, `${file}: has a phone number`);
     for (const m of found) assert.equal(digits(m), nv, `${file}: ${m}`);
   }
-  const parts = segments(read(`${root}public/llms.txt`), "llms.txt");
-  assert.deepEqual(parts.map(p => p.market), ["TX", "NV"], "llms.txt: one Nevada section, at the end");
+  // llms.txt has a Nevada section only once Nevada is live; check it as generated then.
+  const parts = segments(llmsLive(), "llms.txt");
+  assert.deepEqual(parts.map(p => p.market), ["TX", "NV"], "llms.txt (live): one Nevada section, at the end");
+  assert.deepEqual(segments(read(`${root}public/llms.txt`), "llms.txt").map(p => p.market), NV_LIVE ? ["TX", "NV"] : ["TX"]);
   for (const p of parts) for (const m of p.text.match(phoneLike) || []) assert.equal(digits(m), p.market === "NV" ? nv : tx, m);
   assert.ok(!siteFiles().some(f => f.includes("/las-vegas/")), "Texas files never include the Nevada folder");
 });
@@ -80,7 +106,7 @@ test("set-phone --nv changes only the Nevada number; the Texas run leaves Nevada
   assert.equal(currentDigits("TX", bizTx), "2145550123");
   assert.equal(currentDigits("NV", bizTx), "4698636262");
 
-  const llms = read(`${root}public/llms.txt`);
+  const llms = llmsLive();
   const llmsNv = applyPhone(llms, `${root}public/llms.txt`, "NV", same, nvNew);
   const [txPart, nvPart] = segments(llmsNv, "llms.txt");
   assert.ok(nvPart.text.includes("(702) 555-0123") && !nvPart.text.includes("863-6262"));
@@ -105,9 +131,33 @@ test("Nevada FAQ: every question and answer is on /las-vegas/faq, in order, in t
     .map(m => [m[1], m[2], m[3].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")]);
   assert.deepEqual(shown, FAQS_NV.map(f => [f.id, f.q, f.a]));
   for (const q of FAQ_NV_HOME) assert.ok(FAQS_NV.some(f => f.q === q), q);
-  assert.equal(FAQS_NV.find(f => f.id === "warranty").a, WARRANTY_ANSWER);
-  // Warranty wording is the site's standard wording, word for word.
-  assert.ok(read(`${root}public/faq.html`).includes(WARRANTY_ANSWER));
+  assert.equal(FAQS_NV.length, 14);
+  assert.equal(FAQ_NV_HOME.length, 7);
+  assert.ok(FAQ_NV_HOME.includes("Is this the same as the $99 duct cleaning ads?"));
+  assert.equal(FAQS_NV.find(f => f.id === "duct-cleaning-ads").a, "No. Duct cleaning removes dust from inside the ducts; it doesn't close a single leak. Aeroseal seals the leaks from the inside, and we measure the leakage before and after so you see the difference in writing. If your ducts also need cleaning, we'll tell you after your photos.");
+  // Warranty: the site's standard facts, restated for Nevada.
+  assert.equal(FAQS_NV.find(f => f.id === "warranty").a, WARRANTY_ANSWER_NV);
+  assert.equal(WARRANTY_ANSWER_NV, "Aeroseal's 10-year limited warranty on the seal in residential duct systems is passed on to you, the same as in Texas. It covers the seal itself. It doesn't cover later damage to the ducts or ductwork that's changed or replaced after sealing. We'll send you the warranty terms before you book; you also get them with your report.");
+  assert.ok(read(`${root}public/faq.html`).includes(WARRANTY_ANSWER), "Texas FAQ keeps its wording");
+  for (const part of ["It covers the seal itself.", "It doesn't cover later damage to the ducts or ductwork that's changed or replaced after sealing."]) {
+    assert.ok(WARRANTY_ANSWER.includes(part) && WARRANTY_ANSWER_NV.includes(part), part);
+  }
+  assert.match(FAQS_NV.find(f => f.id === "hot-room").a, /If your attic is spray-foamed under the roof, leaky ducts matter less for heat, and we'll tell you so\./);
+});
+
+test("Nevada FAQ answers are not word for word Texas answers", () => {
+  // Texas answer text: every Texas FAQPage answer on the static pages, plus the homepage FAQ source.
+  const tx = [];
+  for (const f of readdirSync(`${root}public`).filter(f => f.endsWith(".html"))) {
+    for (const o of ldBlocks(read(`${root}public/${f}`)).flatMap(flat)) if (o["@type"] === "FAQPage") o.mainEntity.forEach(q => tx.push(q.acceptedAnswer.text));
+  }
+  tx.push(read(`${root}src/EGComfortWebsite.jsx`));
+  const all = tx.join("\n");
+  for (const f of FAQS_NV) {
+    const sentences = (f.a.match(/[^.!?]+[.!?]+/g) || []).map(x => x.trim());
+    assert.ok(sentences.some(x => !all.includes(x)), `${f.id}: at least one sentence is Nevada's own`);
+    assert.ok(!all.includes(f.a), `${f.id}: whole answer copied from Texas`);
+  }
 });
 
 test("Nevada FAQPage questions never repeat a Texas FAQPage question", () => {
@@ -138,19 +188,28 @@ test("static Nevada pages: head, schema, links and claims", () => {
     assert.deepEqual(crumbs.itemListElement.map(i => i.item), ["https://egcomfort.com/", "https://egcomfort.com/las-vegas", urls[name]]);
     for (const o of ld) if (o.provider) assert.equal(o.provider["@id"], "https://egcomfort.com/las-vegas#business");
     assert.ok(!html.includes("https://egcomfort.com/#business"), `${name}: not the Texas business`);
+    for (const o of ld) for (const a of o.areaServed || []) {
+      const town = a.name.replace(/, NV$/, "");
+      if (NV_PLACES.includes(town)) assert.equal(a["@type"], "Place", a.name);
+    }
     // Nevada header: no HVAC Partners, Nevada links, Nevada price link, market switch with Nevada current.
     const head = html.match(/<header>[\s\S]*?<\/header>/)[0];
     const main = head.match(/<nav class="snav" aria-label="Main">([\s\S]*?)<\/nav>/)[1];
-    assert.deepEqual([...main.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ["/las-vegas#how", "/results", "/las-vegas/pricing", "/las-vegas/faq"]);
+    assert.deepEqual([...main.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ["/las-vegas#how", "/las-vegas#results", "/las-vegas/pricing", "/las-vegas/faq"]);
     assert.ok(!head.includes("/hvac-partners") && !head.includes('href="/#price"'));
+    // The switch shows on Nevada pages even before launch (the owner can get back to Texas).
     assert.match(head, /<nav class="mkt" aria-label="Market"><span><a href="\/">Texas<\/a><\/span><span><span class="mkt-sep" aria-hidden="true">\|<\/span><a href="\/las-vegas" aria-current="true">Nevada<\/a><\/span><\/nav>/);
+    assert.match(head, /<nav class="mkt mkt-menu" aria-label="Market \(menu\)">/, "the menu copy has its own label");
+    assert.equal((html.match(/aria-label="Market"/g) || []).length, 1, "one landmark called Market");
     const foot = html.match(/<footer>[\s\S]*?<\/footer>/)[0];
-    assert.match(foot, /<!-- OWNER-APPROVAL: Nevada contractor license number to display -->/);
+    if (!NV_LIVE) assert.match(foot, /<!-- OWNER-APPROVAL: Nevada contractor license number to display -->/);
     assert.match(foot, /Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley\./);
-    assert.match(foot, /href="\/hvac-partners"/, "HVAC Partners stays in the footer");
+    assert.ok(!foot.includes("/hvac-partners"), "no HVAC Partners in the Nevada footer");
+    assert.match(foot, /<a href="\/las-vegas#results">Results<\/a>/);
     // Shared-page rules for Nevada.
     const body = stripComments(html);
-    assert.doesNotMatch(body, NO_CLAIMS, `${name}: no license/insurance claims`);
+    if (!NV_LIVE) assert.doesNotMatch(body, NO_CLAIMS, `${name}: no license/insurance claims`);
+    assert.ok(!/140\s*°F|140°/.test(body), `${name}: no 140°F claim`);
     assert.ok(!body.includes("/savings-estimate"), `${name}: no North Texas savings estimate link`);
     assert.ok(!body.includes("/aeroseal-duct-sealing-dallas"), `${name}: no Texas-titled page link`);
     assert.ok(!/Stonebridge|\$580|less gas/.test(body), `${name}: no McKinney bill result or testimonial`);
@@ -163,17 +222,22 @@ test("static Nevada pages: head, schema, links and claims", () => {
   // Price table rows go to the Nevada form, prefilled.
   const pricing = read(NV_STATIC[0]);
   for (const n of [1, 2, 3, 4, 5]) assert.ok(pricing.includes(`href="/las-vegas?systems=${n}#cta"`), `systems=${n}`);
+  assert.match(pricing, /Efficiency figure: <a href="https:\/\/www\.energystar\.gov\/saveathome\/heating-cooling\/duct-sealing">ENERGY STAR, Duct Sealing<\/a>\./);
 });
 
-test("every page's header has the market switch and every footer the Nevada link", () => {
+test("Texas | Nevada switch and footer market links: Nevada pages always, Texas pages only once live", () => {
   const files = [...readdirSync(`${root}public`).filter(f => f.endsWith(".html") && !f.startsWith("google")).map(f => `${root}public/${f}`), `${root}savings-estimate.html`, ...NV_STATIC];
   for (const file of files) {
     const html = read(file);
     const nv = file.includes("/las-vegas/");
-    assert.equal((html.match(/<nav class="mkt" aria-label="Market">/g) || []).length, 1, `${file}: header switch`);
-    assert.equal((html.match(/<nav class="mkt mkt-menu" aria-label="Market">/g) || []).length, 1, `${file}: menu switch`);
-    assert.match(html, new RegExp(`<a href="${nv ? "/las-vegas" : "/"}" aria-current="true">${nv ? "Nevada" : "Texas"}</a>`), file);
-    assert.match(html, /<a href="\/las-vegas"[^>]*>Nevada: Las Vegas Valley →<\/a>/, `${file}: footer Nevada link`);
+    const shown = nv || NV_LIVE;
+    assert.equal((html.match(/<nav class="mkt" aria-label="Market">/g) || []).length, shown ? 1 : 0, `${file}: header switch`);
+    assert.equal((html.match(/<nav class="mkt mkt-menu" aria-label="Market \(menu\)">/g) || []).length, shown ? 1 : 0, `${file}: menu switch`);
+    if (shown) {
+      assert.match(html, new RegExp(`<a href="${nv ? "/las-vegas" : "/"}" aria-current="true">${nv ? "Nevada" : "Texas"}</a>`), file);
+      assert.match(html, /<a href="\/las-vegas"[^>]*>Nevada: Las Vegas Valley →<\/a>/, `${file}: footer Nevada link`);
+      assert.match(html, /<a href="\/"[^>]*>Texas: McKinney &amp; North DFW →<\/a>/, `${file}: footer Texas link`);
+    }
   }
 });
 
@@ -187,7 +251,7 @@ test("routing: Vercel serves the Nevada pages at clean URLs", () => {
   assert.equal(PAGES.lv.file, "las-vegas.html");
   for (const f of NV_STATIC) assert.ok(existsSync(f), f);
   const sitemap = read(`${root}public/sitemap.xml`);
-  for (const u of ["/las-vegas", "/las-vegas/pricing", "/las-vegas/faq"]) assert.ok(sitemap.includes(`<loc>https://egcomfort.com${u}</loc>`), u);
+  for (const u of ["/las-vegas", "/las-vegas/pricing", "/las-vegas/faq"]) assert.equal(sitemap.includes(`<loc>https://egcomfort.com${u}</loc>`), NV_LIVE, u);
 });
 
 const lvFile = `${root}dist/${PAGES.lv.file}`;
@@ -204,7 +268,10 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   const ld = ldBlocks(html).flatMap(flat);
   const biz = ld.find(o => o["@id"] === "https://egcomfort.com/las-vegas#business");
   assert.ok(biz, "Nevada business JSON-LD");
-  assert.equal(biz.address, undefined, "no address for Nevada");
+  assert.deepEqual(biz.address, { "@type": "PostalAddress", addressRegion: "NV", addressCountry: "US" }, "state and country only, no street");
+  assert.deepEqual(biz.parentOrganization, { "@id": "https://egcomfort.com/#business" });
+  for (const a of biz.areaServed) assert.equal(a["@type"], NV_PLACES.includes(a.name.replace(/, NV$/, "")) || a.name === "Las Vegas Valley, Nevada" ? "Place" : "City", a.name);
+  assert.equal(biz.areaServed.find(a => a.name === "Summerlin, NV")["@type"], "Place");
   assert.equal(biz.telephone, PHONE_NV_TEL.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3"));
   assert.ok(biz.areaServed.some(a => a.name === "Henderson, NV"));
   assert.ok(!ld.some(o => o["@id"] === "https://egcomfort.com/#business"), "no Texas business on /las-vegas");
@@ -213,19 +280,40 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   const ids = [...html.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(ids, ["hero", "watch", "price", "problem", "how", "results", "trust", "faq", "cta"]);
   // Nevada navigation, phone and price links.
-  assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/results">Results<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
+  assert.equal(html.includes('<meta name="robots" content="noindex,nofollow" />'), !NV_LIVE, "noindex until Nevada is live");
+  assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/las-vegas#results">Results<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
   assert.match(html, /<a href="\/">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas" aria-current="true">Nevada<\/a>/);
   assert.ok(!html.includes('href="/#price"'), "every Get Your Price stays on /las-vegas");
   for (const m of html.match(/href="tel:[^"]+"/g)) assert.equal(m, `href="tel:${PHONE_NV_TEL}"`);
-  assert.match(html, /<!-- OWNER-APPROVAL: Nevada contractor license number to display --><footer/);
+  assert.equal(/<!-- OWNER-APPROVAL: Nevada contractor license number to display --><footer/.test(html), !NV_LIVE);
+  assert.match(html, /<nav aria-label="Market \(menu\)" class="eg-mkt eg-mkt-menu">/, "menu switch has its own label");
   const body = stripComments(html.slice(html.indexOf("<body")));
-  assert.doesNotMatch(body, NO_CLAIMS);
+  if (!NV_LIVE) assert.doesNotMatch(body, NO_CLAIMS);
   assert.ok(!body.includes("/savings-estimate") && !body.includes("/aeroseal-duct-sealing-dallas") && !body.includes("/home-efficiency-score"));
   assert.ok(!/Stonebridge|\$580|less gas|furnace no longer/i.test(body), "no McKinney bill or furnace result");
   assert.match(body, /our own home in McKinney, Texas/i);
   assert.match(body, /Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley\./);
-  assert.match(body, /attic temperatures in Las Vegas summers can top 140°F/);
-  for (const q of FAQ_NV_HOME) assert.ok(body.includes(q.replace(/'/g, "&#x27;")), q);
+  assert.ok(!/140\s*°F|140°/.test(body), "no 140°F");
+  assert.match(body, /In many Las Vegas Valley homes the ducts run through a vented attic, one of the hottest places in the house on a summer afternoon\./);
+  assert.match(body, /Upstairs too hot by 4 p\.m\.\? AC running nonstop through an NV Energy summer\? Leaky attic ducts are a common cause, and we measure yours before and after sealing\./);
+  assert.match(body, /Leaky return ducts can pull dusty attic air in\. Sealing them can mean less of it gets in, but it isn&#x27;t a filter\./);
+  assert.match(body, /New to the Las Vegas Valley, same setup as Texas: same price, same Aeroseal-certified technicians, same before-and-after test and written report\. All the work happens inside your ducts, so nothing on the outside of your home changes\./);
+  assert.match(body, /Price posted up front/);
+  assert.ok(!body.includes("Price posted, no surprises"));
+  // McKinney proof once: the hero only points to #results; the heading uses 74.6%.
+  assert.match(body, /We had our own home sealed first\. <span[^>]*>74\.6% less duct leakage, measured\.<\/span>/);
+  assert.ok(!/75% less/.test(body), "74.6%, not 75% less");
+  const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section id="watch"'));
+  assert.ok(!hero.includes("296"), "hero doesn't repeat the full proof card");
+  assert.match(hero, /href="#results"/);
+  assert.equal((body.match(/See the full McKinney report/g) || []).length, 1);
+  if (PHONE_NV_TEL === PHONE_TEL) assert.equal((body.match(/Texas office line; it also answers Las Vegas calls\. A local 702 number is coming\./g) || []).length, 3, "hero, Prefer to talk and footer");
+  assert.ok(!body.includes("/hvac-partners"), "no HVAC Partners on /las-vegas");
+  // The ZIP inputs point at their (empty until needed) live regions.
+  assert.match(body, /id="eg-q-zip"[^>]*aria-describedby="eg-q-zipnote"/);
+  assert.match(body, /<div id="eg-q-zipnote" role="status" aria-live="polite"[^>]*><\/div>/);
+  assert.match(body, /aria-describedby="eg-f-zipnote"[^>]*id="eg-f-zip"|id="eg-f-zip"[^>]*aria-describedby="eg-f-zipnote"/);
+  for (const q of FAQ_NV_HOME) assert.ok(body.includes(q.replace(/'/g, "&#x27;").replace(/\$/g, "$")), q);
   assert.match(body, /href="\/las-vegas\/faq"[^>]*>All questions →/);
   // The homepage keeps its Texas business JSON-LD.
   const home = read(`${root}dist/index.html`);

@@ -220,15 +220,41 @@ test("market: Texas is the default and is labelled in the email and note", async
   assert.deepEqual(byPath("/tags")[1].body.tags, ["website-lead", "sms-consent-service", "market-tx"]);
 });
 
-test("market: unknown values are rejected, case and spaces are forgiven", async () => {
+test("market: unknown values are accepted as Texas and noted; case and spaces are forgiven", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
   for (const bad of ["CA", "nevada", 5, {}, "<b>"]) {
-    const r = await handleLead({ ...LEAD, market: bad }, ENV);
-    assert.equal(r.status, 400, String(bad));
-    assert.deepEqual(r.json.fields, ["market"]);
+    calls.length = 0;
+    const r = await handleLead({ ...LEAD, market: bad }, env, META);
+    assert.equal(r.status, 200, String(bad));
+    assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-tx"], String(bad));
+    const note = byPath("/notes")[0].body.body;
+    assert.match(note, /^Market: Texas$/m);
+    assert.match(note, /^Market check: Market value .* not recognized; treated as Texas$/m, String(bad));
+    assert.match(byPath("formspree")[0].body.marketCheck, /not recognized; treated as Texas/);
   }
-  assert.equal(calls.length, 0);
+  assert.equal(parseLead({ ...LEAD, market: "x".repeat(500) }).lead.marketNotes[0].length < 80, true, "note stays short");
   assert.equal(parseLead({ ...LEAD, market: " nv " }).lead.market, "NV");
   assert.equal(parseLead({ ...LEAD, market: null }).lead.market, "TX");
+  assert.deepEqual(parseLead({ ...LEAD, market: "TX" }).lead.marketNotes, []);
+});
+
+test("market: a Nevada ZIP on a Texas lead is accepted, noted and tagged market-check", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
+  for (const zip of ["89052", "88901", "89149-1234"]) {
+    calls.length = 0;
+    const r = await handleLead({ ...LEAD, zip }, env, META);
+    assert.equal(r.status, 200, zip);
+    assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-tx", "market-check"], zip);
+    assert.match(byPath("/notes")[0].body.body, /^Market check: ZIP looks like Nevada$/m);
+    assert.equal(byPath("formspree")[0].body.marketCheck, "ZIP looks like Nevada");
+  }
+  // Nevada leads with Nevada ZIPs and Texas leads with Texas ZIPs: no check.
+  calls.length = 0;
+  await handleLead({ ...LEAD, zip: "89052", market: "NV" }, env, META);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-nv"]);
+  assert.doesNotMatch(byPath("/notes")[0].body.body, /Market check/);
+  assert.equal(byPath("formspree")[0].body.marketCheck, undefined);
+  assert.equal(parseLead(LEAD).lead.marketCheck, false);
 });
 
 test("market: Nevada problems and spam copies keep the [NV] prefix", async () => {

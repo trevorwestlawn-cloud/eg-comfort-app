@@ -5,15 +5,25 @@
 // Plain JS (no React) so tests can run it under node.
 
 import { PHONE_NV_TEL } from "./business.js";
+import { NV_LIVE } from "./market.js";
 
 export const SITE = "https://egcomfort.com";
+export const ROBOTS_NOINDEX = '<meta name="robots" content="noindex,nofollow" />';
 
-// Las Vegas Valley cities for the Nevada structured data (no street address:
-// none is published for Nevada).
+// Las Vegas Valley places for the Nevada structured data. Las Vegas,
+// Henderson, North Las Vegas and Boulder City are cities; Summerlin is a
+// planned community and Spring Valley, Enterprise and Paradise are
+// unincorporated towns, so those are schema.org Places.
 export const NV_CITIES = ["Las Vegas", "Henderson", "North Las Vegas", "Summerlin", "Spring Valley", "Enterprise", "Paradise", "Boulder City"];
-const telSchema = (tel) => tel.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3");
+export const NV_PLACES = ["Summerlin", "Spring Valley", "Enterprise", "Paradise"];
+export const nvAreaServed = () => [
+  ...NV_CITIES.map((c) => ({ "@type": NV_PLACES.includes(c) ? "Place" : "City", name: `${c}, NV` })),
+  { "@type": "Place", name: "Las Vegas Valley, Nevada" },
+];
+export const telSchema = (tel) => tel.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1-$1-$2-$3");
 
-// Nevada business, separate from the Texas #business on the homepage.
+// Nevada business, separate from the Texas #business on the homepage (its
+// parent). No street address is published for Nevada: state and country only.
 export function nvBusinessJson() {
   return {
     "@context": "https://schema.org",
@@ -27,7 +37,9 @@ export function nvBusinessJson() {
     email: "admin@egcomfort.com",
     logo: `${SITE}/logo.png`,
     image: `${SITE}/og-image.png`,
-    areaServed: [...NV_CITIES.map((c) => ({ "@type": "City", name: `${c}, NV` })), { "@type": "Place", name: "Las Vegas Valley, Nevada" }],
+    address: { "@type": "PostalAddress", addressRegion: "NV", addressCountry: "US" },
+    parentOrganization: { "@id": `${SITE}/#business` },
+    areaServed: nvAreaServed(),
     knowsAbout: ["Aeroseal duct sealing", "Duct leakage testing", "Home energy efficiency"],
     makesOffer: {
       "@type": "Offer",
@@ -85,9 +97,10 @@ function breadcrumbJson(page) {
 // Rewrites the homepage <head> (index.html) for another page: title, meta
 // description, canonical, og/twitter title, description and URL, and adds a
 // BreadcrumbList. A page with `business` also swaps the homepage's business
-// JSON-LD for its own. Throws if a tag it expects is missing, so a changed
+// JSON-LD for its own. A Nevada page gets noindex,nofollow until NV_LIVE
+// (src/lib/market.js). Throws if a tag it expects is missing, so a changed
 // index.html fails the build instead of shipping the homepage's tags.
-export function pageHead(html, key) {
+export function pageHead(html, key, live = NV_LIVE) {
   const page = PAGES[key];
   if (!page || key === "home") return html;
   const url = SITE + page.path;
@@ -108,6 +121,10 @@ export function pageHead(html, key) {
   for (const [re, rep] of swaps) {
     if (!re.test(out)) throw new Error(`pageHead: ${re} not found`);
     out = out.replace(re, () => rep);
+  }
+  if (page.market === "NV" && !live) {
+    out = out.replace(/(<meta name="viewport"[^>]*>)/, `$1\n    ${ROBOTS_NOINDEX}`);
+    if (!out.includes(ROBOTS_NOINDEX)) throw new Error("pageHead: viewport meta not found");
   }
   return out.replace("</head>", `  <script type="application/ld+json">${breadcrumbJson(page)}</script>\n  </head>`);
 }

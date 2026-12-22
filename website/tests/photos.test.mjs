@@ -43,7 +43,8 @@ test("token: sign/verify round trip; payload has no email or phone", () => {
   assert.equal(p.fn, "Jane");
   assert.equal(p.zip, "75070");
   assert.equal(p.sys, "2");
-  assert.deepEqual(Object.keys(p).sort(), ["cid", "exp", "fn", "ref", "sys", "zip"]);
+  assert.equal(p.mkt, "TX", "market defaults to Texas");
+  assert.deepEqual(Object.keys(p).sort(), ["cid", "exp", "fn", "mkt", "ref", "sys", "zip"]);
   assert.ok(Math.abs(p.exp - (Math.floor(Date.now() / 1000) + TOKEN_TTL_S)) <= 2);
   // The browser can read the payload (not secret) but not forge it.
   assert.deepEqual(decodeTokenPayload(t), p);
@@ -233,6 +234,14 @@ test("photos: GHL not configured -> email only, still ok", async () => {
   assert.equal(calls[0].body._subject, "Photos received – Jane – 75070 – 2 systems (1 photo)");
 });
 
+test("photos: a Nevada lead's photo email is marked [NV] and says Nevada", async () => {
+  const env = { ...SECRET_ENV, FORMSPREE_ENDPOINT: FS };
+  const r = await handlePhotos({ photoToken: tok({ cid: null, zip: "89052", mkt: "NV" }, env), photos: PHOTOS.slice(0, 1) }, env);
+  assert.equal(r.status, 200);
+  assert.equal(calls[0].body._subject, "[NV] Photos received – Jane – 89052 – 2 systems (1 photo)");
+  assert.equal(calls[0].body.market, "Nevada");
+});
+
 test("photos: GHL configured but no contact id -> email only", async () => {
   const r = await handlePhotos({ photoToken: tok({ cid: null }, GHL_ENV), photos: PHOTOS }, GHL_ENV);
   assert.equal(r.status, 200);
@@ -263,6 +272,8 @@ test("photos: bad token 403, bad list 400, nothing sent", async () => {
 test("photosSubject and photoLines formatting", () => {
   assert.equal(photosSubject({ fn: "", zip: "", sys: "5+" }, 1), "Photos received – (no name) – (no ZIP) – 5+ systems (1 photo)");
   assert.equal(photosSubject({ fn: "Al", zip: "75070", sys: "1" }, 4), "Photos received – Al – 75070 – 1 system (4 photos)");
+  assert.equal(photosSubject({ fn: "Al", zip: "75070", sys: "1", mkt: "TX" }, 4), "Photos received – Al – 75070 – 1 system (4 photos)");
+  assert.equal(photosSubject({ fn: "Al", zip: "89052", sys: "1", mkt: "NV" }, 4), "[NV] Photos received – Al – 89052 – 1 system (4 photos)");
   assert.deepEqual(photoLines([{ kind: "other", url: "u1" }]), ["Anything else (optional): u1"]);
 });
 
@@ -281,6 +292,12 @@ test("lead: photoToken returned only when a secret exists, with GHL contact id w
 
   const withGhl = await handleLead(LEAD, { ...GHL_ENV, LEAD_EMAIL_COPY: "fallback" });
   assert.equal(verifyPhotoToken(withGhl.json.photoToken, GHL_ENV).cid, "c1");
+
+  // The token carries the lead's market; unknown values can't sneak in.
+  const nv = await handleLead({ ...LEAD, zip: "89052", market: "NV" }, { FORMSPREE_ENDPOINT: FS, ...SECRET_ENV });
+  assert.equal(verifyPhotoToken(nv.json.photoToken, SECRET_ENV).mkt, "NV");
+  assert.equal(p1.mkt, "TX");
+  assert.equal(verifyPhotoToken(signPhotoToken({ mkt: "XX" }, SECRET_ENV), SECRET_ENV).mkt, "TX");
 
   const blobKey = await handleLead(LEAD, { FORMSPREE_ENDPOINT: FS, BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_store1_s" });
   assert.ok(blobKey.json.photoToken);

@@ -4,8 +4,12 @@
 // Texas: src/lib/business.js (PHONE_DISPLAY / PHONE_TEL), every static page,
 // index.html, savings-estimate.html and llms.txt, except the Nevada parts.
 // Nevada: src/lib/business.js (PHONE_NV_DISPLAY / PHONE_NV_TEL), the Nevada
-// pages (public/las-vegas/*.html) and the "## Nevada" section of llms.txt.
-// The React pages read business.js, so /las-vegas follows PHONE_NV_*.
+// pages (public/las-vegas/*.html) and the "## Nevada" section of llms.txt
+// (present only while NV_LIVE; its source, scripts/llms-nevada.txt, reads the
+// number from business.js). The React pages read business.js, so /las-vegas
+// follows PHONE_NV_*. Afterwards run `npm run pages`: it regenerates the
+// static pages from business.js and drops the "Texas office line" note once
+// the Nevada number differs from the Texas one.
 // All three formats the site uses are replaced:
 //   (469) 863-6262   469-863-6262   +14698636262
 // While the Nevada number is a placeholder equal to the Texas one, the two
@@ -95,6 +99,6 @@ function main() {
     const after = applyPhone(before, file, market, from, to);
     if (after !== before) { writeFileSync(file, after); changed++; console.log("updated", file.slice(root.length + 1)); }
   }
-  console.log(`${changed} files now use ${to.display} for ${market === "NV" ? "Nevada" : "Texas"}. Run npm test, then commit.`);
+  console.log(`${changed} files now use ${to.display} for ${market === "NV" ? "Nevada" : "Texas"}. Run npm run pages, then npm test, then commit.`);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

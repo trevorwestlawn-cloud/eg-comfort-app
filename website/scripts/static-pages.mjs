@@ -1,0 +1,447 @@
+// Generates the static parts of the site that depend on the market settings:
+//   - the shared header, compact menu and footer of every static page
+//     (public/*.html, savings-estimate.html, public/las-vegas/*.html)
+//   - the two /results charts (public/results.html)
+//   - the Nevada pages themselves: public/las-vegas/pricing.html and faq.html
+//     (FAQ text from src/lib/faqNv.js)
+//   - the Nevada parts of public/sitemap.xml and public/llms.txt, and the
+//     "In the Las Vegas Valley?" bar on /results
+// Everything Nevada follows the launch gate NV_LIVE (src/lib/market.js); links,
+// phones and service areas come from src/lib/market.js and business.js, so the
+// static pages and the React pages can't drift apart.
+//
+//   npm run pages            rewrite the files
+//   npm run pages -- --check exit 1 if any file is out of date (npm test
+//                            runs the same check)
+//
+// Idempotent: running it twice changes nothing. Edit page bodies (outside
+// <header>…</header> and <footer>…</footer>) by hand as before, except the
+// Nevada pages, which are generated here in full.
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_DISPLAY, PHONE_NV_TEL, nvLicenseLine } from "../src/lib/business.js";
+import { NV_LIVE, MARKETS, MARKET_SWITCH, FOOTER_MARKETS, showMarketLinks, nvPhoneNote } from "../src/lib/market.js";
+import { FAQS_NV } from "../src/lib/faqNv.js";
+import { SITE, ROBOTS_NOINDEX, nvAreaServed, telSchema } from "../src/lib/pages.js";
+
+export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const EMAIL = "admin@egcomfort.com";
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const attr = s => esc(s).replace(/"/g, "&quot;");
+
+// Settings every function below takes; tests pass their own (e.g. live: true).
+export const defaults = () => ({
+  live: NV_LIVE,
+  licenseLine: nvLicenseLine(),
+  phones: { TX: { display: PHONE_DISPLAY, tel: PHONE_TEL }, NV: { display: PHONE_NV_DISPLAY, tel: PHONE_NV_TEL } },
+});
+const nvNote = o => nvPhoneNote(o.phones.NV.tel, o.phones.TX.tel);
+
+// Static pages, path relative to website/, with their URL (aria-current) and market.
+export const TX_PAGES = {
+  "public/aeroseal-duct-sealing-dallas.html": "/aeroseal-duct-sealing-dallas",
+  "public/duct-leakage-testing-dallas.html": "/duct-leakage-testing-dallas",
+  "public/hvac-partners.html": "/hvac-partners",
+  "public/privacy.html": "/privacy",
+  "public/terms.html": "/terms",
+  "public/404.html": null,
+  "public/results.html": "/results",
+  "public/pricing.html": "/pricing",
+  "public/faq.html": "/faq",
+  "savings-estimate.html": "/savings-estimate",
+};
+export const NV_PAGES = { "public/las-vegas/pricing.html": "/las-vegas/pricing", "public/las-vegas/faq.html": "/las-vegas/faq" };
+export const NV_URLS = ["/las-vegas", "/las-vegas/pricing", "/las-vegas/faq"];
+
+const link = (href, label, cur, indent) => `${indent}<a href="${href}"${href === cur ? ' aria-current="page"' : ""}>${esc(label)}</a>`;
+
+// "Texas | Nevada". The menu copy is labelled "Market (menu)" so screen readers
+// don't list two identical "Market" landmarks.
+function marketSwitch(mk, cls, label) {
+  const parts = MARKET_SWITCH.map(([l, h, k], i) => {
+    const ac = k === mk ? ' aria-current="true"' : "";
+    const sep = i ? '<span class="mkt-sep" aria-hidden="true">|</span>' : "";
+    return `<span>${sep}<a href="${h}"${ac}>${l}</a></span>`;
+  });
+  return `<nav class="${cls}" aria-label="${label}">${parts.join("")}</nav>`;
+}
+
+export function header(cur, mk, o = defaults()) {
+  const M = MARKETS[mk];
+  const { tel, display } = o.phones[mk];
+  const links = showMarketLinks(mk, o.live);
+  const main = M.nav.map(([l, h]) => link(h, l, cur, "      ")).join("\n");
+  const menu = M.menu.map(([l, h]) => link(h, l, cur, "          ")).join("\n");
+  return `<header>
+  <div class="wrap">
+    <a class="brand" href="${M.home}" aria-label="${mk === "NV" ? "EG Comfort Las Vegas home" : "EG Comfort home"}"><img src="/logo-192.webp" width="48" height="48" alt="" /><span>EG Comfort<small>Energy Guys</small></span></a>
+    <nav class="snav" aria-label="Main">
+${main}
+    </nav>
+    <div class="row">
+${links ? `      ${marketSwitch(mk, "mkt", "Market")}\n` : ""}      <a class="btn btn-g hide-sm" href="tel:${tel}" style="padding:9px 16px;font-size:14px">${display}</a>
+      <a class="btn btn-p hide-xs" href="${M.priceHref}" style="padding:9px 16px;font-size:14px">Get Your Price</a>
+      <details class="mnav">
+        <summary aria-label="Menu"><svg class="mnav-o" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="mnav-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></summary>
+        <nav class="mnav-panel" aria-label="Menu">
+${links ? `          ${marketSwitch(mk, "mkt mkt-menu", "Market (menu)")}\n` : ""}          <a class="btn btn-p" href="${M.priceHref}">Get Your Price</a>
+${menu}
+          <a href="tel:${tel}">Call ${display}</a>
+          <a href="mailto:${EMAIL}">Email ${EMAIL}</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>`;
+}
+
+export function footer(cur, mk, o = defaults()) {
+  const M = MARKETS[mk];
+  const { tel, display } = o.phones[mk];
+  const links = M.footer.map(([l, h]) => link(h, l, cur, "      ")).join("\n");
+  const mkts = FOOTER_MARKETS.map(([l, h, k]) => `<a href="${h}"${k === mk ? ' aria-current="true"' : ""}>${esc(l)}</a>`).join("");
+  const nv = mk === "NV";
+  const note = nv && !o.live ? "\n  <!-- OWNER-APPROVAL: Nevada contractor license number to display -->" : "";
+  const phoneNote = nv && nvNote(o) ? `\n    <p class="pnote">${esc(nvNote(o))}</p>` : "";
+  const mktNav = showMarketLinks(mk, o.live) ? `\n    <nav class="flinks fmkts" aria-label="Markets">${mkts}</nav>` : "";
+  const license = nv && o.live && o.licenseLine ? `\n    <p class="license">${esc(o.licenseLine)}</p>` : "";
+  return `<footer>${note}
+  <div class="wrap">
+    <nav class="flinks" aria-label="Footer">
+${links}
+    </nav>
+    <p>${esc(M.area)} <a href="tel:${tel}">${display}</a> · <a href="mailto:${EMAIL}">${EMAIL}</a></p>${phoneNote}${mktNav}${license}
+    <p>© <span id="yr">2026</span> Energy Guys Comfort, LLC · <a href="/">egcomfort.com</a><br />
+    Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
+  </div>
+</footer>`;
+}
+
+// ── /results charts (our own McKinney home's bills) ──
+const GAS = [["Nov", 213, 182], ["Dec", 347, 372], ["Jan", 538, 431], ["Feb", 462, 269], ["Mar", 226, 181], ["Apr", 170, 167], ["May", 111, 128], ["Jun", 35, 81], ["Jul", 40, 65], ["Aug", 31, 51], ["Sep", 85, 70], ["Oct", 99, 51]];
+const ELEC = [["Jan", 1697, 1531], ["Feb", 2565, 1630], ["Mar", 1982, 1057], ["Apr", 1816, 1572], ["May", 1917, 1460], ["Jun", 2247, 2254], ["Jul", 2261, 3154], ["Aug", 3046, 3424], ["Sep", 3931, 3852], ["Oct", 2737, 2833], ["Nov", 1784, 1433]];
+const num = n => n.toLocaleString("en-US");
+const r1 = x => Math.round(x * 10) / 10;
+const fl = x => (Number.isInteger(x) ? x.toFixed(1) : String(x)); // float as Python prints it (the charts were first made in Python)
+
+function chart(key, title, unit, rows, before, after, summary) {
+  const mx = Math.max(...rows.map(r => Math.max(r[1], r[2])));
+  const W = 120 * rows.length, H = 340;
+  const tb = rows.reduce((s, r) => s + r[1], 0), ta = rows.reduce((s, r) => s + r[2], 0);
+  const s = summary(tb, ta);
+  const bars = rows.map(([m, b, a], i) => {
+    const x = i * 120, hb = r1(b / mx * H), ha = r1(a / mx * H);
+    const pc = Math.round((1 - a / b) * 100);
+    const ch = pc === 0 ? "about the same" : pc > 0 ? `${pc}% less` : `${-pc}% more`;
+    return `<g><title>${m}: ${num(b)} → ${num(a)} ${unit} (${ch})</title>`
+      + `<rect x="${x + 12}" y="${fl(H - hb)}" width="46" height="${fl(hb)}" fill="#64748b" />`
+      + `<rect x="${x + 62}" y="${fl(H - ha)}" width="46" height="${fl(ha)}" fill="#84cc16" /></g>`;
+  }).join("");
+  const months = rows.map(([m]) => `<span>${m[0]}<span class="mrest">${m.slice(1)}</span></span>`).join("");
+  const trs = rows.map(([m, b, a]) => `<tr><th scope="row">${m}</th><td>${num(b)}</td><td>${num(a)}</td></tr>`).join("\n");
+  return `<figure class="bchart" id="chart-${key}">
+            <figcaption><span class="bchart-t">${title}</span><span class="legend"><span><i style="background:#64748b"></i>${before}</span><span><i style="background:#84cc16"></i>${after}</span></span></figcaption>
+            <p class="bchart-s">${s}</p>
+            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}: ${s}">${bars}</svg>
+            <div class="months" aria-hidden="true">${months}</div>
+            <details class="nums"><summary>See the numbers</summary>
+              <table class="rtable"><caption>${title}, ${unit}</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">${before}</th><th scope="col">${after}</th></tr></thead>
+                <tbody>
+${trs}
+<tr class="total"><th scope="row">Total</th><td>${num(tb)}</td><td>${num(ta)}</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </figure>`;
+}
+const CHARTS = {
+  gas: () => chart("gas", "Gas, every billing month (observed)", "CCF", GAS, "Year before sealing", "Year after sealing",
+    (b, a) => `${num(b)} → ${num(a)} CCF over 12 billing months (the last one was short): about 10% less per day.`),
+  elec: () => chart("elec", "Electricity, Jan–Nov (observed)", "kWh", ELEC, "2025 (before)", "2026 (after)",
+    (b, a) => `${num(b)} → ${num(a)} kWh: ${num(b - a)} kWh less, mostly in winter and spring. Not credited to sealing.`),
+};
+
+// "In the Las Vegas Valley?" bar at the top of /results, only once Nevada is live.
+const NV_BAR_RE = /<!--NV:bar-->[\s\S]*?<!--\/NV:bar-->\n/;
+const NV_BAR = '<!--NV:bar--><div class="nvbar"><div class="wrap"><a href="/las-vegas#price">In the Las Vegas Valley? Get your price →</a></div></div><!--/NV:bar-->\n';
+function resultsBar(t, o) {
+  t = t.replace(NV_BAR_RE, "");
+  if (!o.live) return t;
+  if (!t.includes('<main id="main">\n')) throw new Error("results.html: <main id=\"main\"> not found");
+  return t.replace('<main id="main">\n', `<main id="main">\n${NV_BAR}`);
+}
+
+// Header, footer and charts of one static page.
+export function applyChrome(t, file, o = defaults()) {
+  const nv = file in NV_PAGES;
+  const cur = nv ? NV_PAGES[file] : TX_PAGES[file];
+  const mk = nv ? "NV" : "TX";
+  let n1 = 0, n2 = 0;
+  t = t.replace(/^<header>\n[\s\S]*?^<\/header>/m, () => { n1++; return header(cur, mk, o); });
+  t = t.replace(/^<footer>\n[\s\S]*?^<\/footer>/m, () => { n2++; return footer(cur, mk, o); });
+  if (n1 !== 1 || n2 !== 1) throw new Error(`${file}: header ${n1}, footer ${n2}`);
+  for (const [k, make] of Object.entries(CHARTS)) {
+    t = t.replace(new RegExp(`<!--CHART:${k}-->[\\s\\S]*?<!--/CHART-->`), () => `<!--CHART:${k}-->${make()}<!--/CHART-->`);
+  }
+  if (file === "public/results.html") t = resultsBar(t, o);
+  return t.replace('<a class="btn btn-p" href="/#cta">Get Your Price</a>', '<a class="btn btn-p" href="/#price">Get Your Price</a>');
+}
+
+// ── Nevada pages (head + body; header and footer come from applyChrome) ──
+const provider = o => ({ "@id": `${SITE}/las-vegas#business`, "@type": "HomeAndConstructionBusiness", name: "Energy Guys Comfort, LLC", alternateName: "EG Comfort", url: `${SITE}/las-vegas`, telephone: telSchema(o.phones.NV.tel) });
+const crumbs = (name, path) => ({ "@type": "BreadcrumbList", itemListElement: [
+  { "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` },
+  { "@type": "ListItem", position: 2, name: "Las Vegas Valley", item: `${SITE}/las-vegas` },
+  { "@type": "ListItem", position: 3, name, item: SITE + path },
+] });
+
+function nvHead({ title, description, ogDescription, path, graph }, o) {
+  if (title.length > 60) throw new Error(`title ${title.length}`);
+  if (description.length > 155) throw new Error(`description ${description.length}`);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+${o.live ? "" : `${ROBOTS_NOINDEX}\n`}<title>${esc(title)}</title>
+<meta name="description" content="${attr(description)}" />
+<link rel="canonical" href="${SITE}${path}" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="EG Comfort" />
+<meta property="og:title" content="${attr(title)}" />
+<meta property="og:description" content="${attr(ogDescription)}" />
+<meta property="og:url" content="${SITE}${path}" />
+<meta property="og:image" content="${SITE}/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/page.css" />
+<script type="application/ld+json">
+${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2)}
+</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+</header>
+`;
+}
+const nvTail = o => `
+<nav class="mbar" aria-label="Call or book">
+  <a class="btn btn-g" href="tel:${o.phones.NV.tel}">Call</a>
+  <a class="btn btn-p" href="/las-vegas#price">Get Your Price</a>
+</nav>
+
+<footer>
+</footer>
+
+</body>
+</html>
+`;
+const ctaBand = o => `  <section>
+    <div class="wrap">
+      <div class="cta-band">
+        <h2>See your price in seconds.</h2>
+        <p class="muted" style="max-width:560px;margin:0 auto 24px">Tell us how many AC systems you have, send 4 photos, and we'll confirm your price on a quick call. Nobody comes to your home until you know the price. We reply within one business day.</p>
+        <div class="row" style="justify-content:center">
+          <a class="btn btn-p" href="/las-vegas#price">Get Your Price</a>
+          <a class="btn btn-g" href="tel:${o.phones.NV.tel}">Call ${o.phones.NV.display}</a>
+        </div>${nvNote(o) ? `\n        <p class="pnote" style="margin:14px auto 0">${esc(nvNote(o))}</p>` : ""}
+      </div>
+    </div>
+  </section>`;
+
+const ENERGY_STAR_URL = "https://www.energystar.gov/saveathome/heating-cooling/duct-sealing";
+
+export function nvPricingPage(o = defaults()) {
+  const areaServed = nvAreaServed();
+  const offers = [1, 2, 3, 4].map(n => ({ "@type": "Offer", name: `${n} AC system${n > 1 ? "s" : ""}`, price: String(3000 + 400 * (n - 1)), priceCurrency: "USD", ...(n === 1 ? { description: "Price for the first AC system; each additional system in the same home is $400." } : {}) }));
+  const rows = [1, 2, 3, 4].map(n => `              <tr><th scope="row">${n} system${n > 1 ? "s" : ""}</th><td>$${(3000 + 400 * (n - 1)).toLocaleString("en-US")}</td><td><a href="/las-vegas?systems=${n}#cta" aria-label="Get your price for ${n} system${n > 1 ? "s" : ""}">Start →</a></td></tr>`).join("\n");
+  return nvHead({
+    title: "Aeroseal Duct Sealing Cost in Las Vegas | EG Comfort",
+    description: "Aeroseal duct sealing cost in the Las Vegas Valley: $3,000 for the first AC system, $400 for each additional. Leakage tests and written report included.",
+    ogDescription: "$3,000 for the first AC system, $400 for each additional. You know the price before anyone visits.",
+    path: "/las-vegas/pricing",
+    graph: [
+      { "@type": "Service", name: "Aeroseal duct sealing", serviceType: "Duct sealing", url: `${SITE}/las-vegas/pricing`,
+        description: "Aeroseal duct sealing from the inside by Aeroseal-certified technicians, measured before and after, with a written before/after leakage report. EG Comfort manages the project.",
+        provider: provider(o), areaServed, offers },
+      crumbs("Aeroseal duct sealing pricing, Las Vegas", "/las-vegas/pricing"),
+    ],
+  }, o) + `
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <div class="crumbs"><a href="/las-vegas">Las Vegas Valley</a> › Pricing</div>
+      <div class="label">Aeroseal® duct sealing · Las Vegas Valley, Nevada</div>
+      <h1>Aeroseal duct sealing in Las Vegas: <span class="grad">$3,000 for your first system.</span></h1>
+      <p class="lead">$400 for each additional AC system in the same home. The before and after leakage tests and the written report are included, and you know your price before anyone visits.</p>
+    </div>
+  </div>
+
+  <section id="price">
+    <div class="wrap two">
+      <div>
+        <div class="label">Price</div>
+        <h2>Your price by number of systems.</h2>
+        <div class="card" style="overflow-x:auto">
+          <table class="rtable">
+            <caption>Aeroseal duct sealing, whole home</caption>
+            <thead><tr><th scope="col">AC systems</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Start</span></th></tr></thead>
+            <tbody>
+${rows}
+              <tr class="total"><th scope="row">5 or more</th><td>Quoted</td><td><a href="/las-vegas?systems=5#cta" aria-label="Get a quote for 5 or more systems">Start →</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="label">What's included</div>
+        <h2>Every sealing job includes:</h2>
+        <ul class="checks">
+          <li>A measured leakage test before sealing starts, in CFM</li>
+          <li>Vent covers and equipment protection</li>
+          <li>Aeroseal sealing of the whole duct system from the inside, by Aeroseal-certified technicians</li>
+          <li>A re-test, measured the same way</li>
+          <li>A written before/after leakage report you keep</li>
+          <li>A list of anything sealing can't fix, such as crushed or disconnected ducts</li>
+          <li><a href="/las-vegas/faq#warranty">10-year Aeroseal limited seal warranty, passed on to you</a></li>
+        </ul>
+        <p class="muted" style="font-size:14px;margin-top:16px">Duct cleaning and attic insulation are quoted after we see your photos, only if your home needs them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap two">
+      <div>
+        <div class="label">What can change the price</div>
+        <h2>Only two things.</h2>
+        <p class="muted">Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.</p>
+      </div>
+      <div>
+        <div class="label">How quoting works</div>
+        <h2>You know the price before anyone visits.</h2>
+        <div class="grid" style="grid-template-columns:1fr;gap:10px">
+          <div class="card"><div class="num">01</div><h3>See your price</h3><p>Tell us your ZIP and how many AC systems you have.</p></div>
+          <div class="card"><div class="num">02</div><h3>Send 4 photos</h3><p>The indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them).</p></div>
+          <div class="card"><div class="num">03</div><h3>A quick 15-minute call</h3><p>We go over your photos, confirm your price and answer your questions. Nobody visits until you know the price.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="promise" style="padding:24px 26px">
+        <h3 style="font-size:1.05rem">Planning a new AC anyway? Seal first.</h3>
+        <p class="muted" style="margin:0 0 10px;font-size:15px">A new system on leaky ducts loses air the same way the old one did, and in a Las Vegas attic that air is lost to the hottest part of the house. Sealed ducts deliver more of the air your equipment makes. ENERGY STAR says sealing and insulating ducts can improve heating and cooling efficiency by as much as 20%; Aeroseal does the sealing part.</p>
+        <p style="margin:0;font-size:15px">Most people come to us about a hot room, not the bill. Bill savings vary by home, so we measure your leakage instead of promising a number. Our own proof so far is <a href="/results">our own home in McKinney, Texas</a>: 74.6% less duct leakage, measured.</p>
+      </div>
+      <p class="note" style="margin-top:18px;max-width:900px;line-height:1.6">Efficiency figure: <a href="${ENERGY_STAR_URL}">ENERGY STAR, Duct Sealing</a>.</p>
+    </div>
+  </section>
+
+${ctaBand(o)}
+</main>
+` + nvTail(o);
+}
+
+const answerHtml = f => {
+  let a = esc(f.a);
+  if (f.link) a = a.replace(esc(f.link[0]), `<a href="${f.link[1]}">${esc(f.link[0])}</a>`);
+  return a;
+};
+
+export function nvFaqPage(o = defaults()) {
+  return nvHead({
+    title: "Aeroseal Duct Sealing FAQ: Las Vegas Valley | EG Comfort",
+    description: "Aeroseal duct sealing questions from Las Vegas Valley homeowners: cost, the 10-year seal warranty, hot rooms, desert dust and the areas we serve.",
+    ogDescription: "What it costs, who does the work, the warranty, dust, hot rooms and what sealing can and can't fix.",
+    path: "/las-vegas/faq",
+    graph: [
+      { "@type": "FAQPage", mainEntity: FAQS_NV.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+      crumbs("Aeroseal duct sealing FAQ, Las Vegas", "/las-vegas/faq"),
+    ],
+  }, o) + `
+<main id="main">
+  <div class="hero">
+    <div class="wrap" style="max-width:820px">
+      <div class="crumbs"><a href="/las-vegas">Las Vegas Valley</a> › FAQ</div>
+      <div class="label">FAQ · Las Vegas Valley</div>
+      <h1>Aeroseal duct sealing in Las Vegas: <span class="grad">common questions.</span></h1>
+      <p class="lead">Straight answers about price, the process and what sealing can and can't fix in a Las Vegas Valley home. More on <a href="/las-vegas">Aeroseal in the Las Vegas Valley</a>, <a href="/las-vegas/pricing">pricing</a> and <a href="/results">our own home's results</a> (McKinney, Texas).</p>
+    </div>
+  </div>
+
+  <section style="padding-top:8px;border-top:0">
+    <div class="wrap" style="max-width:820px">
+${FAQS_NV.map(f => `      <details id="${f.id}"><summary>${esc(f.q)}</summary><p>${answerHtml(f)}</p></details>`).join("\n")}
+    </div>
+  </section>
+
+${ctaBand(o)}
+</main>
+` + nvTail(o);
+}
+
+// ── sitemap.xml: the Nevada URLs only once Nevada is live ──
+export function sitemap(t, o = defaults()) {
+  const entry = u => `  <url>\n    <loc>${SITE}${u}</loc>\n    <lastmod>2026-12-22</lastmod>\n  </url>\n`;
+  for (const u of NV_URLS) t = t.replace(entry(u), "");
+  if (!o.live) return t;
+  const anchor = `  <url>\n    <loc>${SITE}/privacy</loc>`;
+  if (!t.includes(anchor)) throw new Error("sitemap.xml: /privacy entry not found");
+  return t.replace(anchor, NV_URLS.map(entry).join("") + anchor);
+}
+
+// ── llms.txt: the Nevada section (scripts/llms-nevada.txt) only once live ──
+export const LLMS_NV_INTRO = ", and, under a separate Nevada section below, the Las Vegas Valley";
+const LLMS_TX_INTRO = "> Aeroseal duct sealing for homes in McKinney & North Dallas–Fort Worth, Texas";
+export function llms(t, o = defaults()) {
+  const i = t.indexOf("\n## Nevada");
+  if (i >= 0) t = t.slice(0, i + 1);
+  t = t.replace(LLMS_TX_INTRO + LLMS_NV_INTRO, LLMS_TX_INTRO).replace(/\n+$/, "\n");
+  if (!t.includes(LLMS_TX_INTRO + ".")) throw new Error("llms.txt: intro line not found");
+  if (!o.live) return t;
+  const section = readFileSync(join(root, "scripts/llms-nevada.txt"), "utf8").replace(/\{PHONE_NV_DISPLAY\}/g, o.phones.NV.display);
+  return t.replace(LLMS_TX_INTRO + ".", LLMS_TX_INTRO + LLMS_NV_INTRO + ".") + "\n" + section;
+}
+
+// Every generated file: { "public/…": content }.
+export function generate(o = defaults(), read = f => readFileSync(join(root, f), "utf8")) {
+  const out = {};
+  for (const f of Object.keys(TX_PAGES)) out[f] = applyChrome(read(f), f, o);
+  out["public/las-vegas/pricing.html"] = applyChrome(nvPricingPage(o), "public/las-vegas/pricing.html", o);
+  out["public/las-vegas/faq.html"] = applyChrome(nvFaqPage(o), "public/las-vegas/faq.html", o);
+  out["public/sitemap.xml"] = sitemap(read("public/sitemap.xml"), o);
+  out["public/llms.txt"] = llms(read("public/llms.txt"), o);
+  return out;
+}
+
+// Files whose content differs from what generate() makes.
+export function stale(o = defaults()) {
+  return Object.entries(generate(o)).filter(([f, t]) => readFileSync(join(root, f), "utf8") !== t).map(([f]) => f);
+}
+
+function main() {
+  if (process.argv.includes("--check")) {
+    const s = stale();
+    if (s.length) { console.error(`Out of date (run npm run pages): ${s.join(", ")}`); process.exit(1); }
+    console.log("static pages up to date");
+    return;
+  }
+  for (const [f, t] of Object.entries(generate())) {
+    if (readFileSync(join(root, f), "utf8") !== t) { writeFileSync(join(root, f), t); console.log("updated", f); }
+  }
+  console.log(`done (Nevada ${NV_LIVE ? "LIVE" : "not live: noindex, unlinked from Texas"})`);
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

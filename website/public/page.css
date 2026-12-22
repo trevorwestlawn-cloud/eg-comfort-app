@@ -194,3 +194,9 @@ main details.nums summary:after{width:20px;height:20px;font-size:13px}
 @media(min-width:561px) and (max-width:719px){header .row>.mkt{display:none}.mnav-panel .mkt-menu{display:flex}}
 /* Footer market links */
 footer .fmkts{margin:4px 0 6px}
+/* Nevada: phone placeholder note, license line (once live), and the /results bar (once live) */
+.pnote{font-size:12.5px;color:#8291a7;line-height:1.5}
+footer .license{font-size:12.5px}
+.nvbar{background:rgba(132,204,22,.08);border-bottom:1px solid rgba(132,204,22,.25);font-size:14px;padding:10px 0}
+.nvbar a{color:#bef264;font-weight:600;text-decoration:none}
+.nvbar a:hover{text-decoration:underline}

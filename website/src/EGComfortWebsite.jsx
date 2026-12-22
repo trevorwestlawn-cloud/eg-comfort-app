@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useImperativeHandle } from "react";
 import { track } from "@vercel/analytics";
 import { QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, DIM_LABELS, ENERGY_STAR_WORDING, quizResult, rangeLabel, SAMPLE_RESULT } from "./lib/quiz.js";
-import { MARKETS, MARKET_SWITCH, FOOTER_MARKETS, marketOf, zipNote } from "./lib/market.js";
+import { MARKETS, MARKET_SWITCH, FOOTER_MARKETS, NV_LIVE, marketOf, zipNote, showMarketLinks, nvPhoneNote } from "./lib/market.js";
+import { nvLicenseLine } from "./lib/business.js";
 import { PRICE_FIRST, PRICE_EXTRA, AC_SYSTEM_CHOICES, priceFor, systemsCount, priceLine, quotedPrice, prefillFromSearch, prefillSearch, validateLead, firstInvalid, mapApiErrors, MESSAGES, photoMailto, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
 import { PHOTO_KINDS, REQUESTED_KINDS, MAX_PHOTOS, MAX_BYTES, JPEG_QUALITY, decodeTokenPayload, tokenUsable, photoPathname, systemsNote, extForType, scaledSize } from "./lib/photos.js";
 import { FAQS_NV, FAQ_NV_HOME } from "./lib/faqNv.js";
@@ -196,11 +197,14 @@ function AnimNum({ target, suffix = "", trigger }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // HEADER
 // ═════════════════════════════════════════════════════════════════════════════
-// "Texas | Nevada": in every header (React and static pages) and at the top of
-// the compact menu. The current market is marked aria-current="true".
-function MarketSwitch({ market, className }) {
+// "Texas | Nevada": in the header and at the top of the compact menu (React
+// and static pages), on Nevada pages always and on Texas pages once NV_LIVE
+// (src/lib/market.js). The current market is marked aria-current="true".
+// The menu copy is labelled "Market (menu)": two landmarks, two names.
+function MarketSwitch({ market, className, label = "Market" }) {
+  if (!showMarketLinks(market)) return null;
   return (
-    <nav aria-label="Market" className={className}>
+    <nav aria-label={label} className={className}>
       {MARKET_SWITCH.map(([l, href, k], i) => (
         <span key={k}>{i > 0 && <span aria-hidden="true" className="eg-mkt-sep">|</span>}<a href={href} {...(k === market ? { "aria-current": "true" } : {})}>{l}</a></span>
       ))}
@@ -245,7 +249,7 @@ function Header({ home = true, current = "", market = "TX" }) {
               </svg>
             </button>
             <nav id="eg-mobile-menu" className="eg-mpanel" aria-label="Menu" hidden={!open} data-track-loc="mobile_menu">
-              <MarketSwitch market={M.key} className="eg-mkt eg-mkt-menu" />
+              <MarketSwitch market={M.key} className="eg-mkt eg-mkt-menu" label="Market (menu)" />
               <a {...ctaProps(home, M.key)} onClick={e => { setOpen(false); if (home) goToPrice(e); }} className="eg-mcta">Get Your Price</a>
               {M.menu.map(([l, href]) => <a key={href} href={href} onClick={() => setOpen(false)} {...cur(href, current)}>{l}</a>)}
               <a href={`tel:${M.phoneTel}`}>Call {M.phoneDisplay}</a>
@@ -300,9 +304,15 @@ const heatingSeason = (d = new Date()) => [10, 11, 0, 1, 2].includes(d.getMonth(
 // Nevada has no jobs of its own yet: its proof is our own McKinney, Texas home,
 // labelled as such, and only the MEASURED leakage drop (the McKinney gas and
 // furnace results were a winter-heating result; Las Vegas is a cooling market).
+// On /las-vegas the McKinney proof is shown once, in #results: the hero only
+// carries a one-line pointer to it.
+const NV_PHONE_NOTE = nvPhoneNote();
+const PhoneNote = ({ style }) => (NV_PHONE_NOTE ? <p className="eg-pnote" style={{ fontSize: 12.5, color: C.faint, lineHeight: 1.5, margin: 0, ...style }}>{NV_PHONE_NOTE}</p> : null);
+
 function Hero({ market = "TX" }) {
   const M = MARKETS[marketOf(market)];
   const nv = M.key === "NV";
+  const toResults = e => { if (document.getElementById("results")) { e.preventDefault(); scrollTo("results"); } };
   return (
     <section id="hero" style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", overflow: "hidden", background: C.bg }}>
       {/* Radial glows */}
@@ -321,10 +331,13 @@ function Hero({ market = "TX" }) {
           {nv ? "Hot rooms? Huge summer bills? Dust everywhere?" : `${heatingSeason() ? "Cold rooms?" : "Hot rooms?"} High bills? Dusty house?`}{" "}<br />
           <GradText>Check the ducts before you replace anything.</GradText>
         </h1>
+        {nv && <p style={{ fontSize: "1.08rem", color: C.text, lineHeight: 1.6, maxWidth: 560, marginBottom: 22 }}>
+          Upstairs too hot by 4 p.m.? AC running nonstop through an NV Energy summer? Leaky attic ducts are a common cause, and we measure yours before and after sealing.
+        </p>}
 
-        <a className="eg-hero-proof" href="/results" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", background: "rgba(132,204,22,0.08)", border: "1px solid rgba(132,204,22,0.3)", borderRadius: 14, padding: "12px 14px", marginBottom: 22, textDecoration: "none" }}>
+        <a className="eg-hero-proof" href={nv ? "#results" : "/results"} onClick={nv ? toResults : undefined} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", background: "rgba(132,204,22,0.08)", border: "1px solid rgba(132,204,22,0.3)", borderRadius: 14, padding: "12px 14px", marginBottom: 22, textDecoration: "none" }}>
           {nv
-            ? <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Our own home in McKinney, Texas: <strong style={{ color: C.limeLight }}>75% less duct leakage, measured.</strong> <span style={{ color: C.sky }}>See the results →</span></span>
+            ? <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Our own home in McKinney, Texas: <strong style={{ color: C.limeLight }}>74.6% less duct leakage, measured.</strong> <span style={{ color: C.sky }}>See how →</span></span>
             : <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Our own home: <strong style={{ color: C.limeLight }}>75% less duct leakage, measured.</strong> Our furnace no longer runs nonstop (our observation). <span style={{ color: C.sky }}>See the results →</span></span>}
         </a>
 
@@ -334,27 +347,35 @@ function Hero({ market = "TX" }) {
           and it works with the system you already have.
         </p>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: nv ? 48 : 16 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: nv ? (NV_PHONE_NOTE ? 10 : 48) : 16 }}>
           <BtnPrimary {...ctaProps(true, M.key)}>Get Your Price</BtnPrimary>
           <BtnGhost href={`tel:${M.phoneTel}`}>Call {M.phoneDisplay}</BtnGhost>
         </div>
+        {nv && <PhoneNote style={{ maxWidth: 520, marginBottom: 48 }} />}
         {!nv && <a href="/home-efficiency-score" style={{ display: "inline-block", color: C.sky, fontSize: 14, marginBottom: 48, textDecoration: "none", padding: "4px 0" }}>
           Not sure yet? Take the Home Efficiency Score ({QUIZ_LENGTH_COPY}) →
         </a>}
 
         {/* Trust trio */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px" }} className="eg-trust-row">
-          {["Price posted, no surprises", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
+          {["Price posted up front", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: C.muted }}>
               <span style={{ color: C.lime, fontWeight: 700 }}>✓</span>{t}
             </div>
           ))}
         </div>
 
-        {/* Real results from our own home: the proof, above the fold on desktop */}
+        {/* Real results from our own home: the proof, above the fold on desktop.
+            Nevada: one line pointing to #results, where the proof is shown once. */}
+        {nv ? (
+        <aside className="eg-hero-card" aria-label="Our own home's result" style={{ background: "rgba(22,28,39,0.85)", border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: "20px 22px", boxShadow: "0 0 60px rgba(56,189,248,0.10)", marginTop: 40 }}>
+          <p style={{ fontSize: 15, color: C.text, lineHeight: 1.55, margin: 0 }}>Our own home in McKinney, Texas: <strong style={{ color: C.limeLight }}>74.6% less duct leakage, measured.</strong>{" "}
+            <a href="#results" onClick={toResults} style={{ color: C.sky, fontWeight: 600, textDecoration: "none" }}>See the result →</a></p>
+        </aside>
+        ) : (
         <aside className="eg-hero-card" aria-label="Real results from our own home" style={{ background: "rgba(22,28,39,0.85)", border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 24, boxShadow: "0 0 60px rgba(56,189,248,0.10)", marginTop: 40 }}>
           <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>Our own home, measured</div>
-          <div style={{ fontSize: 13, color: C.muted, marginBottom: 18 }}>{nv ? "Our own home in McKinney, Texas: 3,700 sq ft, two systems. Duct leakage measured before and after sealing." : "McKinney, 3,700 sq ft, two systems. Duct leakage measured before and after sealing."}</div>
+          <div style={{ fontSize: 13, color: C.muted, marginBottom: 18 }}>McKinney, 3,700 sq ft, two systems. Duct leakage measured before and after sealing.</div>
           <div style={{ marginBottom: 18 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.muted, marginBottom: 6 }}><span>Duct leakage</span><span style={{ color: C.limeLight, fontWeight: 700 }}>74.6% less</span></div>
             <div style={{ height: 14, width: "100%", background: "#64748b", borderRadius: "0 4px 4px 0", marginBottom: 4 }} />
@@ -362,16 +383,17 @@ function Hero({ market = "TX" }) {
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginTop: 4 }}><span>Before 296 CFM → after 75 CFM</span><span>measured</span></div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
-            {(nv ? [["296 → 75", "CFM at 25 Pa, whole home (measured)"], ["Same test", "Your Las Vegas home is measured before and after too"]] : [["Nonstop → normal", "Furnace run time (our observation)"], ["No more cold spots", "(our observation)"]]).map(([b, t]) => (
+            {[["Nonstop → normal", "Furnace run time (our observation)"], ["No more cold spots", "(our observation)"]].map(([b, t]) => (
               <div key={t} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px" }}>
                 <div style={{ fontSize: "1.45rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>{b}</div>
                 <div style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{t}</div>
               </div>
             ))}
           </div>
-          <a href="/results" style={{ color: C.sky, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>{nv ? "See the full leakage report →" : "See the leakage report and a year of bills →"}</a>
-          <div style={{ fontSize: 11, color: C.faint, marginTop: 10, lineHeight: 1.5 }}>{nv ? "One home, ours, in Texas. No Las Vegas jobs to show yet. Leakage is measured. Your results will vary." : "One home, ours. Leakage is measured; the furnace and comfort changes are our observation. Your results will vary."}</div>
+          <a href="/results" style={{ color: C.sky, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>See the leakage report and a year of bills →</a>
+          <div style={{ fontSize: 11, color: C.faint, marginTop: 10, lineHeight: 1.5 }}>One home, ours. Leakage is measured; the furnace and comfort changes are our observation. Your results will vary.</div>
         </aside>
+        )}
       </div>
 
       <style>{`
@@ -400,11 +422,11 @@ const PROBLEMS = {
   },
   NV: {
     h2: <>In Las Vegas, the ducts often sit<br />in the hottest part of the house.</>,
-    lead: "In many Las Vegas Valley homes the ducts run through the attic, and attic temperatures in Las Vegas summers can top 140°F. Cooled air that leaks out there never reaches your rooms. A new unit won't seal the leaks. Sealing does.",
+    lead: "In many Las Vegas Valley homes the ducts run through a vented attic, one of the hottest places in the house on a summer afternoon. Cooled air that leaks out there never reaches your rooms. A new unit won't seal the leaks. Sealing does.",
     cards: [
       { icon: "bill", title: "AC running all afternoon", body: "When cooled air leaks into a hot attic, the system runs longer to keep up, and you pay for it." },
       { icon: "thermo", title: "Rooms far from the unit", body: "The room at the end of the longest duct run is often the hottest. Leaks along the way are a common cause." },
-      { icon: "dust", title: "Desert dust inside", body: "Dust back in two days? Leaky return ducts can pull dusty attic air in and blow it through every room." },
+      { icon: "dust", title: "Desert dust inside", body: "Leaky return ducts can pull dusty attic air in. Sealing them can mean less of it gets in, but it isn't a filter." },
       { icon: "unit", title: "Told you need a new unit", body: "A new system still pushes air through the same ducts. If they leak, sealing costs a fraction of a replacement." },
     ],
   },
@@ -631,7 +653,7 @@ function Results({ market = "TX" }) {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>{nv ? "Our own home in McKinney, Texas" : "Our own McKinney home"}</Label>
         <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
-          We had our own home sealed first. <GradText>75% less duct leakage, measured.</GradText>
+          We had our own home sealed first. <GradText>{nv ? "74.6% less duct leakage, measured." : "75% less duct leakage, measured."}</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.65, maxWidth: 640, marginBottom: 24 }}>
           {nv
@@ -695,7 +717,7 @@ function Trust({ market = "TX" }) {
   const pillars = nv ? [
     { icon: "shield", title: "Nothing else to sell", body: "We don't sell HVAC equipment. If something needs repair before sealing, your own HVAC contractor handles it." },
     { icon: "chart", title: "Measured, not promised", body: "Your leakage is measured before and after, with a written report. We don't promise a bill savings number." },
-    { icon: "options", title: "10-year seal warranty", body: `${WARRANTY_BULLET}. Ask us for a copy of the warranty terms before you book.` },
+    { icon: "options", title: "10-year seal warranty", body: `${WARRANTY_BULLET}. We'll send you the warranty terms before you book.` },
     { icon: "handshake", title: "Straight answers", body: "If your photos show sealing isn't likely to help, we'll tell you on the call. No countdown timer, no pressure." },
   ] : [
     { icon: "shield", title: "Nothing else to sell", body: "We don't sell HVAC equipment. If something needs repair, a licensed HVAC contractor (yours, or one we refer) handles it." },
@@ -707,9 +729,12 @@ function Trust({ market = "TX" }) {
     <section id="trust" style={{ background: C.surfaceAlt, padding: "72px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>Why EG Comfort</Label>
-        <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 28, maxWidth: 900 }}>
+        <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: nv ? 14 : 28, maxWidth: 900 }}>
           We don't sell HVAC equipment. <GradText>We sell a result we can measure.</GradText>
         </h2>
+        {nv && <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.7, maxWidth: 720, marginBottom: 28 }}>
+          New to the Las Vegas Valley, same setup as Texas: same price, same Aeroseal-certified technicians, same before-and-after test and written report. All the work happens inside your ducts, so nothing on the outside of your home changes.
+        </p>}
         <div className="eg-trust-grid" style={{ display: "grid", gap: "18px 32px" }}>
           {pillars.map(p => (
             <div key={p.title} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
@@ -1335,14 +1360,16 @@ function PhotoUpload({ token, mailtoHref, onSent }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
-// Non-blocking note under a ZIP field when the ZIP looks like the other
-// market's (src/lib/market.js). Never stops the form.
-function ZipNote({ market, zip, id }) {
-  const n = zipNote(market, zip);
-  if (!n) return null;
+// Non-blocking note under a ZIP field when the ZIP looks like it's outside
+// this page's market (src/lib/market.js). Never stops the form. The live
+// region is always in the page (empty until there's something to say) so
+// screen readers announce the text when it appears; the ZIP input points at
+// it with aria-describedby.
+function ZipNote({ market, zip, id, off = false }) {
+  const n = off ? null : zipNote(market, zip);
   return (
-    <div id={id} role="status" style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginTop: 6 }}>
-      {n.text}<a href={n.href} style={{ color: C.sky }}>{n.linkText}</a>.
+    <div id={id} role="status" aria-live="polite" style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginTop: n ? 6 : 0 }}>
+      {n && <>{n.text}{n.linkText && <><a href={n.href} style={{ color: C.sky }}>{n.linkText}</a>.</>}</>}
     </div>
   );
 }
@@ -1412,7 +1439,7 @@ function LeadForm({ ref, restored, onStage, market = "TX" }) {
     setStatus("submitting");
     const succeed = (token = "") => {
       track("lead_submitted", { systems: data.acSystems, market: M.key });
-      saveLeadSession(leadSession({ token, name: data.name, acSystems: data.acSystems, zip: data.zip }));
+      saveLeadSession(leadSession({ token, name: data.name, acSystems: data.acSystems, zip: data.zip, market: M.key }));
       focusSuccess.current = true;
       setStatus("success");
       onStage?.("photos");
@@ -1505,7 +1532,7 @@ function LeadForm({ ref, restored, onStage, market = "TX" }) {
   const fieldProps = f => ({
     id: `eg-f-${f}`,
     "aria-invalid": errors[f] ? true : undefined,
-    "aria-describedby": errors[f] ? `eg-e-${f}` : (f === "acSystems" ? "eg-h-acSystems" : undefined),
+    "aria-describedby": errors[f] ? `eg-e-${f}` : ({ acSystems: "eg-h-acSystems", zip: "eg-f-zipnote" })[f],
     value: data[f], onChange: update(f), style: styleFor(f), onFocus, onBlur: blurFor(f),
   });
   const fieldError = f => errors[f] ? (
@@ -1542,7 +1569,7 @@ function LeadForm({ ref, restored, onStage, market = "TX" }) {
         <label htmlFor="eg-f-zip" style={labelStyle}>ZIP code</label>
         <input required autoComplete="postal-code" inputMode="numeric" pattern={ZIP_PATTERN} maxLength={10} placeholder="5-digit ZIP" {...fieldProps("zip")} />
         {fieldError("zip")}
-        {!errors.zip && <ZipNote market={M.key} zip={data.zip} id="eg-f-zipnote" />}
+        <ZipNote market={M.key} zip={data.zip} id="eg-f-zipnote" off={Boolean(errors.zip)} />
       </div>
 
       <div>
@@ -1688,13 +1715,13 @@ function QuickPrice({ onContinue, market = "TX" }) {
                 <label htmlFor="eg-q-zip" style={{ display: "block", fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>ZIP code</label>
                 <input id="eg-q-zip" autoComplete="postal-code" inputMode="numeric" maxLength={10} placeholder="5-digit ZIP" value={zip}
                   onChange={e => { setZip(e.target.value); setErr(x => ({ ...x, zip: undefined })); }}
-                  aria-invalid={err.zip ? true : undefined} aria-describedby={err.zip ? "eg-q-e-zip" : undefined}
+                  aria-invalid={err.zip ? true : undefined} aria-describedby={err.zip ? "eg-q-e-zip" : "eg-q-zipnote"}
                   style={{ width: "100%", padding: "12px 14px", background: C.surfaceAlt, border: `1px solid ${err.zip ? "#f87171" : C.border}`, borderRadius: 10, color: C.text, fontFamily: "inherit", fontSize: 16 }} />
                 {err.zip && <div id="eg-q-e-zip" style={{ fontSize: 13, color: "#fca5a5", marginTop: 6 }}>{err.zip}</div>}
               </div>
               <button type="submit" style={{ alignSelf: "end", minHeight: 48, background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 15, border: "none", borderRadius: 12, padding: "12px 24px", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 24px rgba(56,189,248,0.25)" }}>Continue</button>
             </div>
-            {!err.zip && <ZipNote market={market} zip={zip} id="eg-q-zipnote" />}
+            <ZipNote market={market} zip={zip} id="eg-q-zipnote" off={Boolean(err.zip)} />
             <p style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.55, margin: "12px 0 0" }}>Next: your name and number so we can review your photos. No visit, no obligation.</p>
           </div>
         </form>
@@ -1739,6 +1766,7 @@ function CTA({ formRef, restored, onStage, market = "TX" }) {
             <div className="eg-cta-talk" style={{ borderTop: `1px solid ${C.border}`, paddingTop: 24 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Prefer to talk?</div>
               <a href={`tel:${M.phoneTel}`} style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>{M.phoneDisplay}</a>
+              {M.key === "NV" && <PhoneNote style={{ marginBottom: 6 }} />}
               <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 14, textDecoration: "none" }}>admin@egcomfort.com</a>
             </div>
           </div>
@@ -1774,6 +1802,7 @@ function Footer({ current = "", market = "TX" }) {
               : "EG Comfort (Energy Guys Comfort, LLC) is a Texas-based residential energy-efficiency company offering Aeroseal® duct sealing, managed start to finish. Duct cleaning and attic insulation quoted after photos when needed."}</p>
             <a href={`tel:${M.phoneTel}`} style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>{M.phoneDisplay}</a>
+            {M.key === "NV" && <PhoneNote style={{ fontSize: 12, marginBottom: 6 }} />}
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>admin@egcomfort.com</a>
           </div>
@@ -1791,16 +1820,18 @@ function Footer({ current = "", market = "TX" }) {
             <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.8, margin: "0 0 10px" }}>
               {M.area}
             </p>
-            <nav aria-label="Markets" className="eg-foot-mkts">
+            {showMarketLinks(M.key) && <nav aria-label="Markets" className="eg-foot-mkts">
               {FOOTER_MARKETS.map(([l, href, k]) => (
                 <a key={k} href={href} {...(k === M.key ? { "aria-current": "true" } : {})} style={{ ...link, color: k === M.key ? C.text : C.muted }}>{l}</a>
               ))}
-            </nav>
+            </nav>}
           </div>
         </div>
         <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${C.border}, transparent)`, marginBottom: 20 }} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
           <p style={{ color: C.faint, fontSize: 12, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort, LLC. All rights reserved.</p>
+          {/* Nevada license line: only once Nevada is live (tests require the license constants then). */}
+          {M.key === "NV" && NV_LIVE && nvLicenseLine() && <p style={{ color: C.faint, fontSize: 12, margin: 0, flexBasis: "100%" }}>{nvLicenseLine()}</p>}
           <p style={{ color: C.faint, fontSize: 12, margin: 0 }}>Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
         </div>
       </div>
@@ -1902,7 +1933,8 @@ export function LasVegasPage() {
 function LandingPage({ market }) {
   const nv = market === "NV";
   // A lead sent earlier in this tab reopens on the photo step after a reload.
-  const [restored] = useState(() => (typeof window !== "undefined" ? loadLeadSession() : null));
+  // Only a lead from this market's page (Texas or Nevada) reopens here.
+  const [restored] = useState(() => (typeof window !== "undefined" ? loadLeadSession(market) : null));
   const [stage, setStage] = useState(restored ? "photos" : "lead");
   const formRef = useRef(null);
 
