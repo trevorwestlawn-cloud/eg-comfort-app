@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { track } from "@vercel/analytics";
 import { QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, DIM_LABELS, ENERGY_STAR_WORDING, quizResult, SAMPLE_RESULT } from "./lib/quiz.js";
-import { PRICE_FIRST, PRICE_EXTRA, priceFor, systemsCount, priceLine, systemsFromSearch, validateLead, firstInvalid, mapApiErrors, photoMailto, PHOTO_LIST, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
+import { PHONE_DISPLAY, PHONE_TEL } from "./lib/business.js";
+import { PRICE_FIRST, PRICE_EXTRA, priceFor, systemsCount, priceLine, systemsFromSearch, validateLead, firstInvalid, mapApiErrors, photoMailto, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
+import { PHOTO_KINDS, REQUESTED_KINDS, MAX_PHOTOS, MAX_BYTES, JPEG_QUALITY, decodeTokenPayload, tokenUsable, photoPathname, systemsNote, extForType, scaledSize } from "./lib/photos.js";
 
 // ─── Brand tokens extracted from logo ────────────────────────────────────────
 // Logo: shield + house, gradient #38bdf8 (sky) → #84cc16 (lime), dark navy bg
@@ -217,11 +219,11 @@ function Header() {
         </nav>
 
         <div style={{ display: "flex", gap: 10, flexShrink: 0 }} className="eg-cta" data-track-loc="header">
-          <BtnGhost href="tel:+14698636262" style={{ fontSize: 13, padding: "9px 16px" }}>(469) 863-6262</BtnGhost>
+          <BtnGhost href={`tel:${PHONE_TEL}`} style={{ fontSize: 13, padding: "9px 16px" }}>{PHONE_DISPLAY}</BtnGhost>
           <BtnPrimary onClick={() => scrollTo("cta")} style={{ fontSize: 13, padding: "9px 18px" }}>Get Your Price</BtnPrimary>
         </div>
 
-        <a href="tel:+14698636262" className="eg-mcall" data-track-loc="header_mobile" aria-label="Call EG Comfort at (469) 863-6262"
+        <a href={`tel:${PHONE_TEL}`} className="eg-mcall" data-track-loc="header_mobile" aria-label={`Call EG Comfort at ${PHONE_DISPLAY}`}
           style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: "auto", marginRight: 6, background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 13, textDecoration: "none", borderRadius: 999, padding: "8px 14px" }}>
           <svg viewBox="0 0 24 24" width={15} height={15} fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
           Call
@@ -247,7 +249,7 @@ function Header() {
         </nav>
         <BtnPrimary onClick={() => { scrollTo("cta"); setOpen(false); }} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Get Your Price</BtnPrimary>
         <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-          <BtnGhost href="tel:+14698636262" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Call (469) 863-6262</BtnGhost>
+          <BtnGhost href={`tel:${PHONE_TEL}`} style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Call {PHONE_DISPLAY}</BtnGhost>
           <BtnGhost href="mailto:admin@egcomfort.com" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Email us</BtnGhost>
         </div>
       </div>
@@ -302,7 +304,7 @@ function Hero() {
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
-          <BtnGhost href="tel:+14698636262">Call (469) 863-6262</BtnGhost>
+          <BtnGhost href={`tel:${PHONE_TEL}`}>Call {PHONE_DISPLAY}</BtnGhost>
         </div>
         <button onClick={() => scrollTo("score")} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.sky, fontSize: 14, fontFamily: "inherit", marginBottom: 48, textAlign: "left" }}>
           Not sure yet? Take the Home Efficiency Score ({QUIZ_LENGTH_COPY}) →
@@ -474,7 +476,7 @@ function Compare() {
 function Approach() {
   const steps = [
     { num: "01", title: "Get Your Price", body: `Tell us your ZIP and how many AC systems you have. Aeroseal sealing is ${PRICE_LINE}, so you see your price in seconds.` },
-    { num: "02", title: "Send a Few Photos", body: "Snap your indoor AC unit, the return grille where the filter goes, the label on your outdoor unit and, only if you can safely reach them, a wide shot of your attic ducts. We review them within one business day." },
+    { num: "02", title: "Send 4 Photos", body: "Upload them from your phone right after you see your price: the indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them). We review them within one business day." },
     { num: "03", title: "A Quick 15-Minute Call", body: "We go over your photos, confirm your price and answer your questions by phone or video." },
     { num: "04", title: "Sealing Day", body: "Aeroseal-certified technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report." },
   ];
@@ -1102,7 +1104,7 @@ function ScoreTool() {
 function FAQ() {
   const [open, setOpen] = useState(null);
   const faqs = [
-    { q: "What is the first step?", a: `Get your price: tell us your ZIP and how many AC systems you have. Then send a few photos and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score (${QUIZ_LENGTH_COPY}).` },
+    { q: "What is the first step?", a: `Get your price: tell us your ZIP and how many AC systems you have. Then send 4 photos (the indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them)) and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score (${QUIZ_LENGTH_COPY}).` },
     { q: "Who does the sealing?", a: "Aeroseal-certified technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
     { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
     { q: "How does Aeroseal duct sealing work?", a: "Aeroseal-certified technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
@@ -1149,6 +1151,287 @@ function FAQ() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+// PHOTO UPLOAD (success screen)
+// ═════════════════════════════════════════════════════════════════════════════
+// Photos go from the browser straight to Vercel Blob (api/photo-upload.js signs
+// each upload), then api/photos.js tells the team. Rules and text live in
+// src/lib/photos.js. The blob client is loaded only when sending.
+
+// Downscale to MAX_EDGE as JPEG (also drops EXIF, e.g. GPS). If the browser
+// can't decode the file (HEIC on desktop Chrome), upload the original.
+async function preparePhoto(file) {
+  try {
+    if (typeof createImageBitmap !== "function") throw new Error("no decoder");
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const { width, height } = scaledSize(bmp.width, bmp.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    canvas.getContext("2d").drawImage(bmp, 0, 0, width, height);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", JPEG_QUALITY));
+    if (!blob) throw new Error("encode failed");
+    return { blob, type: "image/jpeg", ext: "jpg" };
+  } catch {
+    const fromName = (/\.(heic|heif|png|webp|jpe?g)$/i.exec(file.name || "") || [])[1];
+    const type = file.type || (fromName ? `image/${fromName.toLowerCase().replace("jpg", "jpeg")}` : "");
+    const ext = extForType(type);
+    return ext ? { blob: file, type, ext } : null;
+  }
+}
+
+const PhotoIcon = ({ size = 18 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+  </svg>
+);
+
+function PhotoUpload({ token, mailtoHref }) {
+  const payload = decodeTokenPayload(token);
+  const [items, setItems] = useState([]); // { id, kind, n, file, preview, status, progress, url, reported, noPreview }
+  const [phase, setPhase] = useState("idle"); // idle | sending | done | error
+  const [notice, setNotice] = useState({});   // kind -> message
+  const [formMsg, setFormMsg] = useState("");
+  const [live, setLive] = useState("");
+  const inputs = useRef({});
+  const addBtns = useRef({});
+  const counters = useRef({});
+  const nextId = useRef(1);
+  const itemsRef = useRef(items);
+  const doneRef = useRef(null);
+  const errRef = useRef(null);
+  const focusAfter = useRef(null);
+  useEffect(() => { itemsRef.current = items; }, [items]);
+  useEffect(() => () => itemsRef.current.forEach(i => URL.revokeObjectURL(i.preview)), []);
+  useEffect(() => {
+    const t = focusAfter.current;
+    if (!t) return;
+    focusAfter.current = null;
+    if (t === "done") {
+      // The checklist collapses under the reader, so bring the confirmation
+      // into view once layout has settled, then focus it.
+      requestAnimationFrame(() => {
+        const el = doneRef.current;
+        if (!el) return;
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+        el.focus({ preventScroll: true });
+      });
+    }
+    else if (t === "error") errRef.current?.focus();
+    else addBtns.current[t]?.focus();
+  }, [items, phase, formMsg]);
+
+  const patch = (id, p) => setItems(list => list.map(i => (i.id === id ? { ...i, ...p } : i)));
+  const sending = phase === "sending";
+
+  const addFiles = (kind, fileList) => {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const room = MAX_PHOTOS - itemsRef.current.length;
+    const accepted = [];
+    let notPhotos = 0;
+    let overLimit = 0;
+    for (const file of files) {
+      const n = (counters.current[kind] || 0) + 1;
+      const looksImage = (file.type || "").startsWith("image/") || /\.(heic|heif)$/i.test(file.name || "");
+      if (!looksImage) { notPhotos++; continue; }
+      if (accepted.length >= room || n > MAX_PHOTOS) { overLimit++; continue; }
+      counters.current[kind] = n;
+      accepted.push({ id: nextId.current++, kind, n, file, preview: URL.createObjectURL(file), status: "ready", progress: 0, url: "", reported: false, noPreview: false });
+    }
+    const msg = overLimit ? `Up to ${MAX_PHOTOS} photos in total. Email us any others.` : notPhotos ? "Only photos can be added here." : "";
+    setNotice(m => ({ ...m, [kind]: msg }));
+    if (accepted.length) { setItems(list => [...list, ...accepted]); setFormMsg(""); }
+    if (phase === "error" || phase === "done") setPhase("idle");
+  };
+
+  const remove = (item) => {
+    URL.revokeObjectURL(item.preview);
+    focusAfter.current = item.kind;
+    setItems(list => list.filter(i => i.id !== item.id));
+  };
+
+  const send = async () => {
+    if (sending) return;
+    if (!items.length) { focusAfter.current = "error"; setFormMsg("Add at least 1 photo first."); setPhase("error"); return; }
+    setFormMsg("");
+    setPhase("sending");
+    const queue = itemsRef.current.filter(i => i.status !== "done");
+    const total = queue.length;
+    let finished = 0;
+    let failed = 0;
+    const uploaded = itemsRef.current.filter(i => i.status === "done" && !i.reported).map(i => ({ id: i.id, kind: i.kind, url: i.url }));
+    if (total) setLive(`Uploading ${total} photo${total > 1 ? "s" : ""}…`);
+    let upload = null;
+    if (total) {
+      try { ({ upload } = await import("@vercel/blob/client")); } catch { upload = null; }
+    }
+    const one = async (item) => {
+      patch(item.id, { status: "uploading", progress: 0 });
+      try {
+        if (!upload) throw new Error("uploader unavailable");
+        const prepared = await preparePhoto(item.file);
+        if (!prepared || prepared.blob.size > MAX_BYTES) throw new Error("unsupported");
+        const res = await upload(photoPathname(payload.ref, item.kind, item.n, prepared.ext), prepared.blob, {
+          access: "public",
+          handleUploadUrl: "/api/photo-upload",
+          clientPayload: token,
+          contentType: prepared.type,
+          onUploadProgress: ({ percentage }) => patch(item.id, { progress: Math.round(percentage) }),
+        });
+        patch(item.id, { status: "done", progress: 100, url: res.url });
+        uploaded.push({ id: item.id, kind: item.kind, url: res.url });
+      } catch {
+        failed++;
+        patch(item.id, { status: "error", progress: 0 });
+      }
+      finished++;
+      setLive(`Uploaded ${finished - failed} of ${total} photo${total > 1 ? "s" : ""}.`);
+    };
+    // Three at a time keeps phones responsive on slow connections.
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(3, total) }, async () => {
+      while (next < queue.length) await one(queue[next++]);
+    }));
+
+    let reportFailed = false;
+    if (uploaded.length) {
+      try {
+        const res = await fetch("/api/photos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ photoToken: token, photos: uploaded.map(({ kind, url }) => ({ kind, url })) }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const ids = new Set(uploaded.map(u => u.id));
+        setItems(list => list.map(i => (ids.has(i.id) ? { ...i, reported: true } : i)));
+        track("photos_uploaded", { count: uploaded.length });
+      } catch {
+        reportFailed = true;
+      }
+    }
+    if (failed || reportFailed) {
+      track("photos_upload_error", { failed: failed || 0 });
+      setLive("");
+      focusAfter.current = "error";
+      setFormMsg("Some photos didn't upload. Try again, or email them to admin@egcomfort.com.");
+      setPhase("error");
+    } else {
+      setLive("");
+      focusAfter.current = "done";
+      setPhase("done");
+    }
+  };
+
+  if (phase === "done") {
+    return (
+      <div ref={doneRef} tabIndex={-1} role="status" style={{ background: "rgba(132,204,22,0.08)", border: "1px solid rgba(132,204,22,0.3)", borderRadius: 14, padding: "18px 18px", outline: "none", margin: "0 0 4px" }}>
+        <div style={{ fontWeight: 700, color: C.text, fontSize: 16, marginBottom: 4 }}>
+          <span aria-hidden="true" style={{ color: C.lime, marginRight: 8 }}>✓</span>Got them.
+        </div>
+        <div style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6 }}>We'll review your photos and reach out to set up your 15-minute call.</div>
+      </div>
+    );
+  }
+
+  const count = items.length;
+  const missing = REQUESTED_KINDS.slice(0, 3).some(k => !items.some(i => i.kind === k.kind));
+  const note = systemsNote(payload && payload.sys);
+  const smallBtn = {
+    display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, padding: "10px 14px",
+    background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.3)", borderRadius: 10,
+    color: C.sky, fontWeight: 600, fontSize: 14, fontFamily: "inherit", cursor: sending ? "default" : "pointer",
+  };
+
+  return (
+    <div>
+      {note && (
+        <div style={{ background: "rgba(56,189,248,0.07)", border: `1px solid ${C.borderGlow}`, borderRadius: 12, padding: "10px 14px", fontSize: 14, color: C.text, lineHeight: 1.55, marginBottom: 14 }}>{note}</div>
+      )}
+      <ol aria-label="Photo checklist" style={{ listStyle: "none", margin: "0 0 16px", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        {PHOTO_KINDS.map((k, idx) => {
+          const mine = items.filter(i => i.kind === k.kind);
+          const howId = `eg-ph-how-${k.kind}`;
+          return (
+            <li key={k.kind} style={{ background: C.surfaceAlt, border: `1px solid ${mine.length ? "rgba(132,204,22,0.35)" : C.border}`, borderRadius: 14, padding: "14px 14px 12px" }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 26, height: 26, borderRadius: 13, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 700, background: mine.length ? C.lime : "rgba(56,189,248,0.12)", color: mine.length ? "#0d1117" : C.sky }}>
+                  {mine.length ? "✓" : k.optional ? "+" : idx + 1}
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: C.text, lineHeight: 1.35 }}>
+                    {k.name}
+                    {mine.length > 0 && <span style={{ fontWeight: 600, fontSize: 12.5, color: C.limeLight, marginLeft: 8 }}>{mine.length} added</span>}
+                  </div>
+                  <div id={howId} style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.55, marginTop: 3 }}>{k.how}</div>
+                  {mine.length > 0 && (
+                    <ul aria-label={`${k.name}: photos added`} style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {mine.map((it, j) => {
+                        const alt = `${k.name.replace(/ \(.*\)$/, "")} photo ${j + 1}`;
+                        return (
+                          <li key={it.id} style={{ position: "relative", width: 68, height: 68, borderRadius: 10, overflow: "hidden", background: C.surface, border: `1px solid ${it.status === "error" ? "#f87171" : C.border}` }}>
+                            {it.noPreview
+                              ? <span role="img" aria-label={alt} style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", color: C.muted }}><PhotoIcon size={22} /></span>
+                              : <img src={it.preview} alt={alt} onError={() => patch(it.id, { noPreview: true })} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                            {it.status === "uploading" && (
+                              <div role="progressbar" aria-label={`${alt} upload`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={it.progress} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 5, background: "rgba(0,0,0,0.5)" }}>
+                                <div style={{ width: `${Math.max(6, it.progress)}%`, height: "100%", background: C.sky, transition: "width 0.2s" }} />
+                              </div>
+                            )}
+                            {it.status === "done" && <span aria-label="uploaded" style={{ position: "absolute", right: 4, bottom: 4, width: 20, height: 20, borderRadius: 10, background: C.lime, color: "#0d1117", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>✓</span>}
+                            {it.status === "error" && <span aria-label="didn't upload" style={{ position: "absolute", left: 4, bottom: 4, width: 20, height: 20, borderRadius: 10, background: "#f87171", color: "#0d1117", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>!</span>}
+                            {it.status !== "done" && !sending && (
+                              <button type="button" onClick={() => remove(it)} aria-label={`Remove ${alt}`}
+                                style={{ position: "absolute", top: 2, right: 2, width: 28, height: 28, borderRadius: 14, border: "none", background: "rgba(13,17,23,0.8)", color: C.text, fontSize: 16, lineHeight: 1, cursor: "pointer", fontFamily: "inherit" }}>×</button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <button type="button" ref={el => { addBtns.current[k.kind] = el; }} disabled={sending} aria-describedby={howId}
+                      onClick={() => inputs.current[k.kind]?.click()} style={{ ...smallBtn, opacity: sending ? 0.6 : 1 }}>
+                      <PhotoIcon />{mine.length ? "Add another" : "Add photo"}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>: {k.name}</span>
+                    </button>
+                    <input type="file" accept="image/*" multiple hidden ref={el => { inputs.current[k.kind] = el; }}
+                      data-kind={k.kind} aria-label={`Choose photos: ${k.name}`}
+                      onChange={e => { addFiles(k.kind, e.target.files); e.target.value = ""; }} />
+                    {notice[k.kind] && <span role="status" style={{ fontSize: 12.5, color: "#fca5a5" }}>{notice[k.kind]}</span>}
+                  </div>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div aria-live="polite" style={{ fontSize: 13.5, color: C.muted, minHeight: live ? 20 : 0, marginBottom: live ? 8 : 0 }}>{live}</div>
+      {phase === "error" && formMsg && (
+        <div ref={errRef} tabIndex={-1} role="alert" style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13.5, color: "#fca5a5", marginBottom: 12, outline: "none" }}>
+          {formMsg.includes("admin@egcomfort.com")
+            ? <>Some photos didn't upload. Try again, or email them to <a href={mailtoHref} style={{ color: "#fca5a5" }}>admin@egcomfort.com</a>.</>
+            : formMsg}
+        </div>
+      )}
+      <button type="button" onClick={send} disabled={sending} style={{
+        display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%",
+        background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 15, border: "none", borderRadius: 12,
+        padding: "14px 20px", cursor: sending ? "default" : "pointer", fontFamily: "inherit",
+        boxShadow: "0 4px 24px rgba(56,189,248,0.25)", opacity: sending ? 0.7 : 1,
+      }}>
+        <PhotoIcon />{sending ? "Sending…" : phase === "error" && count ? "Try again" : count ? `Send my photos (${count})` : "Send my photos"}
+      </button>
+      <p style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.6, margin: "10px 0 0" }}>
+        {count && missing ? "Send what you have — we'll help with the rest on the call." : `Up to ${MAX_PHOTOS} photos. Your phone will offer the camera or your photo library.`}
+      </p>
+      <p style={{ fontSize: 13.5, lineHeight: 1.6, margin: "6px 0 0" }}>
+        <a href={mailtoHref} onClick={() => track("photo_email_click")} style={{ color: C.sky }}>Prefer email? Email my photos instead</a>
+      </p>
+    </div>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
 function LeadForm() {
@@ -1161,6 +1444,7 @@ function LeadForm() {
   useEffect(() => { loadedAt.current = Date.now(); }, []);
   const [status, setStatus] = useState("idle");
   const [errors, setErrors] = useState({});
+  const [photoToken, setPhotoToken] = useState("");
   const alertRef = useRef(null);
   const successRef = useRef(null);
 
@@ -1203,7 +1487,12 @@ function LeadForm() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(payload),
       });
-      if (res.ok) { succeed(); return; }
+      if (res.ok) {
+        const json = await res.json().catch(() => null);
+        if (json && typeof json.photoToken === "string") setPhotoToken(json.photoToken);
+        succeed();
+        return;
+      }
       if (res.status === 400) {
         const json = await res.json().catch(() => null);
         const apiErrors = mapApiErrors(json && json.fields);
@@ -1236,9 +1525,16 @@ function LeadForm() {
         <div style={{ fontSize: 13, color: C.faint, marginBottom: 16 }}>
           Aeroseal duct sealing for {systems} AC system{systems > 1 ? "s" : ""}{data.acSystems === "5+" ? " or more" : ""}
         </div>
+        {tokenUsable(photoToken) ? <PhotoUpload token={photoToken} mailtoHref={photoMailto(data)} /> : <>
         <ol style={{ margin: "0 0 20px", paddingLeft: 22, color: C.text, fontSize: 14.5, lineHeight: 1.6 }}>
-          {PHOTO_LIST.map(p => <li key={p} style={{ marginBottom: 6 }}>{p}</li>)}
+          {REQUESTED_KINDS.map(k => (
+            <li key={k.kind} style={{ marginBottom: 8 }}>
+              <strong style={{ fontWeight: 700 }}>{k.name}</strong>
+              <div style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.55 }}>{k.how}</div>
+            </li>
+          ))}
         </ol>
+        {systems >= 2 && <div style={{ fontSize: 14, color: C.text, lineHeight: 1.55, marginBottom: 14 }}>{systemsNote(data.acSystems)}</div>}
         <a href={photoMailto(data)} onClick={() => track("photo_email_click")}
           style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 15, borderRadius: 12, padding: "14px 20px", textDecoration: "none", boxShadow: "0 4px 24px rgba(56,189,248,0.25)" }}>
           <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>
@@ -1247,6 +1543,7 @@ function LeadForm() {
         <p style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.6, margin: "12px 0 0" }}>
           Can't get one? Send what you have and we'll help on the call. Photos go to <a href="mailto:admin@egcomfort.com" style={{ color: C.sky }}>admin@egcomfort.com</a>.
         </p>
+        </>}
         {/* OWNER-APPROVAL: "within one business day" repeats the reply time the form already promised; confirm it also covers setting up the call. */}
         <p style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.6, margin: "8px 0 0" }}>
           We reply within one business day, then confirm everything on a quick 15-minute call.
@@ -1367,7 +1664,7 @@ function LeadForm() {
       )}
       {status === "error" && (
         <div ref={alertRef} tabIndex={-1} role="alert" data-track-loc="form_error" style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#fca5a5" }}>
-          Couldn't submit — please call <a href="tel:+14698636262" style={{ color: "#fca5a5" }}>(469) 863-6262</a> or email <a href="mailto:admin@egcomfort.com" style={{ color: "#fca5a5" }}>admin@egcomfort.com</a>.
+          Couldn't submit — please call <a href={`tel:${PHONE_TEL}`} style={{ color: "#fca5a5" }}>{PHONE_DISPLAY}</a> or email <a href="mailto:admin@egcomfort.com" style={{ color: "#fca5a5" }}>admin@egcomfort.com</a>.
         </div>
       )}
       <button type="submit" disabled={status === "submitting"} style={{
@@ -1402,7 +1699,7 @@ function CTA() {
               Your price,<br /><GradText>then a quick photo check.</GradText>
             </h2>
             <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, marginBottom: 28 }}>
-              Choose how many AC systems you have and your price appears right away. Then send 4 photos of your system, and we confirm everything on a quick 15-minute call. No pressure, no sales games.
+              Choose how many AC systems you have and your price appears right away. Then upload 4 photos of your system from your phone, and we confirm everything on a quick 15-minute call. No pressure, no sales games.
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
@@ -1419,7 +1716,7 @@ function CTA() {
 
             <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 24 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Prefer to talk?</div>
-              <a href="tel:+14698636262" style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>(469) 863-6262</a>
+              <a href={`tel:${PHONE_TEL}`} style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>{PHONE_DISPLAY}</a>
               <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 14, textDecoration: "none" }}>admin@egcomfort.com</a>
             </div>
           </div>
@@ -1450,8 +1747,8 @@ function Footer() {
               </div>
             </div>
             <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>EG Comfort (Energy Guys Comfort, LLC) is a Texas-based residential energy-efficiency company offering Aeroseal® duct sealing, managed start to finish, plus duct cleaning and attic insulation.</p>
-            <a href="tel:+14698636262" style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
-              onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>(469) 863-6262</a>
+            <a href={`tel:${PHONE_TEL}`} style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
+              onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>{PHONE_DISPLAY}</a>
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>admin@egcomfort.com</a>
           </div>
@@ -1544,7 +1841,7 @@ export default function EGComfortWebsite() {
       <a href="#main" className="eg-skip">Skip to content</a>
       <Header />
       <nav className="eg-mbar" aria-label="Call or book" data-track-loc="mobile_bar">
-        <a href="tel:+14698636262" style={{ border: `1px solid ${C.border}`, color: C.text }}>Call</a>
+        <a href={`tel:${PHONE_TEL}`} style={{ border: `1px solid ${C.border}`, color: C.text }}>Call</a>
         <a href="#cta" style={{ background: C.grad, color: "#0d1117" }}>Get Your Price</a>
       </nav>
       <main id="main">

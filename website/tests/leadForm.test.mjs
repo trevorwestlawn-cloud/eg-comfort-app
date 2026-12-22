@@ -99,8 +99,8 @@ test("photo mailto: encoded subject with first name and ZIP only, 4-photo body",
   assert.ok(!/ /.test(href.split("?")[1]), "no raw spaces in the query");
   assert.ok(!href.includes("+"), "spaces encoded as %20, not +");
   for (const pii of ["4698636262", "863", "jane@example.com", "Homeowner"]) assert.ok(!href.includes(encodeURIComponent(pii)) && !href.includes(pii), `no ${pii}`);
-  assert.match(body, /1\. Your indoor AC unit/);
-  assert.match(body, /4\. A wide shot of your attic ducts/);
+  assert.match(body, /1\. Indoor unit \(furnace or air handler\)/);
+  assert.match(body, /4\. Attic ducts \(only if you can safely reach them\)/);
   assert.match(body, /\$3,400/);
   // Missing pieces degrade gracefully.
   assert.equal(new URL(photoMailto({ name: "", zip: "" })).searchParams.get("subject"), "Photos");
