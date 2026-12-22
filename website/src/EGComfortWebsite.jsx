@@ -251,6 +251,11 @@ function Hero() {
           <GradText>Your ducts are leaking.</GradText>
         </h1>
 
+        <button className="eg-hero-proof" onClick={() => scrollTo("results")} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", background: "rgba(132,204,22,0.08)", border: "1px solid rgba(132,204,22,0.3)", borderRadius: 14, padding: "12px 14px", marginBottom: 22, cursor: "pointer", fontFamily: "inherit" }}>
+          <span style={{ fontSize: "1.4rem", fontWeight: 800, color: C.limeLight, lineHeight: 1 }}>~$850/yr</span>
+          <span style={{ fontSize: 13, color: C.text, lineHeight: 1.4 }}>less energy used in our own home after sealing, with 75% less duct leakage. <span style={{ color: C.sky }}>See the bills →</span></span>
+        </button>
+
         <p style={{ fontSize: "1.15rem", color: C.muted, lineHeight: 1.75, maxWidth: 520, marginBottom: 36 }}>
           EG Comfort gets your duct leaks sealed from the inside with Aeroseal®, measured before and after,
           with a written report. See your price before anyone visits. No new HVAC system needed.
@@ -272,10 +277,32 @@ function Hero() {
             </div>
           ))}
         </div>
+
+        {/* Real results from our own home: the proof, above the fold on desktop */}
+        <aside className="eg-hero-card" aria-label="Real results from our own home" style={{ background: "rgba(22,28,39,0.85)", border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 24, boxShadow: "0 0 60px rgba(56,189,248,0.10)", marginTop: 40 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>Real results · our own home</div>
+          <div style={{ fontSize: 13, color: C.muted, marginBottom: 18 }}>McKinney, 3,700 sq ft, two systems. A year of bills before and after.</div>
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.muted, marginBottom: 6 }}><span>Duct leakage</span><span style={{ color: C.limeLight, fontWeight: 700 }}>74.6% less</span></div>
+            <div style={{ height: 14, width: "100%", background: "#64748b", borderRadius: "0 4px 4px 0", marginBottom: 4 }} />
+            <div style={{ height: 14, width: "25.5%", background: C.lime, borderRadius: "0 4px 4px 0" }} />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginTop: 4 }}><span>Before 296 CFM → after 75 CFM</span><span>measured</span></div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+            {[["~$850", "a year less gas & electricity used"], ["20%", "less gas in heating season"], ["1,783", "kWh less electricity"], ["No more", "furnace running nonstop"]].map(([b, t]) => (
+              <div key={t} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px" }}>
+                <div style={{ fontSize: "1.45rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>{b}</div>
+                <div style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{t}</div>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => scrollTo("results")} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.sky, fontSize: 14, fontFamily: "inherit", fontWeight: 600 }}>See the bills and charts →</button>
+          <div style={{ fontSize: 11, color: C.faint, marginTop: 10, lineHeight: 1.5 }}>One home, ours, not weather-adjusted; at our current utility rates. Your results will vary.</div>
+        </aside>
       </div>
 
       <style>{`
-        @media(min-width:900px){.eg-hero-inner{display:grid;grid-template-columns:1fr 420px;align-items:center;column-gap:64px}}
+        @media(min-width:900px){.eg-hero-proof{display:none!important}.eg-hero-inner{display:grid;grid-template-columns:1fr 420px;align-items:center;column-gap:64px}.eg-hero-card{grid-column:2!important;grid-row:1 / span 7;margin-top:0!important}}
         .eg-hero-inner > *:not(.eg-hero-card){grid-column:1}
         .eg-trust-row{grid-column:1}
       `}</style>
