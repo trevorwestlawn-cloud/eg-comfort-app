@@ -343,6 +343,73 @@ function Problem() {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+// COMPARE: what homeowners spend trying to fix the same complaints
+// Cost ranges are sourced (see note under the table); keep them dated.
+// ═════════════════════════════════════════════════════════════════════════════
+const OPTIONS = [
+  { name: "New AC system", cost: "$6,000–$13,000+", per: "per system",
+    rooms: "Only if the old unit was the problem", bills: "If the old unit was inefficient", dust: "No", proof: "Efficiency rating on the box" },
+  { name: "Solar panels", cost: "$20,000–$30,000", per: "before incentives",
+    rooms: "No", bills: "Lowers what you pay for power", dust: "No", proof: "Production estimate" },
+  { name: "New windows", cost: "$7,000–$20,000", per: "whole house",
+    rooms: "Helps sun-facing rooms", bills: "Some", dust: "No", proof: "Rating on the glass" },
+  { name: "Aeroseal duct sealing", cost: usd(PRICE_FIRST), per: `first system, +${usd(PRICE_EXTRA)} each additional`, ours: true,
+    rooms: "Yes, when leaky ducts are the cause", bills: "Stops paying to cool your attic", dust: "Seals returns that pull in attic dust", proof: "Leakage measured before and after" },
+];
+const COMPARE_ROWS = [["rooms", "Hot or cold rooms"], ["bills", "High bills"], ["dust", "Dust"], ["proof", "How you know it worked"]];
+
+function Compare() {
+  return (
+    <section id="compare" style={{ background: C.bg, padding: "96px 0" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
+        <Label>Compare Your Options</Label>
+        <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
+          Before you spend five figures,<br /><GradText>check the ducts for {usd(PRICE_FIRST)}.</GradText>
+        </h2>
+        <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 640, marginBottom: 40 }}>
+          Hot rooms, high bills and dust send people shopping for a new AC, solar or windows. Those can be good investments. But if the air you pay to cool is leaking into the attic, none of them stops the leak.
+        </p>
+
+        <div className="eg-compare" style={{ display: "grid", gap: 12 }}>
+          {OPTIONS.map(o => (
+            <div key={o.name} style={{
+              background: o.ours ? "linear-gradient(135deg, rgba(14,165,233,0.10) 0%, rgba(132,204,22,0.06) 100%)" : C.surface,
+              border: `1px solid ${o.ours ? C.borderGlow : C.border}`, borderRadius: 16, padding: "22px 22px 18px", position: "relative",
+            }}>
+              {o.ours && <div style={{ position: "absolute", top: -11, left: 18, background: C.grad, color: "#0d1117", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>Start here</div>}
+              <div style={{ fontWeight: 700, color: C.text, fontSize: 15, marginBottom: 6 }}>{o.name}</div>
+              <div style={{ fontSize: 26, fontWeight: 800, color: o.ours ? C.lime : C.text, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{o.cost}</div>
+              <div style={{ fontSize: 13, color: C.muted, marginBottom: 14 }}>{o.per}</div>
+              <dl style={{ margin: 0, display: "grid", gap: 10 }}>
+                {COMPARE_ROWS.map(([k, label]) => (
+                  <div key={k}>
+                    <dt style={{ fontSize: 12, color: C.faint, textTransform: "uppercase", letterSpacing: "0.08em", fontFamily: "monospace" }}>{label}</dt>
+                    <dd style={{ margin: "2px 0 0", fontSize: 14, color: o[k] === "No" ? C.faint : o.ours ? C.text : C.muted }}>{o[k]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginTop: 28, borderRadius: 16, border: "1px solid rgba(132,204,22,0.2)", background: "rgba(132,204,22,0.05)", padding: "22px 26px", display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ maxWidth: 640 }}>
+            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.05rem", marginBottom: 6 }}>It isn't either/or.</div>
+            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>If you do replace the AC or add solar later, sealed ducts deliver the air your new equipment makes instead of losing it in the attic. ENERGY STAR says sealing and insulating ducts can improve heating and cooling efficiency by as much as 20%.</div>
+          </div>
+          <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
+        </div>
+
+        <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, marginTop: 18, maxWidth: 900 }}>
+          Typical installed costs, 2026, from public price guides; your quotes will vary. New AC: Modernize Texas average $5,900 (most $3,900–$9,100) and North Texas Home Guide DFW $7,000–$16,000. Solar: EnergySage and SolarReviews Texas averages, before incentives. Windows: This Old House 2026 survey (about $7,200 average project) and Angi ($4,500–$20,000). Efficiency figure: ENERGY STAR, Duct Sealing. Aeroseal results depend on your home; we don't promise a dollar amount of savings.
+        </p>
+      </div>
+      <style>{`@media(min-width:720px){.eg-compare{grid-template-columns:1fr 1fr}}@media(min-width:1100px){.eg-compare{grid-template-columns:repeat(4,1fr)}}`}</style>
+    </section>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 // APPROACH
 // ═════════════════════════════════════════════════════════════════════════════
 function Approach() {
@@ -1352,6 +1419,7 @@ export default function EGComfortWebsite() {
       <main id="main">
         <Hero />
         <Problem />
+        <Compare />
         <Solutions />
         <HowItWorks />
         <Results />
