@@ -112,3 +112,11 @@ main details p{margin:0;padding:0 22px 20px;font-size:15px}
 .grid.grid4{grid-template-columns:1fr}
 @media(min-width:600px){.grid.grid4{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1024px){.grid.grid4{grid-template-columns:repeat(4,1fr)}}
+
+/* Click-to-load YouTube videos (site.js swaps in the player on tap) */
+.video{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid rgba(56,189,248,.25);background:#161c27}
+.video button{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:#161c27 center/cover no-repeat}
+.video button::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(13,17,23,.85),rgba(13,17,23,0) 55%)}
+.video .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9 0%,#38bdf8 40%,#84cc16 100%);display:flex;align-items:center;justify-content:center;z-index:1}
+.video .vlabel{position:absolute;left:16px;bottom:14px;color:#e2e8f0;font-weight:700;font-size:15px;z-index:1}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}

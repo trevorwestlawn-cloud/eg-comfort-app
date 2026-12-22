@@ -27,3 +27,21 @@
     if (a && window.va) window.va("event", { name: "call_click", data: { page: location.pathname } });
   });
 })();
+
+// Click-to-load YouTube: <div class="video" data-yt="ID" data-title="…" data-name="process">
+(function () {
+  document.querySelectorAll(".video[data-yt]").forEach(function (v) {
+    var b = v.querySelector("button");
+    if (!b) return;
+    b.addEventListener("click", function () {
+      if (window.va) window.va("event", { name: "video_play", data: { video: v.dataset.name || v.dataset.yt, location: location.pathname } });
+      var f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + v.dataset.yt + "?autoplay=1&rel=0&playsinline=1&cc_load_policy=1";
+      f.title = v.dataset.title || "Video";
+      f.allow = "autoplay; encrypted-media; picture-in-picture";
+      f.allowFullscreen = true;
+      v.innerHTML = "";
+      v.appendChild(f);
+    });
+  });
+})();
