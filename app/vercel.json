@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/read-bill.js": { "maxDuration": 240 },
+    "api/review-photos.js": { "maxDuration": 240 }
+  }
+}

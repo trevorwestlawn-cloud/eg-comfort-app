@@ -11,6 +11,22 @@ A comprehensive React application for Energy Guys Comfort that helps homeowners 
 - **Savings Projection**: Calculate potential energy savings and ROI with different financing options
 - **Financing Calculator**: View costs with multiple financing terms and monthly payments
 
+## Savings Estimator (`#/savings`)
+
+Staff tool: upload a customer's electric bill, gas bill and duct photos, check
+what was read, and get a yearly savings range plus a message to send.
+
+1. `api/read-bill.js` reads usage and charges; `api/review-photos.js` lists
+   visible duct problems. Neither returns names, addresses or account numbers,
+   and neither saves files. Files are sent to the Claude API to be read.
+2. Staff correct the numbers and confirm the duct condition.
+3. `src/savings.js` does all the math in the browser. The method, its sources
+   and their limits are in the comment at the top. No band exceeds 20% of
+   heating and cooling, the same ceiling the website uses.
+
+Set `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and `ESTIMATOR_ACCESS_CODE` in Vercel
+(see `.env.example`), then redeploy. Run the tests with `npm run test:unit`.
+
 ## Project Structure
 
 ```

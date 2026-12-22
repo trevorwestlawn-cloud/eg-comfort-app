@@ -1,0 +1,47 @@
+.est { min-height: 100vh; background: #F5F4F1; color: #1A1A1A; font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+.est * { box-sizing: border-box; }
+.est-top { background: #fff; border-bottom: 1px solid #E2DFDA; }
+.est-top > div { max-width: 860px; margin: 0 auto; padding: 16px 20px; display: flex; justify-content: space-between; gap: 16px; align-items: center; font-weight: 700; }
+.est a { color: #147A53; }
+.est-main { max-width: 860px; margin: 0 auto; padding: 28px 20px 72px; }
+.est h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.3px; margin: 0 0 8px; }
+.est h2 { font-size: 20px; margin: 0 0 4px; }
+.est h3 { font-size: 16px; margin: 0; }
+.est p { margin: 0; }
+.est-sub { color: #4A4A4A; max-width: 65ch; }
+.est-sec { background: #fff; border: 1px solid #E2DFDA; border-radius: 12px; padding: 22px; margin-top: 20px; }
+.est .est-stack > * + * { margin-top: 14px; }
+.est-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.est-drops { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.est-drop { display: block; border: 1.5px dashed #A9A49C; border-radius: 10px; padding: 16px; cursor: pointer; background: #FBFAF8; position: relative; }
+.est-drop:hover, .est-drop.over { border-color: #1A9E6B; background: #E8F7F0; }
+.est-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.est-drop:focus-within { outline: 3px solid #2369C4; outline-offset: 2px; }
+.est-drop strong { display: block; }
+.est-drop span { color: #4A4A4A; font-size: 14px; }
+.est-files { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+.est-files li { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-width: 0; }
+.est-files li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.est label.f { display: block; font-size: 14px; font-weight: 600; }
+.est label.f input, .est label.f select, .est textarea { display: block; width: 100%; margin-top: 5px; font: inherit; font-weight: 400; font-size: 16px; padding: 10px 12px; border: 1px solid #A9A49C; border-radius: 8px; background: #fff; color: inherit; min-height: 44px; }
+.est label.f small { display: block; font-weight: 400; color: #4A4A4A; margin-top: 4px; }
+.est label.f small.bad { color: #A3281B; }
+.est label.f input[aria-invalid] { border-color: #A3281B; }
+.est label.f input[type=checkbox] { display: inline-block; width: 20px; height: 20px; min-height: 0; margin: 0 8px 0 0; vertical-align: -4px; }
+.est :is(input, select, textarea, button, a, summary):focus-visible { outline: 3px solid #2369C4; outline-offset: 2px; }
+.est button { font: inherit; font-weight: 600; border-radius: 8px; padding: 10px 18px; min-height: 44px; border: 1px solid #A9A49C; background: #fff; color: #1A1A1A; cursor: pointer; }
+.est button.primary { background: #147A53; border-color: #147A53; color: #fff; }
+.est button.link { border: 0; background: none; padding: 4px 8px; min-height: 36px; text-decoration: underline; font-weight: 500; }
+.est button:disabled { opacity: .55; cursor: not-allowed; }
+.est-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.est-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.est-err { background: #FCECEA; color: #8E2A1E; border-radius: 8px; padding: 12px 14px; }
+.est-warn { background: #FBF4E0; color: #5C4A0C; border-radius: 8px; padding: 12px 14px; }
+.est-list { margin: 0; padding-left: 20px; }
+.est-list li + li { margin-top: 6px; }
+.est-range { font-size: clamp(32px, 7vw, 46px); font-weight: 800; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.est-tablewrap { overflow-x: auto; }
+.est table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.est th, .est td { text-align: right; padding: 8px 6px; border-bottom: 1px solid #E2DFDA; }
+.est th:first-child, .est td:first-child { text-align: left; }
+.est textarea { min-height: 260px; line-height: 1.5; }
