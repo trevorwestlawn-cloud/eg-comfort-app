@@ -388,8 +388,8 @@ function Approach() {
 // ═════════════════════════════════════════════════════════════════════════════
 function Solutions() {
   const ladder = [
-    { cost: "01", tag: "Start here",     price: "Free in Dallas–Fort Worth",               title: "Duct Leakage Test",       body: "We measure how much air your ducts leak and give you the written results either way. If they already meet the target, there is nothing to buy.", color: C.lime },
-    { cost: "02", tag: "Highest impact",   price: `Typically ${PRICE_PER_SYSTEM} per HVAC system`, title: "Aeroseal® Duct Sealing", link: "/aeroseal-duct-sealing-dallas", body: "We seal leaks from the inside, including the ones behind walls and ceilings no one can reach, then re-test and hand you a before/after report. Most homes are done in one day.", color: C.sky, highlight: true },
+    { cost: "01", tag: "Start here",     price: "Free in Dallas–Fort Worth",               title: "Duct Leakage Test", link: "/duct-leakage-testing-dallas", linkText: "What the test measures →",       body: "We measure how much air your ducts leak and give you the written results either way. If they already meet the target, there is nothing to buy.", color: C.lime },
+    { cost: "02", tag: "Highest impact",   price: `Typically ${PRICE_PER_SYSTEM} per HVAC system`, title: "Aeroseal® Duct Sealing", link: "/aeroseal-duct-sealing-dallas", linkText: "Aeroseal pricing, process and FAQ →", body: "We seal leaks from the inside, including the ones behind walls and ceilings no one can reach, then re-test and hand you a before/after report. Most homes are done in one day.", color: C.sky, highlight: true },
     { cost: "03", tag: "Optional prep",  price: "Quoted after your test",                  title: "Duct Cleaning",           body: "For dusty systems or homes with pets, we clean the ducts before we seal them so the system starts fresh.", color: "#818cf8" },
     { cost: "04", tag: "After we seal",  price: "Quoted after your test",                  title: "Attic Insulation Upgrade", body: "Once the ducts are tight, topping up attic insulation helps keep Texas heat out of the whole house. We'll tell you if your attic needs it, and if it doesn't.", color: C.limeLight },
   ];
@@ -436,7 +436,7 @@ function Solutions() {
                 </div>
                 <div style={{ color: item.color, fontSize: 13, fontWeight: 600, marginBottom: 6 }}>{item.price}</div>
                 <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, margin: 0 }}>{item.body}</p>
-                {item.link && <a href={item.link} style={{ display: "inline-block", marginTop: 8, color: C.sky, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>Aeroseal pricing, process and FAQ →</a>}
+                {item.link && <a href={item.link} style={{ display: "inline-block", marginTop: 8, color: C.sky, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>{item.linkText}</a>}
               </div>
             </div>
           ))}
@@ -1260,7 +1260,7 @@ function Footer() {
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Services</div>
             {services.slice(0,6).map(s => (
-              <a key={s} href={s.startsWith("Aeroseal") ? "/aeroseal-duct-sealing-dallas" : "#solutions"} style={{ display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" }}
+              <a key={s} href={s.startsWith("Aeroseal") ? "/aeroseal-duct-sealing-dallas" : s.startsWith("Free Duct") ? "/duct-leakage-testing-dallas" : "#solutions"} style={{ display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" }}
                 onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{s}</a>
             ))}
           </div>
