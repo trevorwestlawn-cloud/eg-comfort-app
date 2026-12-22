@@ -7,7 +7,6 @@
 //   .loc        header selector: .loc-btn (a link to /locations that opens
 //               .loc-menu when JS runs) and .loc-menu (both locations + All)
 //   .mloc       "Location" group at the top of the compact menu
-//   .fmkts      footer "Locations:" line
 //
 // The button is 40px tall inside the 72px header, so the header height is
 // unchanged. Below 1200px the button shows the short name ("Texas", "Las
@@ -46,10 +45,30 @@ export const LOCATION_CSS = `.loc{position:relative;flex-shrink:0}
 .mloc a.mloc-row small{display:block;color:#8291a7;font-size:12.5px;font-weight:500}
 .mloc a.mloc-row[aria-current]{border-color:rgba(132,204,22,.5);background:rgba(132,204,22,.07);color:#f8fafc}
 .mloc-cur{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#84cc16;color:#0d1117;font-size:13px;font-weight:800}
-.fmkts .fmkts-h{color:#8291a7}
-.fmkts .fmkts-dot{color:#475569;padding:0 2px}
-.fmkts a[aria-current]{color:#f8fafc}
 @media(max-width:389px){.loc{display:none}}
 @media(min-width:561px) and (max-width:719px){.loc{display:none}}
 @media(max-width:1199px){.loc-name{display:none}.loc-short{display:inline}}
 @media(max-width:560px){.loc-btn{padding:0 7px;gap:4px;font-size:12.5px}}`;
+
+// The rest of the shared chrome (Dec 2026 reorganization), same source for
+// the React pages and public/page.css:
+//   .mnav-h     small "Not sure yet?" heading inside the compact menu
+//   .fcols      the four footer columns (.fcol, .fcol-h), the Locations
+//               column's markets (.floc: name, phone, cities) and the line
+//               under the columns (.fbase)
+export const CHROME_CSS = `.mnav-h{margin:16px 0 0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8291a7;font-weight:600}
+.fcols{display:grid;grid-template-columns:1fr 1fr;gap:28px 24px}
+.fcol{min-width:0}
+.fcol-h{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8291a7}
+.fcol a{display:block;padding:6px 0;color:#94a3b8;font-size:14px;line-height:1.4;text-decoration:none}
+.fcol a:hover,.fcol a[aria-current]{color:#f8fafc}
+.fcol-txt{margin:6px 0 0;font-size:14px;color:#94a3b8;line-height:1.55}
+.floc{margin:0 0 10px}
+.fcol a.floc-name{color:#e2e8f0;font-weight:600;padding:4px 0 0}
+.fcol a.floc-tel{padding:4px 0}
+.floc-cities{margin:0;font-size:12.5px;color:#8291a7;line-height:1.55}
+.fbase{border-top:1px solid rgba(255,255,255,.08);margin-top:28px;padding-top:18px;font-size:12.5px;color:#8291a7;line-height:1.6}
+.fbase p{margin:0 0 6px}
+.fbase a{color:#94a3b8}
+@media(max-width:519px){.fcols{grid-auto-flow:row dense}.fcol-locs{grid-column:1/-1}}
+@media(min-width:900px){.fcols{grid-template-columns:1fr 1.5fr 1fr 1fr;gap:32px}}`;

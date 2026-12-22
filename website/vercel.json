@@ -8,7 +8,27 @@
   ],
   "redirects": [
     { "source": "/about", "destination": "/", "permanent": true },
-    { "source": "/how-it-works", "destination": "/aeroseal-duct-sealing-dallas", "permanent": true }
+    { "source": "/how-it-works", "destination": "/aeroseal-duct-sealing-dallas", "permanent": true },
+    { "source": "/contact", "destination": "/#price", "permanent": true },
+    { "source": "/get-your-price", "destination": "/#price", "permanent": true },
+    { "source": "/quote", "destination": "/#price", "permanent": true },
+    { "source": "/cost", "destination": "/pricing", "permanent": true },
+    { "source": "/price", "destination": "/pricing", "permanent": true },
+    { "source": "/reviews", "destination": "/results", "permanent": true },
+    { "source": "/case-study", "destination": "/results", "permanent": true },
+    { "source": "/service-areas", "destination": "/locations", "permanent": true },
+    { "source": "/areas", "destination": "/locations", "permanent": true },
+    { "source": "/aeroseal", "destination": "/aeroseal-duct-sealing-dallas", "permanent": true },
+    { "source": "/duct-sealing", "destination": "/aeroseal-duct-sealing-dallas", "permanent": true },
+    { "source": "/duct-leakage-test", "destination": "/duct-leakage-testing-dallas", "permanent": true },
+    { "source": "/vegas", "destination": "/las-vegas", "permanent": true },
+    { "source": "/lv", "destination": "/las-vegas", "permanent": true },
+    { "source": "/henderson", "destination": "/las-vegas", "permanent": true },
+    { "source": "/las-vegas/how-it-works", "destination": "/las-vegas#how", "permanent": true },
+    { "source": "/las-vegas/results", "destination": "/las-vegas#results", "permanent": true },
+    { "source": "/contractors", "destination": "/hvac-partners", "permanent": true },
+    { "source": "/partners", "destination": "/hvac-partners", "permanent": true },
+    { "source": "/quiz", "destination": "/home-efficiency-score", "permanent": true }
   ],
   "headers": [
     {

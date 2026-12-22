@@ -50,63 +50,87 @@ for (const key of ["home", "lv"]) {
   });
 }
 
-test("/: sections in the V2 order", { skip }, () => {
-  const ids = [...page("home").matchAll(/<section id="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ["hero", "watch", "price", "problem", "first-step", "compare", "how", "results", "trust", "score", "faq", "cta"]);
+// Dec 2026 reorganization: same order on / and /las-vegas.
+const ORDER = ["hero", "price", "first-step", "results", "how", "trust", "faq", "cta"];
+const PRIMARY = /<a [^>]*style="[^"]*box-shadow:0 4px 24px rgba\(56,189,248,0.25\)[^"]*"[^>]*>Get your price<\/a>/g;
+
+for (const key of ["home", "lv"]) {
+  const nv = key === "lv";
+  test(`${PAGES[key].path}: sections in the reorganized order, trust strip under the hero`, { skip }, () => {
+    const html = page(key);
+    assert.deepEqual([...html.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]), ORDER);
+    const main = mainOf(html);
+    const afterHero = main.slice(main.indexOf("</section>") + 10).trimStart();
+    assert.match(afterHero, /^<section class="eg-strip" aria-label="What you get"/);
+    const strip = afterHero.match(/<section class="eg-strip"[\s\S]*?<\/section>/)[0];
+    assert.deepEqual([...strip.matchAll(/<li>[\s\S]*?<\/span>([^<]+)<\/li>/g)].map(m => m[1]), ["Written before/after report", "Sealed from the inside", "10-year Aeroseal limited seal warranty", "We never sell HVAC equipment"]);
+    for (const gone of ["watch", "problem", "compare", "score"]) assert.ok(!html.includes(`id="${gone}"`), `#${gone} is off the homepage`);
+  });
+
+  test(`${PAGES[key].path}: hero puts the price above the buttons; the long paragraph is gone`, { skip }, () => {
+    const hero = section(page(key), "hero");
+    const price = hero.indexOf('<p class="eg-hero-price">$3,250 for the first AC system · $500 each additional</p>');
+    assert.ok(price > 0, "price line");
+    assert.ok(price < hero.indexOf('class="eg-hero-ctas"'), "price before the buttons");
+    assert.match(hero, new RegExp(`<a href="${nv ? "/las-vegas" : "/"}#price"[^>]*>Get your price</a>`));
+    assert.ok(!/aerosolized sealant/.test(text(hero)), "long technical paragraph removed");
+    assert.match(text(hero), /Aeroseal seals your ducts from the inside, even leaks behind walls and ceilings\./);
+    assert.match(hero, /<p class="eg-mq-h" id="eg-mq-h">Marquee case study<\/p>/);
+    assert.match(text(hero.match(/<a class="eg-hero-proof"[\s\S]*?<\/a>/)[0]), nv ? /^Marquee case study, our own home in McKinney, Texas: 74\.6% less duct leakage, measured\./ : /^Marquee case study: 75% less duct leakage\. See the results →$/);
+  });
+
+  test(`${PAGES[key].path}: no section has more than one main button`, { skip }, () => {
+    const html = page(key);
+    for (const id of ORDER) assert.ok((section(html, id).match(PRIMARY) || []).length <= 1, `#${id}`);
+    assert.equal((section(html, "first-step").match(PRIMARY) || []).length, 1, "the Seal first card has the section's button");
+  });
+
+  test(`${PAGES[key].path}: the three options carry the rooms / bills / dust check and a cost line`, { skip }, () => {
+    const s = section(page(key), "first-step");
+    const cards = [...s.matchAll(/<article class="([^"]+)">([\s\S]*?)<\/article>/g)];
+    for (const [, , body] of cards) {
+      assert.deepEqual([...body.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), ["Hot or cold rooms", "High bills", "Dust"]);
+      assert.match(body, /<div class="eg-path-cost">/);
+    }
+    assert.deepEqual([...cards[1][2].matchAll(/<li class="eg-(yes|part|no)">/g)].map(m => m[1]), ["yes", "part", "yes"], "seal first");
+    assert.deepEqual([...cards[0][2].matchAll(/<li class="eg-(yes|part|no)">/g)].map(m => m[1]), ["no", "no", "no"], "do nothing");
+    assert.ok(!cards[0][2].includes("Get your price") && !cards[2][2].includes("Get your price"));
+    if (nv) {
+      assert.ok(!/\$4,000|\$16,000|\$20,000|\/pricing#compare/.test(s), "no Texas-sourced cost ranges on Nevada");
+      assert.match(text(cards[1][2]), /From \$3,250/);
+      assert.match(text(s), /Not sure yet\? Call \(702\) 659-2941 and we'll tell you if photos make sense\./);
+    } else {
+      assert.match(text(cards[1][2]), /\$3,250–\$4,250 1–3 systems, tests and report included/);
+      assert.match(text(cards[2][2]), /\$4,000–\$16,000/);
+      assert.match(s, /<a href="\/pricing#compare"[^>]*>Compare with a new AC, solar or windows, with sources →<\/a>/);
+    }
+  });
+
+  test(`${PAGES[key].path}: how it works has one sealing video and the guarantee box word for word`, { skip }, () => {
+    const s = section(page(key), "how");
+    assert.match(text(s), /You know the price before anyone visits\./);
+    assert.match(text(s), /Our guarantee: you'll see the results for yourself\. ?We measure leakage before and after, and you get the numbers in writing\./);
+    assert.equal((s.match(/aria-label="Play video: /g) || []).length, 1);
+    assert.match(s, /Play video: Aeroseal duct sealing process/);
+    assert.ok(!page(key).includes("u_duaY-CP28") && !page(key).includes("ipo.lbl.gov"), "animation video and LBNL source moved off the homepage");
+  });
+
+  test(`${PAGES[key].path}: Why EG Comfort has four cards including the warranty`, { skip }, () => {
+    const s = section(page(key), "trust");
+    const titles = [...s.matchAll(/<article class="eg-icon-card"><span class="eg-icon">[\s\S]*?<\/span><h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+    assert.equal(titles.length, 4);
+    assert.ok(titles.includes("10-year seal warranty"), titles.join());
+  });
+}
+
+test("/: the animation video lives on /aeroseal-duct-sealing-dallas", () => {
+  const html = readFileSync(fileURLToPath(new URL("../public/aeroseal-duct-sealing-dallas.html", import.meta.url)), "utf8");
+  assert.match(html, /data-yt="u_duaY-CP28"/);
 });
 
-test("/: hero copy, marquee case study card and mobile strip", { skip }, () => {
-  const hero = section(page("home"), "hero");
-  assert.match(text(hero), /Aeroseal pressurizes your closed duct system and injects an aerosolized sealant\./);
-  assert.match(text(hero), /sealing holes up to about 5\/8 inch from the inside/);
-  assert.match(text(hero), /carries the particles to the leaks, where they build up at the edges/);
-  // Phones get the short paragraph (CSS picks one).
-  assert.match(text(hero), /Aeroseal seals your ducts from the inside, even leaks behind walls and ceilings\. Leakage is measured live while it seals ?, so you see the leaks close\./);
-  assert.match(text(hero), /\$3,250 for the first AC system · \$500 each additional/);
-  assert.match(hero, /<a href="\/#price"[^>]*>Get your price<\/a>/);
-  assert.ok(!/furnace no longer runs nonstop|our observation/i.test(text(hero)), "old proof line removed");
-  const card = hero.match(/<aside class="eg-marquee"[\s\S]*?<\/aside>/)[0];
-  assert.match(card, /<p class="eg-mq-h" id="eg-mq-h">Marquee case study<\/p>/);
-  assert.ok(!/<h[1-6]/.test(card), "no heading before the first H2");
-  assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong><\/li>/g)].map(m => m[1]), ["75% less duct leakage", "More comfortable home", "Even heating", "Less dust"]);
-  assert.match(card, /<a class="eg-mq-see" href="\/results">See the results →<\/a>/);
-  assert.match(text(card), /Leakage measured by Aeroseal's certified report; comfort results reported by the homeowner\./);
-  assert.match(text(hero), /Marquee case study: 75% less duct leakage\. See the results →/);
-});
-
-test("/: video band headline and guarantee (measurement and report only)", { skip }, () => {
-  const t = text(section(page("home"), "watch"));
-  assert.match(t, /A cutting-edge fix for an age-old problem\./);
-  assert.match(t, /Aeroseal technology, developed at Lawrence Berkeley National Laboratory, seals your ducts from the inside, so nothing gets torn out\./);
-  assert.ok(!/patent/i.test(t), "no unverified patent claim");
-  assert.match(section(page("home"), "watch"), /href="https:\/\/ipo\.lbl\.gov\//);
-  assert.match(t, /Our guarantee: you'll see the results for yourself\. ?We measure leakage before and after, and you get the numbers in writing\./);
-  assert.ok(!/guarantee[^.]*(sav|comfort|bill)/i.test(t), "the guarantee promises no result");
-  assert.match(text(section(page("home"), "price")), /Get your price in seconds\./);
-});
-
-test("/: compare chart rows, columns and accessible labels", { skip }, () => {
-  const s = section(page("home"), "compare");
-  const cols = [...s.matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map(m => text(m[1].replace(/<small>[\s\S]*?<\/small>/, "")));
-  assert.deepEqual(cols, ["Aeroseal duct sealing", "New AC system", "Solar panels"]);
-  const rows = [...s.matchAll(/<th scope="row">([\s\S]*?)<\/th>/g)].map(m => text(m[1]));
-  assert.deepEqual(rows, ["Uneven temperatures / hot & cold rooms", "High energy bills", "Dust & air quality", "No equipment replacement or construction", "Typical cost"]);
-  // Every mark has a text label for screen readers; the symbols are hidden.
-  const marks = [...s.matchAll(/<span class="eg-mark eg-(yes|part|no)" role="img" aria-label="([^"]+)">/g)];
-  assert.equal(marks.length, 12, "4 rows × 3 options");
-  for (const [, kind, label] of marks) assert.match(label, { yes: /^Yes: /, part: /^Partly: /, no: /^No: / }[kind], label);
-  assert.deepEqual(marks.slice(0, 3).map(m => m[1]), ["yes", "part", "no"], "hot & cold rooms");
-  assert.equal(marks[1][2].replace(/&#x27;/g, "'"), "Partly: can't fix duct leaks");
-  assert.equal(marks[7][2].replace(/&#x27;/g, "'"), "Partly: better filtration, doesn't stop return leaks");
-  assert.deepEqual(marks.slice(6, 9).map(m => m[1]), ["yes", "part", "no"], "dust");
-  // Every cell names its column for the stacked phone layout.
-  assert.equal((s.match(/data-col="Aeroseal duct sealing"/g) || []).length, 5);
-  assert.match(text(s), /\$3,250–\$4,250 1–3 systems/);
-  assert.match(text(s), /We guarantee your price before we ever visit\./);
-  assert.match(s, />Get your price<\/a>/);
-  assert.match(s, /<details class="eg-fine-sm"><summary>Sources and fine print<\/summary>/);
-  assert.match(text(s), /Varies by home; we don't promise savings\./);
-  assert.match(s, /href="\/pricing#compare"/);
+test("/: quiz teaser is a text link under the FAQ (Texas only)", { skip }, () => {
+  assert.match(section(page("home"), "faq"), /<a href="\/home-efficiency-score" class="eg-more">Not sure yet\? Take the home efficiency quiz →<\/a>/);
+  assert.ok(!section(page("lv"), "faq").includes("/home-efficiency-score"));
 });
 
 test("/: marquee case study keeps the testimonial and its disclosure", { skip }, () => {
@@ -116,25 +140,6 @@ test("/: marquee case study keeps the testimonial and its disclosure", { skip },
   assert.match(text(s), /Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.match(text(s), /Leakage is measured; bills are observed and have several causes\. Your results will vary; we don't promise a savings amount\./);
   assert.match(s, /href="\/results"[^>]*>See the full results →/);
-});
-
-test("/: problem copy is location-neutral; Problem and Trust share one card design", { skip }, () => {
-  const html = page("home");
-  const problem = section(html, "problem");
-  assert.ok(!/DFW|Dallas|McKinney|Texas/.test(text(problem)), "no location in the shared problem copy");
-  assert.match(text(problem), /In many homes across America, the ducts run through the attic, and many of them leak\./);
-  for (const id of ["problem", "trust"]) {
-    const s = section(html, id);
-    const cards = [...s.matchAll(/<article class="eg-icon-card"><span class="eg-icon">[\s\S]*?<\/span><h3>/g)];
-    assert.equal(cards.length, 4, `#${id}: four icon cards`);
-  }
-});
-
-test("/: Home Efficiency Score teaser is prominent", { skip }, () => {
-  const s = section(page("home"), "score");
-  assert.match(s, /class="eg-gauge"/);
-  assert.match(text(s), /Not sure yet\? Get your Home Efficiency Score\./);
-  assert.match(s, /<a href="\/home-efficiency-score"[^>]*>Take the quiz →<\/a>/);
 });
 
 test("/las-vegas: Nevada proof stays a labelled Texas home, measured only", { skip }, () => {

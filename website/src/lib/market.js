@@ -20,7 +20,20 @@ export const NV_LIVE = true;
 
 export const MARKET_KEYS = ["TX", "NV"];
 
-const TX_FOOTER_PAGES = [["Aeroseal Duct Sealing", "/aeroseal-duct-sealing-dallas"], ["Duct Leakage Testing", "/duct-leakage-testing-dallas"], ["Results", "/results"], ["Pricing", "/pricing"], ["FAQ", "/faq"], ["Home Efficiency Score", "/home-efficiency-score"], ["Savings Estimate", "/savings-estimate"], ["HVAC Partners", "/hvac-partners"], ["Privacy", "/privacy"], ["Terms", "/terms"]];
+// Navigation (Dec 2026 site reorganization). Both markets use the same four
+// header labels, in the same order: How it works · Pricing · Results · FAQ.
+// The compact menu, in order: Get your price, the location group, these four,
+// "Not sure yet?" (tools), "For HVAC contractors", then Call and Email.
+// The footer has four columns: Duct sealing, Locations (both markets, with
+// their phones and cities), Not sure yet?, Company.
+// The two tools (Home Efficiency Score, Savings Estimate) use North Texas
+// rates and the partner program is for DFW contractors, so they're Texas only.
+export const NAV_LABELS = ["How it works", "Pricing", "Results", "FAQ"];
+const TX_NAV = [["How it works", "/aeroseal-duct-sealing-dallas"], ["Pricing", "/pricing"], ["Results", "/results"], ["FAQ", "/faq"]];
+const NV_NAV = [["How it works", "/las-vegas#how"], ["Pricing", "/las-vegas/pricing"], ["Results", "/las-vegas#results"], ["FAQ", "/las-vegas/faq"]];
+export const TOOLS = [["Home Efficiency Score", "/home-efficiency-score"], ["Savings Estimate", "/savings-estimate"]];
+export const PARTNERS = ["For HVAC contractors", "/hvac-partners"];
+export const LEGAL = [["Privacy", "/privacy"], ["Terms", "/terms"]];
 
 export const MARKETS = {
   TX: {
@@ -32,9 +45,11 @@ export const MARKETS = {
     phoneTel: PHONE_TEL,
     // Example number in the lead form's phone field (local area code).
     phonePlaceholder: "(469) 555-0100",
-    nav: [["Aeroseal", "/aeroseal-duct-sealing-dallas"], ["Results", "/results"], ["Pricing", "/pricing"], ["FAQ", "/faq"], ["HVAC Partners", "/hvac-partners"]],
-    menu: [["Aeroseal", "/aeroseal-duct-sealing-dallas"], ["Duct Leakage Testing", "/duct-leakage-testing-dallas"], ["Results", "/results"], ["Pricing", "/pricing"], ["FAQ", "/faq"], ["Home Efficiency Score", "/home-efficiency-score"], ["Savings Estimate", "/savings-estimate"], ["HVAC Partners", "/hvac-partners"]],
-    footer: TX_FOOTER_PAGES,
+    nav: TX_NAV,
+    // Footer "Duct sealing" column.
+    sealing: [["How it works", "/aeroseal-duct-sealing-dallas"], ["Duct leakage testing & report", "/duct-leakage-testing-dallas"], ["Pricing", "/pricing"], ["Results", "/results"], ["FAQ", "/faq"]],
+    tools: TOOLS,
+    partners: PARTNERS,
     area: "Serving McKinney & North Dallas–Fort Worth: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas and nearby North DFW cities.",
   },
   NV: {
@@ -46,12 +61,14 @@ export const MARKETS = {
     phoneTel: PHONE_NV_TEL,
     phonePlaceholder: "(702) 555-0100",
     // The Aeroseal page is Texas-titled, so "How it works" points at the
-    // Nevada page's own section. No HVAC Partners in the Nevada header.
-    // Results goes to the Nevada page's own proof section (#results), which
-    // links on to the full /results report.
-    nav: [["How it works", "/las-vegas#how"], ["Results", "/las-vegas#results"], ["Pricing", "/las-vegas/pricing"], ["FAQ", "/las-vegas/faq"]],
-    menu: [["How it works", "/las-vegas#how"], ["Results", "/las-vegas#results"], ["Pricing", "/las-vegas/pricing"], ["FAQ", "/las-vegas/faq"]],
-    footer: [["Las Vegas Valley", "/las-vegas"], ["How it works", "/las-vegas#how"], ["Results", "/las-vegas#results"], ["Pricing", "/las-vegas/pricing"], ["FAQ", "/las-vegas/faq"], ["Privacy", "/privacy"], ["Terms", "/terms"]],
+    // Nevada page's own section. Results goes to the Nevada page's own proof
+    // section (#results), which links on to the full /results report.
+    nav: NV_NAV,
+    sealing: NV_NAV,
+    // No Texas-rate tools and no DFW partner program on Nevada pages: the
+    // footer's "Not sure yet?" column carries NOT_SURE_NV instead.
+    tools: [],
+    partners: null,
     area: "Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley.",
   },
 };
@@ -70,8 +87,26 @@ export const LOCATIONS = {
   TX: { key: "TX", name: "North Texas", short: "Texas", title: "North Texas", region: "McKinney & North Dallas–Fort Worth", regionShort: "McKinney & North DFW", homeLabel: "Texas home page", home: "/", priceHref: "/#price", phone: PHONE_DISPLAY, cities: ["McKinney", "Frisco", "Allen", "Plano", "Prosper", "Celina", "Fairview", "Lucas"] },
   NV: { key: "NV", name: "Las Vegas Valley", short: "Las Vegas", title: "Las Vegas Valley, Nevada", region: "Las Vegas, Henderson & nearby", regionShort: "Las Vegas, Henderson & nearby", homeLabel: "Las Vegas home page", home: "/las-vegas", priceHref: "/las-vegas#price", phone: PHONE_NV_DISPLAY, cities: ["Las Vegas", "Henderson", "North Las Vegas", "Summerlin", "Spring Valley", "Enterprise", "Paradise", "Boulder City"] },
 };
-// Footer: "Locations: North Texas · Las Vegas Valley · All locations".
-export const FOOTER_LOCATIONS = [["North Texas", "/", "TX"], ["Las Vegas Valley", "/las-vegas", "NV"], ["All locations", LOCATIONS_URL, ""]];
+// Footer "Locations" column: each market (its own first) with its phone and
+// cities, then "All service areas →" (/locations). Without NV_LIVE, Texas
+// pages list Texas only and don't link /locations.
+export const footerMarkets = (pageMarket, live = NV_LIVE) => {
+  const own = pageMarket === "NV" ? "NV" : "TX";
+  if (!showMarketLinks(pageMarket, live)) return [own];
+  return own === "NV" ? ["NV", "TX"] : ["TX", "NV"];
+};
+export const ALL_AREAS_LABEL = "All service areas →";
+// Nevada footer "Not sure yet?" column (no Texas-rate tools there).
+export const NOT_SURE_NV = "Call and we'll tell you if photos make sense.";
+// "Get your price" for a market, carrying ?systems= and ?zip= when given:
+// priceUrl("TX", { systems: 2 }) -> "/?systems=2#price".
+export function priceUrl(mk, { systems, zip } = {}) {
+  const q = new URLSearchParams();
+  if (systems) q.set("systems", String(systems));
+  if (zip) q.set("zip", String(zip));
+  const qs = q.toString();
+  return `${marketOf(mk) === "NV" ? "/las-vegas" : "/"}${qs ? `?${qs}` : ""}#price`;
+}
 // The selector's button on /locations itself, where no one location is current.
 export const ALL_LOCATIONS = { key: "ALL", name: "All locations", short: "Locations" };
 export const SAME_PRICE_LINE = "Same price in both: $3,250 for the first AC system, $500 for each additional.";
@@ -111,22 +146,25 @@ export function zipTxServed(zip) {
 // Shown for Texas ZIPs outside North DFW (form notes and /locations).
 export const TX_OUTSIDE_TEXT = `That ZIP is outside our North Texas service area. Call ${PHONE_DISPLAY} to check.`;
 
+const zip5 = (zip) => String(zip).trim().slice(0, 5);
+
 // Gentle, non-blocking note under a ZIP field when the ZIP looks like it
 // belongs elsewhere. Returns null when there is nothing to say.
 // { text, linkText?, href? }: the page renders text, then the link if any.
-// Texas pages only point Nevada ZIPs to /las-vegas once Nevada is live.
+// Texas pages only point Nevada ZIPs to /las-vegas once Nevada is live. The
+// link goes to the other market's price check with the ZIP carried over.
 export function zipNote(pageMarket, zip, live = NV_LIVE) {
   const z = zipMarket(zip);
   if (!z) return null;
   if (marketOf(pageMarket) === "NV") {
     if (z === "NV") return null;
-    if (z === "TX") return { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/" };
+    if (z === "TX") return { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: priceUrl("TX", { zip: zip5(zip) }) };
     return { text: "We currently serve the Las Vegas Valley and North Texas." };
   }
   if (z === "TX") return zipTxServed(zip) ? null : { text: TX_OUTSIDE_TEXT };
   if (z === "other") return { text: live ? "We currently serve North Texas and the Las Vegas Valley." : "We currently serve North Texas." };
   return live
-    ? { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas" }
+    ? { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: priceUrl("NV", { zip: zip5(zip) }) }
     : { text: "That ZIP looks outside our North Texas service area." };
 }
 

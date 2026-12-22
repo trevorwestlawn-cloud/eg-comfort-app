@@ -107,3 +107,28 @@
   open();
   window.addEventListener("hashchange", open);
 })();
+
+// Pages both markets share (/results, /privacy, /terms, /hvac-partners,
+// /locations, 404: <header data-shared>). The HTML is Texas. When the
+// visitor's saved location (egc_market) is Las Vegas, the header, menu and
+// sticky-bar phone become the Las Vegas number and every "Get your price"
+// link (/#price, /?systems=N#price) goes to /las-vegas#price instead. Links
+// tied to one location (data-loc, e.g. the /locations cards) and the footer's
+// list of both locations are left alone. Without JS, everything stays Texas.
+(function () {
+  var h = document.querySelector("header[data-shared]");
+  if (!h) return;
+  var m = null;
+  try { m = localStorage.getItem("egc_market"); } catch { m = null; }
+  if (m !== "NV") return;
+  var tel = h.getAttribute("data-nv-tel"), nv = h.getAttribute("data-nv-phone"), tx = h.getAttribute("data-tx-phone");
+  document.querySelectorAll('header a[href^="tel:"], .mbar a[href^="tel:"]').forEach(function (a) {
+    a.setAttribute("href", "tel:" + tel);
+    if (tx && a.textContent.indexOf(tx) >= 0) a.textContent = a.textContent.replace(tx, nv);
+  });
+  document.querySelectorAll('a[href^="/#price"], a[href^="/?"]').forEach(function (a) {
+    var href = a.getAttribute("href");
+    if (a.hasAttribute("data-loc") || !/^\/(\?[^#]*)?#price$/.test(href)) return;
+    a.setAttribute("href", "/las-vegas" + href.slice(1));
+  });
+})();

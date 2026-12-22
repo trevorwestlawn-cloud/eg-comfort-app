@@ -18,6 +18,10 @@ test('every phone number on the static pages is the business number', () => {
     // Nevada one is checked in nevada.test.mjs.
     const text = readFileSync(file, 'utf8').replace(/google[0-9a-f]+\.html/g, '').split('\n## Nevada')[0]
       .replace(/ · Las Vegas Valley <a href="tel:[^"]+">[^<]+<\/a>(?=<\/p><!--\/404:phones-->)/, '')
+      // The footer's Locations column lists both markets with their phones, and
+      // shared pages carry the Nevada phone for site.js (both from business.js).
+      .replace(/<nav class="fcol fcol-locs"[\s\S]*?<\/nav>/, '')
+      .replace(/ data-nv-tel="[^"]*" data-nv-phone="[^"]*"/, '')
     for (const m of text.match(phoneLike) || []) {
       const d = m.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')
       assert.equal(d, currentDigits(), `${file}: unexpected number ${m}`)
