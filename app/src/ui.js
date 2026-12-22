@@ -122,10 +122,11 @@ export function VideoCard({ video }) {
           <div style={{ fontFamily: T.sans, fontSize: 13, fontWeight: 700, color: T.dark }}>{video.title}</div>
           <div style={{ fontFamily: T.sans, fontSize: 12, color: T.muted }}>{video.caption}</div>
         </div>
-        <a href={watchUrl} target="_blank" rel="noreferrer" style={{ display: "block", position: "relative", textDecoration: "none" }}>
+        <a href={watchUrl} target="_blank" rel="noreferrer" aria-label={"Watch: " + video.title} style={{ display: "block", position: "relative", textDecoration: "none", background: "linear-gradient(135deg, #1c2b22, " + T.accent + ")" }}>
           <img
             src={thumbUrl}
-            alt={video.title}
+            alt=""
+            onError={function(e) { e.currentTarget.style.visibility = "hidden"; }}
             style={{ width: "100%", height: 200, objectFit: "cover", display: "block" }}
           />
           {/* Play button overlay */}

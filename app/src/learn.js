@@ -3,11 +3,10 @@ import { T, Card, SecTitle, VideoCard } from "./ui";
 import { CASE_STUDY } from "./salesModel";
 
 // Education screens: how sealing works, our own home, and the Aeroseal Q&A.
-const VIDEO = {
-  title: "How Duct Sealing Works",
-  caption: "A short visual explanation of the Aeroseal duct sealing process.",
-  url: "https://www.youtube.com/embed/K3JAR0dCNhc",
-};
+const VIDEOS = [
+  { title: "How Aeroseal duct sealing works", caption: "Whiteboard video by Aeroseal", url: "https://www.youtube.com/watch?v=K3JAR0dCNhc" },
+  { title: "See the sealing process", caption: "Animation by Aeroseal", url: "https://www.youtube.com/watch?v=u_duaY-CP28" },
+];
 
 function BeforeAfterMonths({ rows, unit }) {
   var max = Math.max.apply(null, rows.map(function(r) { return Math.max(r[1], r[2]); }));
@@ -107,7 +106,9 @@ export function TechnologyIntroScreen() {
         })}
       </div>
       <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.65, margin: "0 0 20px" }}>EG Comfort manages your project, and you work with us, and pay us, start to finish. Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If a duct is damaged, a licensed HVAC contractor (yours, or one we refer) repairs it first. Most homes are done in one day.</p>
-      <VideoCard video={VIDEO} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 14, marginBottom: 24 }}>
+        {VIDEOS.map(function(v) { return <VideoCard key={v.url} video={v} />; })}
+      </div>
       <AerosealModule />
     </div>
   );
