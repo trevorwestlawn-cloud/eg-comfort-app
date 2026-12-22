@@ -231,6 +231,10 @@ function Header() {
 // ═════════════════════════════════════════════════════════════════════════════
 // HERO
 // ═════════════════════════════════════════════════════════════════════════════
+// DFW heating season (Nov–Mar) leads with cold rooms, the rest of the year with
+// hot rooms. Uses the visitor's own date; the prerendered HTML uses the build date.
+const heatingSeason = (d = new Date()) => [10, 11, 0, 1, 2].includes(d.getMonth());
+
 function Hero() {
   return (
     <section id="hero" style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", overflow: "hidden", background: C.bg }}>
@@ -247,7 +251,7 @@ function Hero() {
         </div>
 
         <h1 style={{ fontSize: "clamp(2.6rem, 5.5vw, 4.2rem)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.03em", maxWidth: 680, marginBottom: 22 }}>
-          Hot rooms? High bills? Dusty house?<br />
+          {heatingSeason() ? "Cold rooms?" : "Hot rooms?"} High bills? Dusty house?<br />
           <GradText>Your ducts are leaking.</GradText>
         </h1>
 
