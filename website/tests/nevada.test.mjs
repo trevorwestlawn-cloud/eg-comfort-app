@@ -62,7 +62,9 @@ test("Nevada phone note: shown while the Nevada number is the Texas placeholder,
     const html = read(file);
     assert.equal((html.match(/Texas office line; it also answers Las Vegas calls/g) || []).length, placeholder ? 2 : 0, `${file}: under the call button and in the footer`);
   }
-  for (const f of readdirSync(`${root}public`).filter(f => f.endsWith(".html"))) assert.ok(!read(`${root}public/${f}`).includes("Texas office line"), `${f}: Texas pages never show it`);
+  for (const f of readdirSync(`${root}public`).filter(f => f.endsWith(".html") && f !== "locations.html")) assert.ok(!read(`${root}public/${f}`).includes("Texas office line"), `${f}: Texas pages never show it`);
+  // /locations: once, on the Nevada card.
+  assert.equal((read(`${root}public/locations.html`).match(/Texas office line; it also answers Las Vegas calls/g) || []).length, placeholder ? 1 : 0, "locations.html");
 });
 
 test("Nevada phone: its own setting in business.js, used by the Nevada market", () => {
@@ -192,15 +194,17 @@ test("static Nevada pages: head, schema, links and claims", () => {
       const town = a.name.replace(/, NV$/, "");
       if (NV_PLACES.includes(town)) assert.equal(a["@type"], "Place", a.name);
     }
-    // Nevada header: no HVAC Partners, Nevada links, Nevada price link, market switch with Nevada current.
+    // Nevada header: no HVAC Partners, Nevada links, Nevada price link, location selector with Nevada current.
     const head = html.match(/<header>[\s\S]*?<\/header>/)[0];
     const main = head.match(/<nav class="snav" aria-label="Main">([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...main.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ["/las-vegas#how", "/las-vegas#results", "/las-vegas/pricing", "/las-vegas/faq"]);
     assert.ok(!head.includes("/hvac-partners") && !head.includes('href="/#price"'));
-    // The switch shows on Nevada pages even before launch (the owner can get back to Texas).
-    assert.match(head, /<nav class="mkt" aria-label="Market"><span><a href="\/">Texas<\/a><\/span><span><span class="mkt-sep" aria-hidden="true">\|<\/span><a href="\/las-vegas" aria-current="true">Nevada<\/a><\/span><\/nav>/);
-    assert.match(head, /<nav class="mkt mkt-menu" aria-label="Market \(menu\)">/, "the menu copy has its own label");
-    assert.equal((html.match(/aria-label="Market"/g) || []).length, 1, "one landmark called Market");
+    // The selector shows on Nevada pages even before launch (the owner can get back to Texas).
+    assert.match(head, /<span class="sr-only">Location: <\/span><span class="loc-name">Las Vegas Valley<\/span>/);
+    assert.match(head, /<a role="menuitemradio" aria-checked="false" href="\/" data-loc="TX" tabindex="-1">/);
+    assert.match(head, /<a role="menuitemradio" aria-checked="true" href="\/las-vegas" data-loc="NV" tabindex="-1">/);
+    assert.match(head, /<a class="mloc-row" href="\/las-vegas" data-loc="NV" aria-current="true">/, "compact menu: Nevada current");
+    assert.equal((html.match(/id="loc-btn"/g) || []).length, 1, "one selector");
     const foot = html.match(/<footer>[\s\S]*?<\/footer>/)[0];
     if (!NV_LIVE) assert.match(foot, /<!-- OWNER-APPROVAL: Nevada contractor license number to display -->/);
     assert.match(foot, /Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley\./);
@@ -215,7 +219,7 @@ test("static Nevada pages: head, schema, links and claims", () => {
     assert.ok(!/Stonebridge|\$580|less gas/.test(body), `${name}: no McKinney bill result or testimonial`);
     for (const m of body.matchAll(/href="(\/[^"#?]*)[^"]*"/g)) {
       const p = m[1];
-      if (p.startsWith("/las-vegas") || ["/", "/results", "/hvac-partners", "/privacy", "/terms", "/page.css", "/site.js", "/favicon.svg", "/logo-192.webp"].includes(p)) continue;
+      if (p.startsWith("/las-vegas") || ["/", "/locations", "/results", "/hvac-partners", "/privacy", "/terms", "/page.css", "/site.js", "/favicon.svg", "/logo-192.webp"].includes(p)) continue;
       assert.fail(`${name}: unexpected link ${p}`);
     }
   }
@@ -225,19 +229,21 @@ test("static Nevada pages: head, schema, links and claims", () => {
   assert.match(pricing, /Efficiency figure: <a href="https:\/\/www\.energystar\.gov\/saveathome\/heating-cooling\/duct-sealing">ENERGY STAR, Duct Sealing<\/a>\./);
 });
 
-test("Texas | Nevada switch and footer market links: Nevada pages always, Texas pages only once live", () => {
+test("location selector and footer locations line: Nevada pages and /locations always, Texas pages only once live", () => {
   const files = [...readdirSync(`${root}public`).filter(f => f.endsWith(".html") && !f.startsWith("google")).map(f => `${root}public/${f}`), `${root}savings-estimate.html`, ...NV_STATIC];
   for (const file of files) {
     const html = read(file);
     const nv = file.includes("/las-vegas/");
-    const shown = nv || NV_LIVE;
-    assert.equal((html.match(/<nav class="mkt" aria-label="Market">/g) || []).length, shown ? 1 : 0, `${file}: header switch`);
-    assert.equal((html.match(/<nav class="mkt mkt-menu" aria-label="Market \(menu\)">/g) || []).length, shown ? 1 : 0, `${file}: menu switch`);
-    if (shown) {
-      assert.match(html, new RegExp(`<a href="${nv ? "/las-vegas" : "/"}" aria-current="true">${nv ? "Nevada" : "Texas"}</a>`), file);
-      assert.match(html, /<a href="\/las-vegas"[^>]*>Nevada: Las Vegas Valley →<\/a>/, `${file}: footer Nevada link`);
-      assert.match(html, /<a href="\/"[^>]*>Texas: McKinney &amp; North DFW →<\/a>/, `${file}: footer Texas link`);
+    const all = file.endsWith("/locations.html");
+    const shown = nv || all || NV_LIVE;
+    assert.equal((html.match(/<div class="loc">/g) || []).length, shown ? 1 : 0, `${file}: header selector`);
+    assert.equal((html.match(/<div class="mloc" role="group" aria-labelledby="mloc-h">/g) || []).length, shown ? 1 : 0, `${file}: compact menu group`);
+    assert.equal((html.match(/<nav class="fmkts" aria-label="Locations">/g) || []).length, shown ? 1 : 0, `${file}: footer locations`);
+    if (shown && !all) {
+      assert.match(html, new RegExp(`<a role="menuitemradio" aria-checked="true" href="${nv ? "/las-vegas" : "/"}" data-loc="${nv ? "NV" : "TX"}"`), file);
+      assert.match(html, new RegExp(`<a href="${nv ? "/las-vegas" : "/"}" aria-current="true">${nv ? "Las Vegas Valley" : "North Texas"}</a>`), `${file}: footer current`);
     }
+    if (shown) assert.match(html, /<span class="fmkts-h">Locations:<\/span> <a href="\/"[^>]*>North Texas<\/a> <span class="fmkts-dot" aria-hidden="true">·<\/span> <a href="\/las-vegas"[^>]*>Las Vegas Valley<\/a> <span class="fmkts-dot" aria-hidden="true">·<\/span> <a href="\/locations"[^>]*>All locations<\/a><\/nav>/, `${file}: footer line`);
   }
 });
 
@@ -282,11 +288,13 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   // Nevada navigation, phone and price links.
   assert.equal(html.includes('<meta name="robots" content="noindex,nofollow" />'), !NV_LIVE, "noindex until Nevada is live");
   assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/las-vegas#results">Results<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
-  assert.match(html, /<a href="\/">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas" aria-current="true">Nevada<\/a>/);
+  assert.match(html, /<span class="sr-only">Location: <\/span><span class="loc-name">Las Vegas Valley<\/span><span class="loc-short">Las Vegas<\/span>/);
+  assert.match(html, /<a role="menuitemradio" aria-checked="true" href="\/las-vegas" data-loc="NV" tabindex="-1">/);
   assert.ok(!html.includes('href="/#price"'), "every Get your price stays on /las-vegas");
   for (const m of html.match(/href="tel:[^"]+"/g)) assert.equal(m, `href="tel:${PHONE_NV_TEL}"`);
   assert.equal(/<!-- OWNER-APPROVAL: Nevada contractor license number to display --><footer/.test(html), !NV_LIVE);
-  assert.match(html, /<nav aria-label="Market \(menu\)" class="eg-mkt eg-mkt-menu">/, "menu switch has its own label");
+  assert.match(html, /<a class="mloc-row" href="\/las-vegas" data-loc="NV" aria-current="true">/, "compact menu: Nevada current");
+  assert.match(html, /<nav aria-label="Locations" class="eg-foot-mkts fmkts"/, "footer locations line");
   const body = stripComments(html.slice(html.indexOf("<body")));
   if (!NV_LIVE) assert.doesNotMatch(body, NO_CLAIMS);
   assert.ok(!body.includes("/savings-estimate") && !body.includes("/aeroseal-duct-sealing-dallas") && !body.includes("/home-efficiency-score"));

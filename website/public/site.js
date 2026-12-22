@@ -1,4 +1,4 @@
-// Shared behaviour for the static pages: compact menu, call-click analytics, footer year.
+// Shared behaviour for the static pages: compact menu, location selector, call-click analytics, footer year.
 (function () {
   var yr = document.getElementById("yr");
   if (yr) yr.textContent = new Date().getFullYear();
@@ -20,6 +20,45 @@
       a.addEventListener("click", function () { menu.open = false; });
     });
   }
+
+  // Location selector (header): without JS the button is a link to /locations;
+  // here it opens a small menu. Esc or Tab closes it (Esc returns focus to the
+  // button), arrow keys / Home / End move through the items.
+  var lb = document.getElementById("loc-btn"), lm = document.getElementById("loc-menu");
+  if (lb && lm) {
+    var items = function () { return Array.prototype.slice.call(lm.querySelectorAll("a")); };
+    var isOpen = function () { return !lm.hidden; };
+    var setOpen = function (on, focus) {
+      lm.hidden = !on;
+      lb.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) {
+        var all = items(), cur = lm.querySelector('[aria-checked="true"],[aria-current="page"]');
+        (focus === "last" ? all[all.length - 1] : cur || all[0]).focus();
+      } else if (focus) lb.focus();
+    };
+    lb.addEventListener("click", function (e) { e.preventDefault(); setOpen(!isOpen(), isOpen() ? "button" : "first"); });
+    lb.addEventListener("keydown", function (e) {
+      if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); setOpen(true, "first"); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setOpen(true, "last"); }
+    });
+    lm.addEventListener("keydown", function (e) {
+      var all = items(), i = all.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+      else if (e.key === "Tab") setOpen(false);
+      else if (e.key === " ") { e.preventDefault(); document.activeElement.click(); }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) { e.preventDefault(); setOpen(false, "button"); } });
+    document.addEventListener("click", function (e) { if (isOpen() && !lb.contains(e.target) && !lm.contains(e.target)) setOpen(false); });
+  }
+
+  // A picked location (selector, compact menu, /locations) is remembered so
+  // /locations can highlight it. Never used to redirect.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-loc]");
+    if (!a) return;
+    try { localStorage.setItem("egc_market", a.getAttribute("data-loc")); } catch { /* storage off */ }
+  });
 
   // Vercel Web Analytics custom event for phone-number clicks.
   document.addEventListener("click", function (e) {

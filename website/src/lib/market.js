@@ -54,14 +54,30 @@ export const MARKETS = {
   },
 };
 
-// The "Texas | Nevada" switch in the header and the market links in the
-// footer. Shown on Nevada pages always (so the owner can get back to Texas
-// while previewing) and on Texas pages only once Nevada is live.
-export const MARKET_SWITCH = [["Texas", "/", "TX"], ["Nevada", "/las-vegas", "NV"]];
-export const FOOTER_MARKETS = [["Texas: McKinney & North DFW →", "/", "TX"], ["Nevada: Las Vegas Valley →", "/las-vegas", "NV"]];
+// Locations: the header location selector (pin + current location, a small
+// menu with both locations and "All locations"), the "Location" group at the
+// top of the compact menu, the footer "Locations:" line and the /locations
+// page (scripts/static-pages.mjs). Shown on Nevada pages and /locations always
+// (so the owner can get back to Texas while previewing) and on Texas pages
+// only once Nevada is live. Same markup on the React and static pages.
+export const LOCATIONS_URL = "/locations";
+// localStorage key: the location a visitor last picked ("TX" or "NV"). Only
+// used to highlight it on /locations; nobody is ever redirected by it.
+export const LOCATION_STORAGE_KEY = "egc_market";
+export const LOCATIONS = {
+  TX: { key: "TX", name: "North Texas", short: "Texas", title: "North Texas", region: "McKinney & North Dallas–Fort Worth", regionShort: "McKinney & North DFW", homeLabel: "Texas home page", home: "/", priceHref: "/#price", cities: ["McKinney", "Frisco", "Allen", "Plano", "Prosper", "Celina", "Fairview", "Lucas"] },
+  NV: { key: "NV", name: "Las Vegas Valley", short: "Las Vegas", title: "Las Vegas Valley, Nevada", region: "Las Vegas, Henderson & nearby", regionShort: "Las Vegas, Henderson & nearby", homeLabel: "Las Vegas home page", home: "/las-vegas", priceHref: "/las-vegas#price", cities: ["Las Vegas", "Henderson", "North Las Vegas", "Summerlin", "Spring Valley", "Enterprise", "Paradise", "Boulder City"] },
+};
+// Footer: "Locations: North Texas · Las Vegas Valley · All locations".
+export const FOOTER_LOCATIONS = [["North Texas", "/", "TX"], ["Las Vegas Valley", "/las-vegas", "NV"], ["All locations", LOCATIONS_URL, ""]];
+// The selector's button on /locations itself, where no one location is current.
+export const ALL_LOCATIONS = { key: "ALL", name: "All locations", short: "Locations" };
+export const SAME_PRICE_LINE = "Same price in both: $3,250 for the first AC system, $500 for each additional.";
 
 export const marketOf = (m) => (m === "NV" ? "NV" : "TX");
-export const showMarketLinks = (pageMarket, live = NV_LIVE) => live || marketOf(pageMarket) === "NV";
+// Location selector and links: always on Nevada pages and /locations
+// (pageMarket "ALL"), on Texas pages only once live.
+export const showMarketLinks = (pageMarket, live = NV_LIVE) => live || pageMarket === "ALL" || marketOf(pageMarket) === "NV";
 
 // Shown under the Nevada call buttons and in the Nevada footer while the
 // Nevada number is still the Texas placeholder; "" once they differ.
@@ -100,3 +116,15 @@ export function zipNote(pageMarket, zip, live = NV_LIVE) {
 
 // Text of a zipNote() result, for screen-reader announcements and tests.
 export const zipNoteText = (n) => (n ? n.text + (n.linkText ? `${n.linkText}.` : "") : "");
+
+// "Not sure? Enter your ZIP" on /locations: which location serves a ZIP.
+// null until 5 digits are typed; key "TX" or "NV" with the location's page, or
+// "other". Plain function declarations with no imports beyond zipMarket and
+// LOCATIONS: scripts/static-pages.mjs inlines both into /locations as-is.
+export function zipLocation(zip) {
+  const k = zipMarket(zip);
+  if (!k) return null;
+  if (k === "other") return { key: "other", text: "We don't serve that ZIP yet. We work in North Texas and the Las Vegas Valley." };
+  const L = LOCATIONS[k];
+  return { key: k, name: L.name, text: `${L.name} serves that ZIP.`, linkText: `Go to ${L.name} →`, href: L.home };
+}

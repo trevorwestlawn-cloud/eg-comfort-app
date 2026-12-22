@@ -5,7 +5,7 @@
 // Plain JS (no React) so tests can run it under node.
 
 import { PHONE_NV_TEL } from "./business.js";
-import { NV_LIVE } from "./market.js";
+import { NV_LIVE, LOCATIONS } from "./market.js";
 
 export const SITE = "https://egcomfort.com";
 export const ROBOTS_NOINDEX = '<meta name="robots" content="noindex,nofollow" />';
@@ -14,7 +14,7 @@ export const ROBOTS_NOINDEX = '<meta name="robots" content="noindex,nofollow" />
 // Henderson, North Las Vegas and Boulder City are cities; Summerlin is a
 // planned community and Spring Valley, Enterprise and Paradise are
 // unincorporated towns, so those are schema.org Places.
-export const NV_CITIES = ["Las Vegas", "Henderson", "North Las Vegas", "Summerlin", "Spring Valley", "Enterprise", "Paradise", "Boulder City"];
+export const NV_CITIES = LOCATIONS.NV.cities;
 export const NV_PLACES = ["Summerlin", "Spring Valley", "Enterprise", "Paradise"];
 export const nvAreaServed = () => [
   ...NV_CITIES.map((c) => ({ "@type": NV_PLACES.includes(c) ? "Place" : "City", name: `${c}, NV` })),

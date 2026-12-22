@@ -145,13 +145,25 @@
       <a href="/las-vegas/faq">FAQ</a>
     </nav>
     <div class="row">
-      <nav class="mkt" aria-label="Market"><span><a href="/">Texas</a></span><span><span class="mkt-sep" aria-hidden="true">|</span><a href="/las-vegas" aria-current="true">Nevada</a></span></nav>
+      <div class="loc">
+        <a class="loc-btn" id="loc-btn" href="/locations" role="button" aria-haspopup="menu" aria-expanded="false" aria-controls="loc-menu"><svg class="loc-pin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="sr-only">Location: </span><span class="loc-name">Las Vegas Valley</span><span class="loc-short">Las Vegas</span><svg class="loc-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+        <div class="loc-menu" id="loc-menu" role="menu" aria-labelledby="loc-btn" hidden>
+          <a role="menuitemradio" aria-checked="false" href="/" data-loc="TX" tabindex="-1"><span class="loc-ck" aria-hidden="true"></span><span>North Texas<small>McKinney &amp; North Dallas–Fort Worth</small></span></a>
+          <a role="menuitemradio" aria-checked="true" href="/las-vegas" data-loc="NV" tabindex="-1"><span class="loc-ck" aria-hidden="true"></span><span>Las Vegas Valley<small>Las Vegas, Henderson &amp; nearby</small></span></a>
+          <div class="loc-sep" role="separator"></div>
+          <a class="loc-all" role="menuitem" href="/locations" tabindex="-1"><span class="loc-ck" aria-hidden="true"></span><span>All locations</span></a>
+        </div>
+      </div>
       <a class="btn btn-g hide-sm" href="tel:+14698636262" style="padding:9px 16px;font-size:14px">(469) 863-6262</a>
       <a class="btn btn-p hide-xs" href="/las-vegas#price" style="padding:9px 16px;font-size:14px">Get your price</a>
       <details class="mnav">
         <summary aria-label="Menu"><svg class="mnav-o" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="mnav-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></summary>
         <nav class="mnav-panel" aria-label="Menu">
-          <nav class="mkt mkt-menu" aria-label="Market (menu)"><span><a href="/">Texas</a></span><span><span class="mkt-sep" aria-hidden="true">|</span><a href="/las-vegas" aria-current="true">Nevada</a></span></nav>
+          <div class="mloc" role="group" aria-labelledby="mloc-h">
+            <p class="mloc-h" id="mloc-h">Location</p>
+            <a class="mloc-row" href="/" data-loc="TX"><svg class="loc-pin" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span>North Texas<small>McKinney &amp; North DFW</small></span></a>
+            <a class="mloc-row" href="/las-vegas" data-loc="NV" aria-current="true"><svg class="loc-pin" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Las Vegas Valley<small>Las Vegas, Henderson &amp; nearby</small></span><span class="mloc-cur" aria-hidden="true">✓</span></a>
+          </div>
           <a class="btn btn-p" href="/las-vegas#price">Get your price</a>
           <a href="/las-vegas#how">How it works</a>
           <a href="/las-vegas#results">Results</a>
@@ -275,7 +287,7 @@
     </nav>
     <p>Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley. <a href="tel:+14698636262">(469) 863-6262</a> · <a href="mailto:admin@egcomfort.com">admin@egcomfort.com</a></p>
     <p class="pnote">Texas office line; it also answers Las Vegas calls. A local 702 number is coming.</p>
-    <nav class="flinks fmkts" aria-label="Markets"><a href="/">Texas: McKinney &amp; North DFW →</a><a href="/las-vegas" aria-current="true">Nevada: Las Vegas Valley →</a></nav>
+    <nav class="fmkts" aria-label="Locations"><span class="fmkts-h">Locations:</span> <a href="/">North Texas</a> <span class="fmkts-dot" aria-hidden="true">·</span> <a href="/las-vegas" aria-current="true">Las Vegas Valley</a> <span class="fmkts-dot" aria-hidden="true">·</span> <a href="/locations">All locations</a></nav>
     <p>© <span id="yr">2026</span> Energy Guys Comfort, LLC · <a href="/">egcomfort.com</a><br />
     Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
   </div>
