@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { estimateSavings, ductCondition, summaryText, rangeText, toBaseUnit, BANDS, MAX_BAND } from "../src/lib/savings.js";
+import { estimateSavings, ductCondition, summaryText, spendText, coversText, rangeText, toBaseUnit, BANDS, MAX_BAND } from "../src/lib/savings.js";
 
 const hist = (year, values) => values.map((usage, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, usage }));
 
@@ -89,6 +89,17 @@ test("copied summary: a range, no promise", () => {
   assert.match(summaryText(r), /not a quote or a promise/);
   assert.doesNotMatch(summaryText(r), /guarantee|will save/i);
   assert.equal(rangeText({ low: 0, high: 0 }), "Little or none");
+});
+
+test("spend: shown for the parts we estimated, and named that way", () => {
+  const both = estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" });
+  assert.equal(coversText(both), "heating and cooling");
+  assert.ok(Math.abs(both.spend[0] - both.parts.reduce((a, p) => a + p.cost[0], 0)) <= 25);
+  assert.ok(both.spend[0] > both.high);
+  assert.match(summaryText(both), new RegExp(spendText(both).replace(/\$/g, "\\$")));
+  const one = estimateSavings({ home: gasHome, electric: ownElec, condition: "typical" });
+  assert.equal(coversText(one), "cooling");
+  assert.ok(one.spend[1] < both.spend[1]);
 });
 
 test("AC age only matters when no bill covers summer", () => {

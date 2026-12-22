@@ -42,8 +42,9 @@
 .est .est-err, .est .est-err p { color: #fecaca; }
 .est-err { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.4); }
 .est .est-result { border-color: rgba(56,189,248,.4); }
-.est .card p.est-range { font-size: clamp(2.1rem, 7vw, 3rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: #f8fafc; font-variant-numeric: tabular-nums; }
-.est-range small { font-size: 1.1rem; font-weight: 600; color: #94a3b8; letter-spacing: 0; }
+.est .card p.est-spend { font-size: clamp(2.1rem, 7vw, 3rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.est .card p.est-range { font-size: clamp(1.6rem, 5vw, 2.1rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: #a3e635; font-variant-numeric: tabular-nums; }
+.est-spend small, .est-range small { font-size: 1.1rem; font-weight: 600; color: #94a3b8; letter-spacing: 0; }
 .est-scroll { overflow-x: auto; }
 .est table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 .est th, .est td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); }

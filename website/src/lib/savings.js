@@ -273,7 +273,9 @@ export function estimateSavings({ home, electric, gas, flags = [], condition = "
   const confidence = !complete || parts.some((p) => p.method === "size") ? "low"
     : parts.every((p) => p.method === "history" && p.rateFromBill) && condition !== "unknown" && !approximate ? "good"
     : "medium";
-  return { ok: true, low, high, complete, confidence, condition, parts, missing, notes };
+  // Yearly spend on the parts we could work out. Not all of the bill.
+  const spend = [0, 1].map((i) => roundMoney(sum(parts.map((p) => p.cost[i]))));
+  return { ok: true, low, high, spend, complete, confidence, condition, parts, missing, notes };
 }
 
 // ---- duct condition ----------------------------------------------------------
@@ -302,13 +304,22 @@ export function rangeText(result) {
   return result.low > 0 ? `${usd(result.low)} – ${usd(result.high)}` : `Up to ${usd(result.high)}`;
 }
 
+// Names only the parts that were estimated, so a missing bill can't make the
+// total look like all heating and cooling.
+export const coversText = (result) => result.parts.map((p) => p.label.toLowerCase()).sort().reverse().join(" and ");
+
+export function spendText({ spend: [low, high] }) {
+  return low === high ? usd(high) : `${usd(low)} – ${usd(high)}`;
+}
+
 export const DISCLAIMER = "This is an estimate, not a quote or a promise of savings. Weather, rates and how you use your home all change the bill. We measure your duct leakage before and after sealing, so you see what changed.";
 
 export function summaryText(result) {
   if (!result || !result.ok) return "";
-  const covers = result.parts.map((p) => p.label.toLowerCase()).sort().join(" and ");
+  const covers = coversText(result);
   return [
-    `Duct sealing savings estimate from egcomfort.com: ${rangeText(result)} a year in ${covers} costs.`,
+    `Estimated ${covers} cost now: ${spendText(result)} a year.`,
+    `Likely savings from duct sealing: ${rangeText(result)} a year (estimate from egcomfort.com).`,
     result.confidence === "low" ? "This is a rough first look. More months of bills would tighten it." : "",
     DISCLAIMER,
   ].filter(Boolean).join("\n\n");

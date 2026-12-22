@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { estimateSavings, ductCondition, rangeText, summaryText, DISCLAIMER } from "./lib/savings.js";
+import { estimateSavings, ductCondition, rangeText, spendText, coversText, summaryText, DISCLAIMER } from "./lib/savings.js";
 import { prepareFile, batches } from "./lib/uploadFiles.js";
 import { AC_SYSTEM_CHOICES } from "./lib/leadForm.js";
 
@@ -171,7 +171,10 @@ function Result({ result, systems }) {
   const n = systems ? (systems === "5+" ? "5" : systems) : "";
   return (
     <section className="card est-stack est-result" aria-live="polite">
-      <h2>Likely savings from sealing your ducts</h2>
+      <h2>What {coversText(result)} costs you now</h2>
+      <p className="est-spend">{spendText(result)}<small> a year</small></p>
+      <p className="muted">Our estimate from your bills. It leaves out lights, appliances, hot water and fixed charges.</p>
+      <h3>Likely savings from sealing your ducts</h3>
       <p className="est-range">{rangeText(result)}{result.high > 0 && <small> a year</small>}</p>
       <p><strong>How sure we are:</strong> {CONFIDENCE_TEXT[result.confidence]}</p>
       <div className="est-scroll">
