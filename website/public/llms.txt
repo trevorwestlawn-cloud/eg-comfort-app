@@ -1,12 +1,19 @@
-# Energy Guys Comfort (EG Comfort)
+# EG Comfort (Energy Guys Comfort, LLC)
 
-> Dallas–Fort Worth duct sealing company focused on Aeroseal. Aeroseal duct sealing is $3,000 for the first AC system and $400 for each additional system in the same home, performed by Aeroseal's own technicians and measured before and after, with a written report. Homeowners get a price online, send a few photos, and confirm on a 15-minute call. Duct cleaning and attic insulation offered as add-ons. Does not sell, install or service HVAC equipment. Phone (469) 863-6262, admin@egcomfort.com.
+> Aeroseal duct sealing for homes in McKinney, Collin County and North Dallas–Fort Worth, Texas. Aeroseal duct sealing is $3,000 for the first AC system and $400 for each additional system in the same home (2 systems $3,400, 3 systems $3,800), performed by Aeroseal-certified technicians and measured before and after, with a written report. Homeowners see their price online, send a few photos (indoor AC unit, the return grille where the filter goes, the label on the outdoor unit, and a wide shot of the attic ducts only if safely reachable), and confirm on a 15-minute call. Duct cleaning and attic insulation are offered as add-ons. EG Comfort does not sell, install or service HVAC equipment. Residential only. Phone (469) 863-6262, admin@egcomfort.com.
 
-Service area: McKinney, Frisco, Prosper, Celina, Allen, Plano, Fairview, Lucas, Trophy Club, Southlake, Westlake, Roanoke, Keller, Colleyville, Flower Mound, Argyle and Highland Village, Texas, and the wider Dallas–Fort Worth metroplex.
+Service area: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas, Trophy Club, Southlake, Westlake, Roanoke, Keller, Colleyville, Flower Mound, Argyle and Highland Village, Texas, and the wider Dallas–Fort Worth metroplex.
+
+## Case study: EG Comfort's own McKinney home (one home)
+
+- Measured result (Aeroseal certified leakage reports, October 31, 2025): whole-home duct leakage fell from 296.2 to 75.4 CFM at 25 Pa, 74.6% less (about 75%). Equivalent leakage hole 7.5 in → 3.8 in. 8.0 → 2.0 CFM per 100 sq ft.
+- Observed household results (utility bills, not weather-adjusted, several causes; not a measurement of the ducts): in the 12 billing months after sealing, the home used about 10% less gas per day than in the 12 months before (6.48 → 5.80 CCF per day), about $580 a year at the December 2026 gas rate. Gas use from November to March was 20% lower, in a milder 2026 winter. Electricity, January–November, was 1,783 kWh (about 7%) lower, mostly in winter and spring; the home heats with gas, so most of the electricity change is not attributed to duct sealing.
+- Results vary from home to home.
 
 ## Pages
 
-- [Home](https://egcomfort.com/): what we do, the problems duct leakage causes, our process and FAQ
+- [Home](https://egcomfort.com/): what we do, the problems duct leakage can cause, our process, the case study with month-by-month bills, and FAQ
 - [Aeroseal duct sealing in Dallas–Fort Worth](https://egcomfort.com/aeroseal-duct-sealing-dallas): how it works, pricing, what's included, FAQ
-- [Duct leakage testing in Dallas–Fort Worth](https://egcomfort.com/duct-leakage-testing-dallas): how leakage is measured before and after every job, and how to read the results
+- [Duct leakage testing in Dallas–Fort Worth](https://egcomfort.com/duct-leakage-testing-dallas): how leakage is measured before and after every job (included with sealing, not sold separately), and how to read the results
 - [HVAC contractor partner program](https://egcomfort.com/hvac-partners): how HVAC contractors refer or subcontract Aeroseal work to us
+- [Privacy Policy](https://egcomfort.com/privacy) and [SMS and website terms](https://egcomfort.com/terms)
