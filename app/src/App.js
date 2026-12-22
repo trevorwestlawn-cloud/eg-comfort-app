@@ -12,7 +12,6 @@ const CONFIG = {
     sub: "Lower bills. Better comfort. Proven results.",
   },
 
-  // Source: Grayson-Collin Electric Co-op, Account 198416203, 7212 Faraday Ln, McKinney TX
   // Current bill:  March 2026 (02/05/2026 to 03/05/2026)
   // Prior bill:    March 2025 (02/05/2025 to 03/05/2025) -- same 28-day period one year prior
   exampleBill: {

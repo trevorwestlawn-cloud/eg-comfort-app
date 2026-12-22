@@ -137,7 +137,7 @@ function scrollTo(id) {
 
 // Shared navigation: same labels and order as the static pages in public/.
 const NAV = [["Aeroseal","/aeroseal-duct-sealing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["HVAC Partners","/hvac-partners"]];
-const MENU_EXTRA = [["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Home Efficiency Score","/home-efficiency-score"]];
+const MENU_EXTRA = [["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"]];
 // Upload timeout per photo. Tests may shorten it via window.__egUploadTimeoutMs.
 const UPLOAD_TIMEOUT_MS = 60000;
 const uploadTimeoutMs = () => (typeof window !== "undefined" && Number(window.__egUploadTimeoutMs) > 0 ? Number(window.__egUploadTimeoutMs) : UPLOAD_TIMEOUT_MS);
@@ -907,6 +907,7 @@ function ScoreTool({ page = false }) {
                   </div>
 
                   <BtnPrimary {...ctaProps(!page)} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get My Price</BtnPrimary>
+                  <a href="/savings-estimate" style={{ display: "block", textAlign: "center", color: C.sky, fontSize: 14, padding: "10px 0" }}>Try an estimate from your own bills</a>
                   <button onClick={reset} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", padding: "8px 0" }}>Retake quiz</button>
                 </div>
               )}
@@ -1656,7 +1657,7 @@ function CTA({ formRef, restored, onStage }) {
 // FOOTER
 // ═════════════════════════════════════════════════════════════════════════════
 function Footer() {
-  const pages = [["Aeroseal Duct Sealing","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["HVAC Partners","/hvac-partners"],["Privacy","/privacy"],["Terms","/terms"]];
+  const pages = [["Aeroseal Duct Sealing","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"],["HVAC Partners","/hvac-partners"],["Privacy","/privacy"],["Terms","/terms"]];
   const link = { display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" };
   return (
     <footer data-track-loc="footer" style={{ background: "rgba(7,10,15,0.98)", borderTop: `1px solid ${C.border}` }}>

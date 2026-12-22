@@ -30,6 +30,7 @@ export function siteFiles() {
   const pub = join(root, "public");
   return [
     join(root, "index.html"),
+    join(root, "savings-estimate.html"),
     ...readdirSync(pub).filter(f => /\.(html|txt|xml)$/.test(f)).map(f => join(pub, f)),
   ];
 }
