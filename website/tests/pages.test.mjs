@@ -122,9 +122,12 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
       // Shared navigation: same order as the static pages, Get your price -> /#price.
       assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>Aeroseal<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/faq"[^>]*>FAQ<\/a><a href="\/hvac-partners"[^>]*>HVAC Partners<\/a><\/nav>/);
       assert.ok(!/<a [^>]*aria-current="page"/.test(html), "no current page on the homepage");
-      // The market switch (once Nevada is live) marks Texas as the current market.
-      if (NV_LIVE) assert.match(html, /<nav aria-label="Market" class="eg-mkt"><span><a href="\/" aria-current="true">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas">Nevada<\/a><\/span><\/nav>/);
-      else assert.ok(!html.slice(html.indexOf("<body")).includes("/las-vegas"), "homepage doesn't link to Nevada before launch");
+      // The location selector (once Nevada is live) marks North Texas as the current location.
+      if (NV_LIVE) assert.match(html, /<a role="menuitemradio" aria-checked="true" href="\/" data-loc="TX" tabindex="-1">/);
+      else {
+        const body = html.slice(html.indexOf("<body"));
+        assert.ok(!body.includes("/las-vegas") && !body.includes("/locations") && !body.includes('class="loc"'), "homepage doesn't link to Nevada or /locations before launch");
+      }
     }
     if (key === "score") {
       const menu = mobileMenu(html);

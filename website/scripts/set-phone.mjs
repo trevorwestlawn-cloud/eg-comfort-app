@@ -49,7 +49,9 @@ export function siteFiles() {
   return [
     join(root, "index.html"),
     join(root, "savings-estimate.html"),
-    ...readdirSync(pub).filter(f => /\.(html|txt|xml)$/.test(f)).map(f => join(pub, f)),
+    // locations.html carries both numbers and is generated in full from
+    // business.js by `npm run pages`, so it is left to that step.
+    ...readdirSync(pub).filter(f => /\.(html|txt|xml)$/.test(f) && f !== "locations.html").map(f => join(pub, f)),
   ];
 }
 // Nevada-only files.

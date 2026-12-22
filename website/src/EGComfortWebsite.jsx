@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useImperativeHandle } from "react";
 import { track } from "@vercel/analytics";
 import { QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, DIM_LABELS, ENERGY_STAR_WORDING, quizResult, rangeLabel, SAMPLE_RESULT } from "./lib/quiz.js";
-import { MARKETS, MARKET_SWITCH, FOOTER_MARKETS, NV_LIVE, marketOf, zipNote, showMarketLinks, nvPhoneNote } from "./lib/market.js";
+import { MARKETS, MARKET_KEYS, LOCATIONS, LOCATIONS_URL, LOCATION_STORAGE_KEY, FOOTER_LOCATIONS, NV_LIVE, marketOf, zipNote, showMarketLinks, nvPhoneNote } from "./lib/market.js";
+import { LOCATION_CSS, PIN_PATH, PIN_DOT, CARET_PATH } from "./lib/locationSelect.js";
 import { nvLicenseLine } from "./lib/business.js";
 import { PRICE_FIRST, PRICE_EXTRA, AC_SYSTEM_CHOICES, priceFor, systemsCount, priceLine, quotedPrice, prefillFromSearch, prefillSearch, validateLead, firstInvalid, mapApiErrors, MESSAGES, photoMailto, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
 import { PHOTO_KINDS, REQUESTED_KINDS, MAX_PHOTOS, MAX_BYTES, JPEG_QUALITY, decodeTokenPayload, tokenUsable, photoPathname, systemsNote, extForType, scaledSize } from "./lib/photos.js";
@@ -174,18 +175,79 @@ function AnimNum({ target, suffix = "", trigger }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // HEADER
 // ═════════════════════════════════════════════════════════════════════════════
-// "Texas | Nevada": in the header and at the top of the compact menu (React
-// and static pages), on Nevada pages always and on Texas pages once NV_LIVE
-// (src/lib/market.js). The current market is marked aria-current="true".
-// The menu copy is labelled "Market (menu)": two landmarks, two names.
-function MarketSwitch({ market, className, label = "Market" }) {
-  if (!showMarketLinks(market)) return null;
+// Location selector: pin + current location in the header, opening a small
+// menu with both locations (current one checked) and "All locations"; a
+// "Location" group at the top of the compact menu. Same markup and styles
+// (src/lib/locationSelect.js) as the static pages (scripts/static-pages.mjs,
+// public/site.js). Shown on Nevada pages always and on Texas pages once
+// NV_LIVE (src/lib/market.js). Before hydration the button is a plain link to
+// /locations. A pick is saved (localStorage) for /locations to highlight; it
+// never redirects anyone.
+const saveLocation = k => { try { localStorage.setItem(LOCATION_STORAGE_KEY, k); } catch { /* storage off */ } };
+const PinIcon = ({ size }) => (
+  <svg className="loc-pin" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PIN_PATH} /><circle {...PIN_DOT} /></svg>
+);
+
+function LocationSelect({ market }) {
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef(null);
+  const menuRef = useRef(null);
+  const focusRef = useRef("first");
+  const L = LOCATIONS[market];
+  const show = (on, where) => { focusRef.current = where; setOpen(on); if (!on && where === "button") btnRef.current?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const all = [...menuRef.current.querySelectorAll("a")];
+    (focusRef.current === "last" ? all[all.length - 1] : menuRef.current.querySelector('[aria-checked="true"]') || all[0])?.focus();
+    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); setOpen(false); btnRef.current?.focus(); } };
+    const onClick = e => { if (!btnRef.current?.contains(e.target) && !menuRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick); };
+  }, [open]);
+  const onBtnKey = e => {
+    if (e.key === " " || e.key === "ArrowDown") { e.preventDefault(); show(true, "first"); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); show(true, "last"); }
+  };
+  const onMenuKey = e => {
+    const all = [...menuRef.current.querySelectorAll("a")];
+    const i = all.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+    else if (e.key === "Tab") setOpen(false);
+    else if (e.key === " ") { e.preventDefault(); document.activeElement.click(); }
+  };
   return (
-    <nav aria-label={label} className={className}>
-      {MARKET_SWITCH.map(([l, href, k], i) => (
-        <span key={k}>{i > 0 && <span aria-hidden="true" className="eg-mkt-sep">|</span>}<a href={href} {...(k === market ? { "aria-current": "true" } : {})}>{l}</a></span>
+    <div className="loc">
+      <a ref={btnRef} className="loc-btn" id="loc-btn" href={LOCATIONS_URL} role="button" aria-haspopup="menu" aria-expanded={open} aria-controls="loc-menu"
+        onClick={e => { e.preventDefault(); show(!open, open ? "button" : "first"); }} onKeyDown={onBtnKey}>
+        <PinIcon size={16} /><span className="sr-only">Location: </span><span className="loc-name">{L.name}</span><span className="loc-short">{L.short}</span>
+        <svg className="loc-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={CARET_PATH} /></svg>
+      </a>
+      <div ref={menuRef} className="loc-menu" id="loc-menu" role="menu" aria-labelledby="loc-btn" hidden={!open} onKeyDown={onMenuKey}>
+        {MARKET_KEYS.map(k => (
+          <a key={k} role="menuitemradio" aria-checked={k === market} href={LOCATIONS[k].home} data-loc={k} tabIndex={-1} onClick={() => saveLocation(k)}>
+            <span className="loc-ck" aria-hidden="true"></span><span>{LOCATIONS[k].name}<small>{LOCATIONS[k].region}</small></span>
+          </a>
+        ))}
+        <div className="loc-sep" role="separator"></div>
+        <a className="loc-all" role="menuitem" href={LOCATIONS_URL} tabIndex={-1}><span className="loc-ck" aria-hidden="true"></span><span>All locations</span></a>
+      </div>
+    </div>
+  );
+}
+
+function MobileLocations({ market, onPick }) {
+  return (
+    <div className="mloc" role="group" aria-labelledby="mloc-h">
+      <p className="mloc-h" id="mloc-h">Location</p>
+      {MARKET_KEYS.map(k => (
+        <a key={k} className="mloc-row" href={LOCATIONS[k].home} data-loc={k} {...(k === market ? { "aria-current": "true" } : {})} onClick={() => { saveLocation(k); onPick(); }}>
+          <PinIcon size={20} /><span>{LOCATIONS[k].name}<small>{LOCATIONS[k].regionShort}</small></span>
+          {k === market && <span className="mloc-cur" aria-hidden="true">✓</span>}
+        </a>
       ))}
-    </nav>
+    </div>
   );
 }
 
@@ -215,7 +277,7 @@ function Header({ home = true, current = "", market = "TX" }) {
         </nav>
 
         <div className="eg-hrow" data-track-loc="header">
-          <MarketSwitch market={M.key} className="eg-mkt" />
+          {showMarketLinks(M.key) && <LocationSelect market={M.key} />}
           <a href={`tel:${M.phoneTel}`} className="eg-hide-sm" style={{ ...btn, border: "1px solid rgba(255,255,255,0.12)", color: C.text }}>{M.phoneDisplay}</a>
           <a {...ctaProps(home, M.key)} className="eg-hide-xs" style={{ ...btn, background: C.grad, color: "#0d1117" }}>Get your price</a>
           <div className="eg-mnav">
@@ -226,7 +288,7 @@ function Header({ home = true, current = "", market = "TX" }) {
               </svg>
             </button>
             <nav id="eg-mobile-menu" className="eg-mpanel" aria-label="Menu" hidden={!open} data-track-loc="mobile_menu">
-              <MarketSwitch market={M.key} className="eg-mkt eg-mkt-menu" label="Market (menu)" />
+              {showMarketLinks(M.key) && <MobileLocations market={M.key} onPick={() => setOpen(false)} />}
               <a {...ctaProps(home, M.key)} onClick={e => { setOpen(false); if (home) goToPrice(e); }} className="eg-mcta">Get your price</a>
               {M.menu.map(([l, href]) => <a key={href} href={href} onClick={() => setOpen(false)} {...cur(href, current)}>{l}</a>)}
               <a href={`tel:${M.phoneTel}`}>Call {M.phoneDisplay}</a>
@@ -257,15 +319,8 @@ function Header({ home = true, current = "", market = "TX" }) {
         @media(max-width:1023px){.eg-nav{display:none}.eg-mnav{display:block}}
         @media(max-width:767px){.eg-brand img{width:40px;height:40px}}
         @media(max-width:560px){.eg-hide-sm,.eg-hide-xs{display:none!important}}
-        .eg-mkt{display:flex;align-items:center;font-size:12.5px;white-space:nowrap;flex-shrink:0}
-        .eg-mkt a{color:#94a3b8;text-decoration:none;padding:12px 3px;font-weight:500}
-        .eg-mkt a:hover{color:#f8fafc}
-        .eg-mkt a[aria-current]{color:#f8fafc;font-weight:700}
-        .eg-mkt-sep{color:#475569;padding:0 3px}
-        .eg-mpanel .eg-mkt-menu{display:none;justify-content:center;border-bottom:1px solid rgba(255,255,255,.08);padding:2px 0}
-        .eg-mpanel .eg-mkt-menu a{display:inline-block;border:0;padding:10px 6px;font-size:14px}
-        @media(max-width:379px){.eg-hrow > .eg-mkt{display:none}.eg-mpanel .eg-mkt-menu{display:flex}}
-        @media(min-width:561px) and (max-width:719px){.eg-hrow > .eg-mkt{display:none}.eg-mpanel .eg-mkt-menu{display:flex}}
+        .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+        ${LOCATION_CSS}
       `}</style>
     </header>
   );
@@ -1093,7 +1148,7 @@ const FAQS = [
     { q: "What is the first step?", a: `Get your price: tell us your ZIP and how many AC systems you have. Then send 4 photos (the indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them)) and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score (${QUIZ_LENGTH_COPY}).` },
     { q: "Is there a warranty?", a: "Yes. Aeroseal's 10-year limited warranty on the seal in residential duct systems is passed on to you. It covers the seal itself. It doesn't cover later damage to the ducts or ductwork that's changed or replaced after sealing. Ask us for a copy of the warranty terms before you book; you also get them with your report." },
     { q: "Will sealing fix my hot upstairs room?", a: "Sometimes, and we'll tell you which before you pay anything. If that room's ducts leak or come apart in the attic, sealing gets more of the cooled air to the room, and the before and after test shows the change. If the cause is attic insulation, sun on west-facing windows or a duct too small for the room, sealing alone won't fix it, and we'll say so on the call. Tell us which room it is when you send your photos." },
-    { q: "Who does the sealing?", a: "Aeroseal-certified technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
+    { q: "Who does the sealing?", a: "Aeroseal-certified technicians, either from one of Aeroseal's own service branches or from an authorized Aeroseal dealer we partner with in your area. EG Comfort sells and manages your project from your first photo to your final report, and you work with us, and pay us, start to finish. We'll tell you who's coming before sealing day." },
     { q: "Is this just another HVAC sales pitch?", a: "No. We focus on ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
     { q: "How does Aeroseal duct sealing work?", a: "Aeroseal-certified technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
     { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,250, 2 are $3,750 and 3 are $4,250. Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.` },
@@ -1887,9 +1942,10 @@ function Footer({ current = "", market = "TX" }) {
             <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.8, margin: "0 0 10px" }}>
               {M.area}
             </p>
-            {showMarketLinks(M.key) && <nav aria-label="Markets" className="eg-foot-mkts">
-              {FOOTER_MARKETS.map(([l, href, k]) => (
-                <a key={k} href={href} {...(k === M.key ? { "aria-current": "true" } : {})} style={{ ...link, color: k === M.key ? C.text : C.muted }}>{l}</a>
+            {showMarketLinks(M.key) && <nav aria-label="Locations" className="eg-foot-mkts fmkts" style={{ fontSize: 13, lineHeight: 1.6 }}>
+              <span className="fmkts-h">Locations:</span>{" "}
+              {FOOTER_LOCATIONS.map(([l, href, k], i) => (
+                <span key={href}>{i > 0 && <> <span className="fmkts-dot" aria-hidden="true">·</span> </>}<a href={href} {...(k === M.key ? { "aria-current": "true" } : {})} style={{ ...link, display: "inline-block", color: k === M.key ? C.text : C.muted }}>{l}</a></span>
               ))}
             </nav>}
           </div>
