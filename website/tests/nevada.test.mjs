@@ -278,7 +278,7 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.deepEqual(ld.find(o => o["@type"] === "BreadcrumbList").itemListElement.map(i => i.item), ["https://egcomfort.com/", "https://egcomfort.com/las-vegas"]);
   // Sections in the spec's order; the price check is #price.
   const ids = [...html.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ["hero", "watch", "price", "problem", "how", "results", "trust", "faq", "cta"]);
+  assert.deepEqual(ids, ["hero", "watch", "price", "problem", "first-step", "how", "results", "trust", "faq", "cta"]);
   // Nevada navigation, phone and price links.
   assert.equal(html.includes('<meta name="robots" content="noindex,nofollow" />'), !NV_LIVE, "noindex until Nevada is live");
   assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/las-vegas#results">Results<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
@@ -301,7 +301,8 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.match(body, /Price posted up front/);
   assert.ok(!body.includes("Price posted, no surprises"));
   // McKinney proof once: the hero only points to #results; the heading uses 74.6%.
-  assert.match(body, /We had our own home sealed first\. <span[^>]*>74\.6% less duct leakage, measured\.<\/span>/);
+  assert.match(body, /Marquee case study: <span[^>]*>74\.6% less duct leakage, measured\.<\/span>/);
+  assert.match(body, /Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.ok(!/75% less/.test(body), "74.6%, not 75% less");
   const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section id="watch"'));
   assert.ok(!hero.includes("296"), "hero doesn't repeat the full proof card");
