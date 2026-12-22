@@ -1,9 +1,9 @@
 {
   "cleanUrls": true,
-  "functions": {
-    "api/read-bill.js": { "maxDuration": 120 },
-    "api/review-photos.js": { "maxDuration": 120 }
-  },
+  "redirects": [
+    { "source": "/about", "destination": "/", "permanent": true },
+    { "source": "/how-it-works", "destination": "/aeroseal-duct-sealing-dallas", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

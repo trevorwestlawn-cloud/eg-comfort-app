@@ -209,10 +209,52 @@ const roundMoney = (v) => Math.round(v / step(v)) * step(v);
 
 const SHAKY = ["hard_to_read", "estimated_reading", "pages_missing"];
 
+// ---- input check -------------------------------------------------------------
+
+export const NUMBERS_OFF = "These numbers look off. Check the usage and the days in the period.";
+
+// Bounds for numbers that can't come from a real bill. Wider than the rates the
+// estimate trusts (DEFAULTS.plausible), so an unusual but real bill still gets
+// a range at a typical rate instead of this message.
+export const BILL_LIMITS = {
+  days: [10, 45],
+  kwhPerSqftMonth: 8,
+  rate: { electric: [0.05, 0.4], gas: [0.8, 4] }, // $ per kWh, $ per CCF
+};
+
+// True when a bill's numbers are implausible: a billing period outside 10–45
+// days, more than 8 kWh per sq ft in a month, or a price per unit outside
+// $0.05–$0.40/kWh or $0.80–$4/CCF. The rate check is lenient on purpose:
+// too high only after taking out a typical fixed charge (when none is given),
+// too low only before taking out any fixed charge.
+export function billLooksOff(service, fuel, sqft) {
+  if (!service) return false;
+  const days = service.periodDays;
+  if (days != null && !(days >= BILL_LIMITS.days[0] && days <= BILL_LIMITS.days[1])) return true;
+  const perMonth = (v, d) => (toBaseUnit(v, service.unit) * 30.4) / (d || 30);
+  if (fuel === "electric" && sqft > 0) {
+    const limit = BILL_LIMITS.kwhPerSqftMonth * sqft;
+    if (Number.isFinite(service.usage) && perMonth(service.usage, days) > limit) return true;
+    if ((service.history || []).some((h) => Number.isFinite(h.usage) && toBaseUnit(h.usage, service.unit) > limit)) return true;
+  }
+  const use = Number.isFinite(service.usage) ? toBaseUnit(service.usage, service.unit) : 0;
+  if (use > 0 && service.currentCharges > 0) {
+    const [min, max] = BILL_LIMITS.rate[fuel];
+    const fixed = service.fixedCharges != null ? service.fixedCharges : DEFAULTS[fuel].fixed;
+    if (service.currentCharges / use < min) return true;
+    if ((service.currentCharges - Math.min(fixed, service.currentCharges)) / use > max) return true;
+  }
+  return false;
+}
+
 // home: { heating: "gas" | "heatpump" | "strips" | "other",
 //         acAge: "new" | "mid" | "old" | "unknown", sqft, pool }
-// electric / gas: one service from /api/read-bill (or typed in), or null
+// electric / gas: one service as typed in on /savings-estimate, or null
 export function estimateSavings({ home, electric, gas, flags = [], condition = "unknown" }) {
+  const sqftIn = home.sqft > 0 ? home.sqft : null;
+  if (billLooksOff(electric, "electric", sqftIn) || billLooksOff(gas, "gas", sqftIn)) {
+    return { ok: false, implausible: true, parts: [], missing: [], notes: [NUMBERS_OFF] };
+  }
   const electricHeat = home.heating === "heatpump" || home.heating === "strips";
   const band = BANDS[condition] || BANDS.unknown;
   const sqft = home.sqft > 0 ? home.sqft : null;
@@ -250,7 +292,7 @@ export function estimateSavings({ home, electric, gas, flags = [], condition = "
   const cooling = parts.find((p) => p.key === "cooling");
   const heating = parts.find((p) => p.key === "heating");
   const undated = [electric, gas].some((b) => b && b.usage > 0 && !b.periodEnd);
-  const approximate = flags.some((f) => SHAKY.includes(f)) || [electric, gas].some((b) => b && b.historySource === "read_from_chart");
+  const approximate = flags.some((f) => SHAKY.includes(f));
   if (undated) notes.push("A bill has no end date, so its usage isn't counted yet. Add the last day of the billing period.");
   if (solar) notes.push("With solar, your electric bill doesn't show what your AC really uses, so electric savings are left out.");
   if (missing.includes("electric_bill")) notes.push("Add your electric bill to include cooling.");
@@ -319,7 +361,7 @@ export function spendText({ spend: [low, high] }) {
   return low === high ? usd(high) : `${usd(low)} – ${usd(high)}`;
 }
 
-export const DISCLAIMER = "This is an estimate, not a quote or a promise of savings. Weather, rates and how you use your home all change the bill. We measure your duct leakage before and after sealing, so you see how much it dropped. That test measures leakage, not bill savings.";
+export const DISCLAIMER = "This is a rough range, not a promise. The only way to know your leakage is to measure it, which is part of every sealing job.";
 
 export function summaryText(result) {
   if (!result || !result.ok) return "";

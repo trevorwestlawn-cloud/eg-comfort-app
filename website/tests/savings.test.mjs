@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { estimateSavings, ductCondition, summaryText, spendText, coversText, rangeText, toBaseUnit, BANDS, MAX_BAND } from "../src/lib/savings.js";
+import { estimateSavings, ductCondition, summaryText, spendText, coversText, rangeText, toBaseUnit, billLooksOff, BANDS, MAX_BAND, NUMBERS_OFF, DISCLAIMER } from "../src/lib/savings.js";
 
 const hist = (year, values) => values.map((usage, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, usage }));
 
@@ -61,11 +61,43 @@ test("solar: electric is left out, gas still estimated", () => {
   assert.equal(r.complete, false);
 });
 
-test("bill-credit plans and impossible rates fall back to a typical rate", () => {
+test("bill-credit plans and unusual (but possible) rates fall back to a typical rate", () => {
   const plan = estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, flags: ["bill_credit_or_tiered_plan"], condition: "typical" });
   assert.equal(plan.parts[0].rateFromBill, false);
-  const wrong = estimateSavings({ home: gasHome, electric: { ...ownElec, currentCharges: 4000 }, gas: ownGas, condition: "typical" });
-  assert.equal(wrong.parts[0].rateFromBill, false);
+  // $0.35/kWh: possible, but outside the rates the estimate trusts.
+  const odd = estimateSavings({ home: gasHome, electric: { ...ownElec, currentCharges: 25 + 2737 * 0.35 }, gas: ownGas, condition: "typical" });
+  assert.equal(odd.ok, true);
+  assert.equal(odd.parts[0].rateFromBill, false);
+});
+
+test("impossible numbers: no result, just a check-your-numbers message", () => {
+  const off = (over, fuel = "electric", sqft = 3700) => billLooksOff({ ...(fuel === "gas" ? ownGas : ownElec), ...over }, fuel, sqft);
+  // Days in the period: 10–45 only.
+  for (const d of [0, 5, 9, 46, 90]) assert.equal(off({ periodDays: d }), true, `days ${d}`);
+  for (const d of [10, 30, 45, null]) assert.equal(off({ periodDays: d }), false, `days ${d}`);
+  // More than 8 kWh per sq ft in a month (on the bill or any month of history).
+  assert.equal(off({ usage: 2737 }, "electric", 300), true);
+  assert.equal(off({ history: [{ month: "2025-07", usage: 40000 }] }, "electric", 3700), true);
+  assert.equal(off({ usage: 2737 }, "electric", null), false, "no size, no size check");
+  // Price per unit: $0.05–$0.40/kWh, $0.80–$4/CCF.
+  assert.equal(off({ currentCharges: 4000 }), true, "$1.45/kWh");
+  assert.equal(off({ currentCharges: 100 }), true, "$0.04/kWh");
+  assert.equal(off({ currentCharges: 99 * 5, fixedCharges: 0 }, "gas"), true, "$5/CCF");
+  assert.equal(off({ currentCharges: 50, fixedCharges: 0 }, "gas"), true, "$0.51/CCF");
+  // A small summer gas bill is mostly fixed charges: not flagged.
+  assert.equal(off({ usage: 8, currentCharges: 49.4, fixedCharges: null }, "gas"), false);
+  const r = estimateSavings({ home: gasHome, electric: { ...ownElec, periodDays: 90 }, gas: ownGas, condition: "typical" });
+  assert.equal(r.ok, false);
+  assert.equal(r.implausible, true);
+  assert.deepEqual(r.notes, [NUMBERS_OFF]);
+  assert.equal(NUMBERS_OFF, "These numbers look off. Check the usage and the days in the period.");
+  assert.equal(summaryText(r), "");
+});
+
+test("result note: a rough range, not a promise, and no comparison with the price", () => {
+  assert.equal(DISCLAIMER, "This is a rough range, not a promise. The only way to know your leakage is to measure it, which is part of every sealing job.");
+  const text = summaryText(estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" }));
+  assert.doesNotMatch(text, /3,000|3,400|\$400\b|pays? (for )?itself|payback|price/i);
 });
 
 test("units: MCF and therms match CCF", () => {
@@ -87,7 +119,7 @@ test("ducts: answers win, photos only help place them, and never raise the numbe
 
 test("copied summary: a range, no promise", () => {
   const r = estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" });
-  assert.match(summaryText(r), /not a quote or a promise/);
+  assert.match(summaryText(r), /not a promise/);
   assert.doesNotMatch(summaryText(r), /guarantee|will save/i);
   assert.equal(rangeText({ low: 0, high: 0 }), "Little or none");
 });

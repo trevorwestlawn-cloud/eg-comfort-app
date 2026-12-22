@@ -66,8 +66,8 @@ export const QUIZ = [
     opts: [
       { label: "No issues",         scores: { air: 100 } },
       { label: "Some dust buildup", scores: { air: 65 } },
-      { label: "Noticeable dust",   scores: { air: 40 } },
-      { label: "Significant issue", scores: { air: 15 } },
+      { label: "Noticeable dust",   scores: { air: 40 }, dusty: true },
+      { label: "Significant issue", scores: { air: 15 }, dusty: true },
     ],
   },
   {
@@ -134,7 +134,7 @@ export function wasteBand(overall) {
   return overall >= 85 ? [0.03, 0.05]
     : overall >= 70 ? [0.05, 0.10]
     : overall >= 50 ? [0.10, 0.15]
-    : [0.15, MAX_BAND];
+    : [0.08, MAX_BAND];
 }
 
 // $10 steps under $100, $50 steps above, so small all-electric bills don't round to $0.
@@ -144,53 +144,64 @@ const roundMoney = v => Math.round(v / step(v)) * step(v);
 const floorMoney = v => Math.floor(v / step(v)) * step(v);
 const capAt = (v, cap) => (v > cap ? floorMoney(cap) : v);
 
+// One fuel's yearly heating/cooling cost -> [low, high], rounded, high capped at
+// 20% of that fuel's own heating/cooling cost, and low never above high.
+function fuelRange(yearly, [lo, hi]) {
+  const high = capAt(roundMoney(yearly * hi), yearly * MAX_BAND);
+  return [Math.min(floorMoney(yearly * lo), high), high];
+}
+
 // Returns null when the visitor entered no bill (both "Not sure", or no answers).
+// With both bills, each fuel gets its own range and the total is their sum, so
+// the parts always add up, neither end of either part is negative or reversed,
+// and each part stays under its own 20% cap.
 export function estimateLoss({ elecBill, gasBill }, overall) {
   const elec = elecBill || 0, gas = gasBill || 0;
   const monthly = elec + gas;
   if (!(monthly > 0)) return null;
   const hvacCost = monthly * 12 * HVAC_SHARE;
-  const cap = hvacCost * MAX_BAND;
-  const [lo, hi] = wasteBand(overall);
-  const range = total => {
-    const c = total * MAX_BAND;
-    const high = capAt(roundMoney(total * hi), c);
-    return [Math.min(floorMoney(total * lo), high), high];
-  };
-  const [annualLow, annualHigh] = range(hvacCost);
-  const elecShare = elec / monthly;
+  const band = wasteBand(overall);
   const split = gas > 0 && elec > 0;
-  // Electric part of a displayed total, kept within each fuel's own cap so the gas remainder is too.
-  const elecCap = hvacCost * elecShare * MAX_BAND, gasCap = cap - elecCap;
-  const elecPart = t => Math.round(Math.min(elecCap, Math.max(t - gasCap, roundMoney(t * elecShare))));
+  const elecPart = split ? fuelRange(elec * 12 * HVAC_SHARE, band) : null;
+  const gasPart = split ? fuelRange(gas * 12 * HVAC_SHARE, band) : null;
+  const [annualLow, annualHigh] = split
+    ? [elecPart[0] + gasPart[0], elecPart[1] + gasPart[1]]
+    : fuelRange(hvacCost, band);
   return {
     annualLow,
     annualHigh,
     monthlyLow: Math.round(annualLow / 12),
     monthlyHigh: Math.round(annualHigh / 12),
-    cap,
-    band: [lo, hi],
+    cap: hvacCost * MAX_BAND,
+    band,
     elecBill: elecBill ?? null,
     gasBill: gasBill ?? null,
-    // Split the displayed total by bill share so the parts always add up to the total.
-    elec: split ? [elecPart(annualLow), elecPart(annualHigh)] : null,
-    gas: split ? [annualLow - elecPart(annualLow), annualHigh - elecPart(annualHigh)] : null,
+    elec: elecPart,
+    gas: gasPart,
   };
+}
+
+// "$90–$150/yr", or "about $50/yr" when both ends round to the same amount.
+export function rangeLabel([low, high], suffix = "/yr") {
+  const usd = n => "$" + n.toLocaleString("en-US");
+  return low === high ? `about ${usd(high)}${suffix}` : `${usd(low)}–${usd(high)}${suffix}`;
 }
 
 const RECS = {
   airflow: "Duct sealing (Aeroseal®): your answers fit a pattern we often see with leaky ducts. A few photos show whether sealing is a fit; leakage is measured before and after on sealing day.",
   comfort: "Get your price: tell us how many AC systems you have, send a few photos, and we'll confirm it on a quick call.",
-  air: "Duct cleaning, then sealing: if your photos show a dusty system, the ducts can be cleaned first and then sealed from the inside.",
+  cleaning: "Duct cleaning, only if your photos show it's needed. Most homes just need sealing.",
   hvac: "Duct review: send a few photos and we'll tell you what your ducts need, with before/after numbers on sealing day.",
   none: "Your answers don't point to a big duct problem. If a room still bothers you, send a few photos and we'll tell you honestly.",
 };
 
-export function recommendations(dims) {
+// answers: the option objects, so the cleaning line can follow the dust answer
+// itself (only "Noticeable dust" or "Significant issue"), not the air score.
+export function recommendations(dims, answers = []) {
   const recs = [];
   if (dims.airflow != null && dims.airflow < 60) recs.push(RECS.airflow);
   if (dims.comfort != null && dims.comfort < 60) recs.push(RECS.comfort);
-  if (dims.air != null && dims.air < 55) recs.push(RECS.air);
+  if (answers.some(o => o && o.dusty)) recs.push(RECS.cleaning);
   if (dims.hvac != null && dims.hvac < 50) recs.push(RECS.hvac);
   if (recs.length === 0) recs.push(RECS.none);
   return recs.slice(0, 3);
@@ -200,11 +211,12 @@ export function quizResult(answers) {
   const dims = scoreDims(answers);
   const overall = overallScore(dims);
   const home = homeFromAnswers(answers);
-  return { dims, overall, home, estimate: estimateLoss(home, overall), recs: recommendations(dims) };
+  return { dims, overall, home, estimate: estimateLoss(home, overall), recs: recommendations(dims, answers) };
 }
 
-// The intro card's sample is a real run of the quiz: a typical 2,500–4,000 sq ft
-// home with $275/mo electric and $150/mo gas, a couple of rooms off, bills a bit
-// high, some dust, 10–20-year-old ducts never sealed. Gives $250–$400/yr.
-export const SAMPLE_ANSWER_INDEXES = [2, 2, 3, 1, 1, 1, 1, 2];
+// The intro card's sample (labelled "Sample only", no dollar figure) is a real
+// run of the quiz, chosen so that the most common answers don't reproduce it:
+// several rooms off, bills a bit high, no dust, ducts over 20 years old and
+// sealed once long ago.
+export const SAMPLE_ANSWER_INDEXES = [2, 2, 3, 2, 1, 0, 2, 1];
 export const SAMPLE_RESULT = quizResult(answersFromIndexes(SAMPLE_ANSWER_INDEXES));

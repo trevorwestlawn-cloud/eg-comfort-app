@@ -128,3 +128,29 @@ export function photoMailto({ name, zip, acSystems } = {}) {
   ].join("\n");
   return `mailto:${PHOTO_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+
+// ?zip=75070 (from the quick price check) -> "75070". Anything that isn't a
+// 5-digit ZIP or ZIP+4 is ignored.
+export function zipFromSearch(search) {
+  let v;
+  try { v = new URLSearchParams(search || "").get("zip"); } catch { return ""; }
+  v = String(v || "").trim();
+  return ZIP_RE.test(v) ? v : "";
+}
+
+// Both prefills the main form reads from the URL: ?systems=2&zip=75070.
+export function prefillFromSearch(search) {
+  return { acSystems: systemsFromSearch(search), zip: zipFromSearch(search) };
+}
+
+// The quick price check hands off to the main form with this URL, so a reload
+// (or a shared link) keeps the answers. "5+" travels as 5.
+export function prefillSearch({ acSystems, zip } = {}) {
+  const p = new URLSearchParams();
+  const n = systemsCount(acSystems);
+  if (n) p.set("systems", String(n));
+  const z = String(zip || "").trim();
+  if (ZIP_RE.test(z)) p.set("zip", z);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, HVAC_SHARE, MAX_BAND,
   answersFromIndexes, quizResult, estimateLoss, scoreDims, overallScore,
-  SAMPLE_ANSWER_INDEXES, SAMPLE_RESULT,
+  SAMPLE_ANSWER_INDEXES, SAMPLE_RESULT, wasteBand, rangeLabel, recommendations,
 } from '../src/lib/quiz.js'
 
 const run = indexes => quizResult(answersFromIndexes(indexes))
@@ -38,8 +38,8 @@ test('worst case: the worst answers score near the floor and use the top band (�
   const r = run(WORST)
   assert.ok(r.overall <= 30, `overall ${r.overall}`)
   for (const k of DIMENSIONS) assert.ok(r.dims[k] <= 30, `${k}=${r.dims[k]}`)
-  assert.deepEqual(r.estimate.band, [0.15, MAX_BAND])
-  // $675/mo → $4,050 heating & cooling → at most $810; rounded down to $800.
+  assert.deepEqual(r.estimate.band, [0.08, MAX_BAND])
+  // $425 electric → $2,550 → at most $510, shown $500; $250 gas → $1,500 → $300. Total $800.
   assert.equal(r.estimate.annualHigh, 800)
   assert.ok(r.estimate.annualHigh <= annualCap(r.home))
   assert.match(r.recs[0], /fit a pattern we often see with leaky ducts/)
@@ -48,8 +48,10 @@ test('worst case: the worst answers score near the floor and use the top band (�
 test('typical homeowner: mid score, modest estimate from the bills entered', () => {
   const r = run(TYPICAL)
   assert.ok(r.overall >= 50 && r.overall < 70, `overall ${r.overall}`)
-  // $220/mo × 12 × 0.5 = $1,320 → 10–15% = $132–$198 → shown as $100–$200
-  assert.deepEqual([r.estimate.annualLow, r.estimate.annualHigh], [100, 200])
+  // 10–15% per fuel: $150 electric → $900 → $90–$150; $70 gas → $420 → $40–$60.
+  assert.deepEqual([r.estimate.annualLow, r.estimate.annualHigh], [130, 210])
+  assert.deepEqual(r.estimate.elec, [90, 150])
+  assert.deepEqual(r.estimate.gas, [40, 60])
   assert.ok(r.estimate.annualHigh <= annualCap(r.home))
 })
 
@@ -109,9 +111,8 @@ test('every possible answer combination: estimate ≤ 20% × 50% of annual bills
   assert.ok(maxHigh <= 810, `max ${maxHigh}`)
 })
 
-test('preview sample is a real, achievable quiz result: $250–$400/yr with all five dimensions', () => {
+test('preview sample is a real, achievable quiz result with all five dimensions', () => {
   assert.equal(SAMPLE_ANSWER_INDEXES.length, QUIZ.length)
-  assert.deepEqual([SAMPLE_RESULT.estimate.annualLow, SAMPLE_RESULT.estimate.annualHigh], [250, 400])
   for (const k of DIMENSIONS) assert.equal(typeof SAMPLE_RESULT.dims[k], 'number', k)
   assert.equal(SAMPLE_RESULT.overall, overallScore(scoreDims(answersFromIndexes(SAMPLE_ANSWER_INDEXES))))
   assert.ok(SAMPLE_RESULT.estimate.annualHigh <= annualCap(SAMPLE_RESULT.home))
@@ -123,5 +124,60 @@ test('electric and gas parts always add up to the displayed total', () => {
     assert.equal(e.elec[0] + e.gas[0], e.annualLow, `low ${elecBill}/${gasBill}/${overall}`)
     assert.equal(e.elec[1] + e.gas[1], e.annualHigh, `high ${elecBill}/${gasBill}/${overall}`)
     assert.ok(e.gas[0] >= 0 && e.elec[0] >= 0)
+  }
+})
+
+// Regression (Dec 22 review): the old split could show "$10–$0" or "$50–$50".
+test('electric/gas split: no negative, reversed or collapsed ends, for every bill and score', () => {
+  const elecs = QUIZ[1].opts.map(o => o.home.elecBill).filter(Boolean)
+  const gases = QUIZ[2].opts.map(o => o.home.gasBill).filter(Boolean)
+  for (const elecBill of elecs) for (const gasBill of gases) for (let overall = 0; overall <= 100; overall++) {
+    const e = estimateLoss({ elecBill, gasBill }, overall)
+    for (const [name, part, bill] of [['elec', e.elec, elecBill], ['gas', e.gas, gasBill]]) {
+      const at = `${name} ${elecBill}/${gasBill}/${overall}: ${part}`
+      assert.ok(part[0] >= 0 && part[0] <= part[1], at)
+      assert.ok(part[1] <= bill * 12 * HVAC_SHARE * MAX_BAND, at)
+      assert.ok(part[1] > 0, at)
+    }
+  }
+})
+
+test('electric $150 + gas $25, mid score: a sane gas line', () => {
+  const r = run([1, 1, 1, 1, 1, 1, 1, 2])
+  assert.ok(r.overall >= 50 && r.overall < 70, `overall ${r.overall}`)
+  assert.deepEqual(r.estimate.elec, [90, 150])
+  assert.deepEqual(r.estimate.gas, [10, 20])
+  assert.equal(rangeLabel(r.estimate.gas), '$10–$20/yr')
+})
+
+test('equal ends render as "about $X/yr"', () => {
+  assert.equal(rangeLabel([50, 50]), 'about $50/yr')
+  assert.equal(rangeLabel([1000, 1500]), '$1,000–$1,500/yr')
+})
+
+test('score bands: the lowest band is 8% to 20%, bands never overlap downward', () => {
+  assert.deepEqual(wasteBand(0), [0.08, MAX_BAND])
+  assert.deepEqual(wasteBand(49), [0.08, MAX_BAND])
+  assert.deepEqual(wasteBand(50), [0.10, 0.15])
+  assert.deepEqual(wasteBand(85), [0.03, 0.05])
+  for (let s = 0; s < 100; s++) assert.ok(wasteBand(s)[1] >= wasteBand(s + 1)[1], `${s}`)
+})
+
+test('cleaning is suggested only for noticeable or significant dust', () => {
+  const dustIdx = QUIZ.findIndex(q => /dust/i.test(q.q))
+  const recsFor = i => { const a = [...TYPICAL]; a[dustIdx] = i; return run(a).recs.join(' ') }
+  assert.doesNotMatch(recsFor(0), /cleaning/i)
+  assert.doesNotMatch(recsFor(1), /cleaning/i)
+  assert.match(recsFor(2), /Duct cleaning, only if your photos show it's needed\. Most homes just need sealing\./)
+  assert.match(recsFor(3), /Duct cleaning, only if/)
+  assert.ok(recommendations({ airflow: 90, comfort: 90, air: 10, hvac: 90 }).every(r => !/cleaning/i.test(r)))
+})
+
+test('typical answers do not reproduce the sample card', () => {
+  // The most common scored answers (one or two rooms off, bills a bit high,
+  // some dust, 10–20-year ducts, sealing never or not sure), any home and bills.
+  for (const seal of [2, 3]) for (const dust of [1, 2]) {
+    const r = run([1, 1, 2, 1, 1, dust, 1, seal])
+    assert.notDeepEqual(r.dims, SAMPLE_RESULT.dims, `dust ${dust} seal ${seal}`)
   }
 })
