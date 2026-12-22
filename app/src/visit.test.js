@@ -1,5 +1,4 @@
-import { isSameCustomer } from "../api/_lib/hcpClient";
-import { applyPatch, visitFromFile, newVisit, buildPlan, planTotal, priceGaps, lineItems, homeScore, lossEstimate, visitNotes, familySummary, todoFor, earliestSealDate, FLOWS, stepInfo, CONCERNS, STATIONS } from "./visit";
+import { applyPatch, crmPayload, contactGaps, visitFromCrm, visitFromFile, newVisit, buildPlan, planTotal, priceGaps, lineItems, homeScore, lossEstimate, visitNotes, familySummary, todoFor, earliestSealDate, FLOWS, stepInfo, CONCERNS, STATIONS } from "./visit";
 
 const visit = (patch) => ({ ...newVisit(), role: "closer", systemCount: 2, ...patch });
 const sad = { comfort: "major", airflow: "weak", bills: "much", runtime: "long", dust: "some" };
@@ -93,9 +92,9 @@ test("damage is never called a weak fit, and vent symptoms alone are not strong"
 });
 
 test("a setter's visit opens as a fresh advisor visit; junk is refused", () => {
-  const setter = visit({ role: "setter", advisor: "Sam", answers: sad, sent: { id: "est_1" }, followUpAt: "2027-01-05T18:00", outcome: "sold", agreementSigned: true });
+  const setter = visit({ role: "setter", advisor: "Sam", answers: sad, crmIds: { estimateId: "est_1", taskId: "task1" }, sent: { key: "k" }, followUpAt: "2027-01-05T18:00", outcome: "sold", agreementSigned: true });
   const v = visitFromFile({ app: "eg-comfort-visit", visit: { ...setter, evil: 1, photos: "x", systemCount: 99 } }, "Lee");
-  expect(v).toMatchObject({ role: "closer", advisor: "Lee", setBy: "Sam", setterEstimate: "est_1", outcome: null, agreementSigned: false, sent: null, photos: [], systemCount: null, answers: sad });
+  expect(v).toMatchObject({ role: "closer", advisor: "Lee", setBy: "Sam", crmIds: { estimateId: "est_1" }, outcome: null, agreementSigned: false, sent: null, photos: [], systemCount: null, answers: sad });
   expect(v.evil).toBeUndefined();
   expect(() => visitFromFile({ hello: 1 }, "Lee")).toThrow("visit file");
 });
@@ -106,11 +105,25 @@ test("changing the price clears signed paperwork; other edits don't", () => {
   expect(applyPatch(signed, { payment: "full" })).toMatchObject({ agreementSigned: true, cancelNotice: true });
 });
 
-test("only the same street, ZIP and last name reuse a Housecall Pro customer", () => {
-  const c = { last_name: "Example", addresses: [{ street: "12 Test Lane", zip: "75070" }] };
-  expect(isSameCustomer(c, "12 test ln.", "75070-1234", "example")).toBe(true);
-  expect(isSameCustomer(c, "112 Test Ln", "75070")).toBe(false);
-  expect(isSameCustomer(c, "12 Test Ln", "75071")).toBe(false);
-  expect(isSameCustomer(c, "12 Test Ln", "75070", "Newowner")).toBe(false);
-  expect(isSameCustomer({ last_name: "Example" }, "12 Test Ln")).toBe(false);
+test("the CRM payload follows the outcome", () => {
+  const base = { customerFirstName: "Pat", customerLastName: "Example", customerPhone: "4695550100" };
+  const sold = crmPayload(visit({ ...base, outcome: "sold" }));
+  expect(sold).toMatchObject({ outcome: "sold", makeEstimate: true });
+  expect(sold.lineItems.reduce((s, i) => s + i.unitPrice * i.qty, 0)).toBe(3400);
+  expect(crmPayload(visit({ ...base, outcome: "notfit" }))).toMatchObject({ outcome: "notfit", lineItems: [], makeEstimate: false });
+  const set = crmPayload(visit({ ...base, role: "setter", cleaning: { on: true, price: "500" }, photos: [{ id: "a", station: "rooms", url: "https://x.test/1" }, { id: "b", station: "rooms" }] }));
+  expect(set).toMatchObject({ outcome: "booked", makeEstimate: false });
+  expect(set.lineItems).toHaveLength(2);
+  expect(set.photos).toEqual([{ url: "https://x.test/1", title: "Problem rooms" }]);
+  expect(contactGaps(visit({ customerLastName: "Example" }))).toHaveLength(1);
+  expect(contactGaps(visit({ ...base, customerPhone: "555" }))).toHaveLength(1);
+});
+
+test("an advisor's visit opened from the CRM keeps the setter's work but no decision", () => {
+  const saved = crmPayload(visit({ role: "setter", advisor: "Sam", answers: sad, followUpAt: "2099-01-05T18:00", photos: [{ id: "a", station: "rooms", url: "https://x.test/1" }] })).appData;
+  const family = { contactId: "contact1", firstName: "Pat", lastName: "Example", phone: "+14695550100", email: "", address: "", city: "", state: "", zip: "75070" };
+  const v = visitFromCrm({ family, lead: { systems: 3, issue: "High energy bills" }, visit: JSON.parse(JSON.stringify(saved)) }, "Lee");
+  expect(v).toMatchObject({ role: "closer", advisor: "Lee", setBy: "Sam", crmContactId: "contact1", customerLastName: "Example", systemCount: 2, outcome: null, sent: null, answers: sad });
+  expect(v.photos).toHaveLength(1);
+  expect(visitFromCrm({ family, lead: { systems: 3 }, visit: null }, "Lee")).toMatchObject({ systemCount: 3, setBy: "" });
 });

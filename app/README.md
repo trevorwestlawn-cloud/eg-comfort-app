@@ -7,10 +7,11 @@ The in-home sales tool for setters and home energy advisors. It runs on a phone 
 | Setter | The home, Listen, Look, What we found, Book the advisor |
 | Advisor | The home, Listen, Look, What we found, How it works, Our own home, Your plan, Decide |
 
-- **Photos** are taken at each stop of the home walk and kept only on that device. "End visit" deletes them.
-- **Hand-off:** the setter taps "Pass visit to the advisor" and sends the file. The advisor taps "Open a setter's visit". The file holds the family's details and photos.
+- **Sign-in:** each person has their own access code. Nothing in the CRM can be read or changed without it.
+- **The CRM is GoHighLevel.** "Save to CRM" updates the contact, pipeline card, notes, photos, next step and draft estimate. Setup is in [INTEGRATIONS.md](INTEGRATIONS.md).
+- **Hand-off:** the setter saves, and the advisor taps the family under "Booked visits". With no signal, the setter can pass a file instead.
+- **Photos** stay on the device until the visit is saved. "End visit" deletes the device's copy.
 - **Coach** (top right) shows the goal, what to say, what to ask, what's missing and answers to common concerns.
-- **Housecall Pro** receives an estimate with prices and notes, not photos. Setup is in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## Where things are
 
@@ -20,7 +21,7 @@ The in-home sales tool for setters and home energy advisors. It runs on a phone 
 | `src/visit.js` | Questions, home walk, plan rules, coaching, notes and family summary |
 | `src/screens.js`, `src/learn.js` | Screens |
 | `src/photoStore.js` | Photo storage on the device |
-| `api/` | Housecall Pro functions |
+| `src/api.js`, `api/` | Sign-in and CRM functions |
 
 Prices and case-study numbers must match the website. `salesModel.test.js` fails if they don't.
 
@@ -29,7 +30,8 @@ Prices and case-study numbers must match the website. `salesModel.test.js` fails
 ```bash
 npm install
 npm start                          # local app, without the api/ functions
-npm test -- --watchAll=false
+npm test -- --watchAll=false      # visit rules
+npm run test:api                   # sign-in and CRM functions, against a fake CRM
 npm run build
 ```
 

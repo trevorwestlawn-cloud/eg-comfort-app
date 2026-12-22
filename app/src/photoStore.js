@@ -1,5 +1,5 @@
-// Visit photos live on this device only, in IndexedDB. They are resized first so
-// a full home walk stays small. Nothing is uploaded; the advisor shares them.
+// Visit photos are kept on this device in IndexedDB, resized so a full home walk
+// stays small. "Save to CRM" uploads them; a photo then also has a url.
 const DB = "eg-visit", STORE = "photos", MAX_EDGE = 1600;
 
 function run(mode, fn) {
@@ -51,8 +51,8 @@ export async function savePhoto(file) {
   return id;
 }
 // Hand-off file helpers: photos travel as text inside the visit file.
-export async function photoToText(id) {
-  const blob = await loadPhoto(id);
+export async function photoToText(photo) {
+  const blob = await photoBlob(photo);
   if (!blob) return null;
   return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
 }
@@ -63,5 +63,11 @@ export async function photoFromText(text) {
   return savePhoto(new Blob([bytes], { type: "image/jpeg" }));
 }
 export const loadPhoto = (id) => run("readonly", (s) => s.get(id));
+// The photo itself, from this device or, for a visit opened from the CRM, its link.
+export async function photoBlob(photo) {
+  const blob = await loadPhoto(photo.id).catch(() => null);
+  if (blob || !photo.url) return blob || null;
+  try { const r = await fetch(photo.url); return r.ok ? await r.blob() : null; } catch { return null; }
+}
 export const deletePhoto = (id) => run("readwrite", (s) => s.delete(id));
 export const clearPhotos = () => run("readwrite", (s) => s.clear());

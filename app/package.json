@@ -12,6 +12,7 @@
     "start": "react-scripts start",
     "build": "CI=false react-scripts build",
     "test": "react-scripts test",
+    "test:api": "node --test tests/api.test.js",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SecTitle, fmt } from "./ui";
 import { PRICE_FIRST, PRICE_EXTRA, SYSTEM_CHOICES, sealingPrice, systemsLabel } from "./salesModel";
-import { savePhoto, loadPhoto, deletePhoto, photoToText, photoFromText } from "./photoStore";
-import { findProperty, createEstimate } from "./api";
+import { savePhoto, loadPhoto, deletePhoto, photoToText, photoFromText, photoBlob } from "./photoStore";
+import { bookedVisits, checkCrm, findFamilies, openFamily, uploadPhoto, saveVisit, emailSummary } from "./api";
 import {
   QUESTIONS, HOW_LONG, GOALS, STATIONS, foundIn, stationDone, whatWeHeard, lossEstimate,
-  buildPlan, planTotal, priceGaps, lineItems, visitNotes, familySummary, earliestSealDate, todoFor, visitFromFile, when, forSending, sendKey, systemsText,
+  buildPlan, planTotal, priceGaps, visitNotes, familySummary, earliestSealDate, todoFor, visitFromFile, when, forSending, sendKey, systemsText,
+  contactGaps, crmPayload, uploaded, isSaved, withFamily, visitFromCrm,
 } from "./visit";
 
 // ---------------------------------------------------------------------------
@@ -35,15 +36,16 @@ function Photo({ photo, alt }) {
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     let live = true, made;
+    const other = () => { if (!live) return; if (photo.url) setUrl(photo.url); else setMissing(true); };
     loadPhoto(photo.id).then((blob) => {
       if (!live) return;
-      if (!blob) { setMissing(true); return; }
+      if (!blob) { other(); return; }
       made = URL.createObjectURL(blob); setUrl(made);
-    }).catch(() => live && setMissing(true));
+    }).catch(other);
     return () => { live = false; if (made) URL.revokeObjectURL(made); };
-  }, [photo.id]);
-  if (missing) return <div className="muted" style={{ padding: 10 }}>Photo is no longer on this device</div>;
-  return url ? <img src={url} alt={alt} /> : null;
+  }, [photo.id, photo.url]);
+  if (missing) return <div className="muted" style={{ padding: 10 }}>This photo can't be shown</div>;
+  return url ? <img src={url} alt={alt} onError={() => setMissing(true)} /> : null;
 }
 
 function PhotoStrip({ visit, update, station, isCurrent, state, setState }) {
@@ -108,14 +110,82 @@ function SystemCount({ visit, update }) {
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
-export function StartScreen({ onStart, onOpen }) {
+function BookedVisits({ onPick, busy }) {
+  const [state, setState] = useState({ loading: true, visits: [], error: "" });
+  const load = useCallback(() => {
+    setState({ loading: true, visits: [], error: "" });
+    bookedVisits().then((r) => setState({ loading: false, visits: r.visits, error: "" }), (e) => setState({ loading: false, visits: [], error: e.message }));
+  }, []);
+  useEffect(load, [load]);
+  return (
+    <div className="panel">
+      <p className="q">Booked visits</p>
+      {state.loading && <p className="muted">Checking the calendar…</p>}
+      {state.error && <p className="muted">{state.error}</p>}
+      {!state.loading && !state.error && !state.visits.length && <p className="muted">Nothing booked in the next two weeks.</p>}
+      <div style={{ display: "grid", gap: 8 }}>
+        {state.visits.map((x) => (
+          <button key={x.contactId + x.startTime} className="row-btn" disabled={busy} onClick={() => onPick(x.contactId)}>
+            <b>{x.title.replace(/^Home energy visit: /, "")}</b><span>{when(x.startTime)}{x.address ? ". " + x.address : ""}</span>
+          </button>
+        ))}
+      </div>
+      {!state.loading && <button className="btn small" style={{ marginTop: 12 }} onClick={load}>Refresh</button>}
+    </div>
+  );
+}
+
+function FindFamily({ onPick, busy }) {
+  const [query, setQuery] = useState("");
+  const [state, setState] = useState({ busy: false, families: null, error: "" });
+  async function find(e) {
+    e.preventDefault();
+    setState({ busy: true, families: null, error: "" });
+    try { setState({ busy: false, families: (await findFamilies(query)).families, error: "" }); } catch (err) { setState({ busy: false, families: null, error: err.message }); }
+  }
+  return (
+    <>
+      <form onSubmit={find} style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 240px" }}><Field label="Find them in the CRM" value={query} onChange={setQuery} placeholder="Name, phone, email or address" autoComplete="off" /></div>
+        <button className="btn" disabled={query.trim().length < 3 || state.busy || busy}>{state.busy ? "Looking…" : "Find"}</button>
+      </form>
+      {state.error && <div className="alert" role="alert" style={{ marginTop: 12 }}>{state.error}</div>}
+      {state.families && !state.families.length && <p className="muted" role="status" style={{ marginTop: 12 }}>No match. Fill in the details and they'll be added when you save.</p>}
+      {state.families && state.families.length > 0 && (
+        <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+          {state.families.map((f) => (
+            <button key={f.contactId} className="row-btn" disabled={busy} onClick={() => { onPick(f.contactId); setState({ busy: false, families: null, error: "" }); setQuery(""); }}>
+              <b>{[f.firstName, f.lastName].filter(Boolean).join(" ") || "No name"}</b><span>{[f.phone, f.email, [f.address, f.city, f.zip].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function CrmCheck() {
+  const [state, setState] = useState(null);
+  async function run() {
+    setState({ busy: true });
+    try { setState({ checks: (await checkCrm()).checks }); } catch (e) { setState({ error: e.message }); }
+  }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button className="btn small" disabled={Boolean(state && state.busy)} onClick={run}>{state && state.busy ? "Checking…" : "Check the CRM connection"}</button>
+      {state && state.error && <div className="alert" role="alert" style={{ marginTop: 10 }}>{state.error}</div>}
+      {state && state.checks && <ul role="status" style={{ listStyle: "none", padding: 0, marginTop: 10, fontSize: 15, lineHeight: 1.8 }}>{state.checks.map((c) => <li key={c.label}>{c.ok ? "✓ " : "✗ "}<b>{c.label}</b>{c.detail ? ": " + c.detail : ""}</li>)}</ul>}
+    </div>
+  );
+}
+
+export function StartScreen({ advisor, onStart, onOpen, onSignOut }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [advisor, setAdvisor] = useState(() => { try { return localStorage.getItem("eg-advisor") || ""; } catch { return ""; } });
-  const start = (role) => {
-    try { localStorage.setItem("eg-advisor", advisor.trim()); } catch { /* private mode */ }
-    onStart(role, advisor.trim());
-  };
+  async function openFromCrm(contactId) {
+    setBusy(true); setError("");
+    try { onOpen(visitFromCrm(await openFamily(contactId), advisor)); } catch (e) { setBusy(false); setError(e.message); }
+  }
   async function open(e) {
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
@@ -124,7 +194,7 @@ export function StartScreen({ onStart, onOpen }) {
     try {
       let data;
       try { data = JSON.parse(await file.text()); } catch { throw new Error("This isn't an EG Comfort visit file."); }
-      const visit = visitFromFile(data, advisor.trim());
+      const visit = visitFromFile(data, advisor);
       for (const p of Array.isArray(data.photos) ? data.photos : []) {
         if (STATIONS.some((s) => s.id === p.station)) visit.photos.push({ id: await photoFromText(p.data), station: p.station });
       }
@@ -135,24 +205,26 @@ export function StartScreen({ onStart, onOpen }) {
     <div>
       <img src={process.env.PUBLIC_URL + "/logo.webp"} alt="EG Comfort" width="96" height="96" style={{ display: "block", marginBottom: 20 }} />
       <SecTitle sub="Listen, look, show them what you found, and agree on a plan.">Start a home visit</SecTitle>
-      <div className="panel"><Field label="Your name" value={advisor} onChange={setAdvisor} autoComplete="name" /></div>
+      {error && <div className="alert" role="alert">{error}</div>}
+      <BookedVisits onPick={openFromCrm} busy={busy} />
       <div className="grid2">
         <div className="panel">
           <p className="q">I'm setting the appointment</p>
           <p className="muted" style={{ marginBottom: 16 }}>Learn what's wrong, take the photos and book the home energy advisor.</p>
-          <button className="btn dark" onClick={() => start("setter")}>Start as setter</button>
+          <button className="btn dark" onClick={() => onStart("setter")}>Start as setter</button>
         </div>
         <div className="panel">
           <p className="q">I'm the home energy advisor</p>
           <p className="muted" style={{ marginBottom: 16 }}>Walk the home, build the plan with the family and agree on next steps.</p>
-          <button className="btn primary" onClick={() => start("closer")}>Start as advisor</button>
+          <button className="btn primary" onClick={() => onStart("closer")}>Start as advisor</button>
           <label className="btn" style={{ position: "relative", display: "inline-flex", alignItems: "center", marginTop: 10 }}>
-            {busy ? "Opening, keep this page open…" : "Open a setter's visit"}
+            {busy ? "Opening, keep this page open…" : "Open a setter's file"}
             <input type="file" accept=".txt,text/plain,application/json" disabled={busy} onChange={open} style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", cursor: "pointer" }} />
           </label>
-          {error && <div className="alert" role="alert" style={{ marginTop: 12 }}>{error}</div>}
         </div>
       </div>
+      <p className="muted" style={{ marginTop: 16 }}>Signed in{advisor ? " as " + advisor : ""}. <button className="btn small" onClick={onSignOut}>Sign out</button></p>
+      <CrmCheck />
     </div>
   );
 }
@@ -161,45 +233,36 @@ export function StartScreen({ onStart, onOpen }) {
 // 1. The home
 // ---------------------------------------------------------------------------
 export function HomeScreen({ visit, update }) {
-  const [lookup, setLookup] = useState({ busy: false, msg: "", ok: false });
+  const [pick, setPick] = useState({ busy: false, error: "", saved: null });
   const set = (key) => (val) => update({ [key]: val });
-  // Anything a look-up filled in belongs to that address, so it goes when the address does.
-  const setAddress = (address) => { setLookup({ busy: false, msg: "", ok: false }); update((v) => ({ address, hcpCustomerId: null, lookedUp: false, ...(v.lookedUp ? { customerFirstName: "", customerLastName: "", customerEmail: "", customerPhone: "", squareFeet: "", yearBuilt: "" } : {}) })); };
-  const setName = (key) => (val) => update({ [key]: val, hcpCustomerId: null });
-  async function find() {
-    const address = visit.address;
-    setLookup({ busy: true, msg: "", ok: false });
+  async function choose(contactId) {
+    setPick({ busy: true, error: "", saved: null });
     try {
-      const d = await findProperty(address, visit.zip);
-      const name = (d.customerName || "").split(" "), lastName = name.slice(1).join(" "), typed = visit.customerLastName.trim();
-      if (typed && lastName && typed.toLowerCase() !== lastName.toLowerCase()) {
-        setLookup({ busy: false, ok: false, msg: "Housecall Pro has this address under a different last name, so nothing was filled in. This family will be added as a new customer." });
-        return;
-      }
-      update((v) => (v.address !== address ? {} : {
-        lookedUp: true, squareFeet: d.squareFeet || v.squareFeet, yearBuilt: d.yearBuilt || v.yearBuilt,
-        hcpCustomerId: d.customerId || null,
-        customerFirstName: v.customerFirstName || name[0] || "", customerLastName: v.customerLastName || lastName,
-        customerEmail: v.customerEmail || d.email || "", customerPhone: v.customerPhone || d.phone || "",
-      }));
-      setLookup({ busy: false, ok: true, msg: "Found in Housecall Pro. Check the details with the family." });
-    } catch (e) { setLookup({ busy: false, ok: false, msg: e.message }); }
+      const found = await openFamily(contactId);
+      update((v) => withFamily(v, found));
+      setPick({ busy: false, error: "", saved: visit.role === "closer" && found.visit ? found : null });
+    } catch (e) { setPick({ busy: false, error: e.message, saved: null }); }
   }
+  const openSaved = () => { const { id, ...rest } = visitFromCrm(pick.saved, visit.advisor); update(rest); setPick({ busy: false, error: "", saved: null }); };
   return (
     <div>
       <SecTitle sub="Confirm these with the family before you walk the home.">Let's start with your home</SecTitle>
       {visit.setBy && <div className="ok">Opened from {visit.setBy}'s visit, with {visit.photos.length} photo{visit.photos.length === 1 ? "" : "s"}. Check with the family that it's still right: {whatWeHeard(visit).join("; ").toLowerCase() || "no problems noted"}.</div>}
       <div className="panel">
-        <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 14 }}>
-          <div style={{ flex: "1 1 240px" }}><Field label="Street address" value={visit.address} onChange={setAddress} /></div>
-          <button className="btn" disabled={!visit.address.trim() || lookup.busy} onClick={find}>{lookup.busy ? "Looking…" : "Look up"}</button>
-        </div>
-        {lookup.msg && <div className={lookup.ok ? "ok" : "alert"} role="status">{lookup.msg}</div>}
+        {visit.crmContactId
+          ? <div className="ok">Linked to {visit.crmName} in the CRM. Changes you make here update their record when you save. <button className="btn small" onClick={() => update({ crmContactId: null, crmName: "", crmIds: {}, webLead: "" })}>Not them? Unlink</button></div>
+          : <FindFamily onPick={choose} busy={pick.busy} />}
+        {pick.error && <div className="alert" role="alert">{pick.error}</div>}
+        {pick.saved && <div className="ok">There's a saved visit for this family, with photos and answers. <button className="btn small" onClick={openSaved}>Open it</button></div>}
+        {visit.webLead && <p style={{ fontSize: 16, lineHeight: 1.5, margin: "4px 0 14px" }}><b>From the website:</b> {visit.webLead}</p>}
+      </div>
+      <div className="panel">
+        <div style={{ marginBottom: 14 }}><Field label="Street address" value={visit.address} onChange={set("address")} /></div>
         <div className="grid2">
           <Field label="City" value={visit.city} onChange={set("city")} />
           <Field label="ZIP" value={visit.zip} onChange={set("zip")} inputMode="numeric" />
-          <Field label="First name" value={visit.customerFirstName} onChange={setName("customerFirstName")} />
-          <Field label="Last name" value={visit.customerLastName} onChange={setName("customerLastName")} />
+          <Field label="First name" value={visit.customerFirstName} onChange={set("customerFirstName")} />
+          <Field label="Last name" value={visit.customerLastName} onChange={set("customerLastName")} />
           <Field label="Phone" type="tel" value={visit.customerPhone} onChange={set("customerPhone")} />
           <Field label="Email" type="email" value={visit.customerEmail} onChange={set("customerEmail")} />
         </div>
@@ -449,24 +512,57 @@ function SendAndShare({ visit: full, update, blockers, handoff }) {
   const busy = visit.sending === "busy", key = sendKey(full);
   const changed = visit.sent && visit.sent.key !== key;
   const [note, setNote] = useState("");
-  const canSend = visit.outcome !== "notfit";
+  const [progress, setProgress] = useState("");
+  const problems = (visit.sent && visit.sent.problems) || [], saved = isSaved(full);
+  const missingPhotos = visit.photos.length - uploaded(visit);
 
-  async function toHousecall() {
+  async function save(contactId) {
     if (busy) return;
-    if (visit.sending === "unsure" && !window.confirm("The last try may have gone through. Check Housecall Pro for this estimate first. Send again anyway?")) return;
-    if (visit.sent && !window.confirm("This visit was already sent. Sending again creates a second estimate. Continue?")) return;
+    if (visit.sending === "unsure" && !window.confirm("The last try may have gone through. Check the CRM first, so nothing is added twice. Save again anyway?")) return;
     update({ sending: "busy" }); setError("");
     try {
-      const r = await createEstimate({
-        customer: {
-          customerId: visit.hcpCustomerId, firstName: visit.customerFirstName.trim(), lastName: visit.customerLastName.trim(),
-          email: visit.customerEmail, phone: visit.customerPhone, address: visit.address, city: visit.city, state: visit.state, zip: visit.zip,
-        },
-        lineItems: lineItems(visit),
-        notes: visitNotes(visit),
+      // Photos first. Each keeps its link, so another try only sends what's missing.
+      const photos = visit.photos.map((p) => ({ ...p }));
+      let failed = "";
+      for (const [i, p] of photos.entries()) {
+        if (p.url) continue;
+        setProgress("Saving photo " + (i + 1) + " of " + photos.length + "…");
+        try {
+          const blob = await loadPhoto(p.id);
+          if (!blob) throw new Error("A photo is no longer on this device.");
+          p.url = (await uploadPhoto(blob, "visit-" + visit.id + "-" + (i + 1) + "-" + p.station)).url;
+          update((v) => ({ photos: v.photos.map((x) => (x.id === p.id ? { ...x, url: p.url } : x)) }));
+        } catch (e) {
+          if (e.status === 401) throw e;
+          failed = e.message;
+          if (e.offline) break;
+        }
+      }
+      setProgress("Saving the visit…");
+      const count = photos.filter((p) => p.url).length;
+      const linked = contactId ? { crmContactId: contactId, crmIds: {} } : {};
+      const r = await saveVisit(crmPayload({ ...full, ...linked, photos }));
+      update({
+        sending: null, crmContactId: r.contactId, crmIds: r.ids, crmName: [visit.customerFirstName, visit.customerLastName].filter(Boolean).join(" "),
+        sent: { key, photos: count, url: r.contactUrl, noteSaved: r.noteSaved, problems: [...(failed ? ["Photos: " + count + " of " + photos.length + " saved. " + failed] : []), ...r.problems] },
       });
-      update((v) => ({ sending: null, sent: { id: r.estimateId || null, url: r.estimateUrl || null, key }, hcpCustomerId: r.customerId || v.hcpCustomerId }));
-    } catch (e) { update({ sending: e.unsure ? "unsure" : null }); setError(e.message); }
+      setProgress("");
+    } catch (e) {
+      setProgress("");
+      update({ sending: e.unsure ? "unsure" : null });
+      if (e.match && window.confirm("The CRM already has this phone or email under " + e.match.name + ". Is this the same household?\n\nOK saves the visit there and updates the name. Cancel lets you change the phone or email.")) { retry.current = e.match.contactId; setRetryNow((n) => n + 1); return; }
+      setError(e.message);
+    }
+  }
+  // Saving to a contact the person just confirmed waits until "busy" has cleared.
+  const retry = useRef(null);
+  const [retryNow, setRetryNow] = useState(0);
+  useEffect(() => { if (retryNow && retry.current) { const id = retry.current; retry.current = null; save(id); } }, [retryNow]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function emailFamily() {
+    if (!window.confirm("Email this summary to " + visit.customerEmail + " from the CRM?")) return;
+    setNote("Sending…");
+    try { await emailSummary(visit.crmContactId, familySummary(visit)); setNote("Summary emailed to the family."); } catch (e) { setNote(e.message + (e.unsure ? " Check the CRM before sending it again." : "")); }
   }
   async function copy(text, done) {
     try { await navigator.clipboard.writeText(text); setNote(done); } catch { window.prompt("Copy this text:", text); }
@@ -481,7 +577,7 @@ function SendAndShare({ visit: full, update, blockers, handoff }) {
   async function sharePhotos() {
     const files = [];
     for (let i = 0; i < visit.photos.length; i++) {
-      const p = visit.photos[i], blob = await loadPhoto(p.id).catch(() => null);
+      const p = visit.photos[i], blob = await photoBlob(p);
       if (blob) files.push(new File([blob], (i + 1) + "-" + p.station + ".jpg", { type: "image/jpeg" }));
     }
     if (!files.length) { setNote("No photos were found on this device."); return; }
@@ -496,45 +592,44 @@ function SendAndShare({ visit: full, update, blockers, handoff }) {
     setNote("Preparing the visit…");
     try {
       const photos = [];
-      for (const p of visit.photos) { const data = await photoToText(p.id); if (data) photos.push({ station: p.station, data }); }
+      for (const p of visit.photos) { const data = await photoToText(p); if (data) photos.push({ station: p.station, data }); }
       const file = new File([JSON.stringify({ app: "eg-comfort-visit", visit: { ...full, photos: [] }, photos })], "eg-visit.txt", { type: "text/plain" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
       else saveFiles([file]);
       update({ handedOff: key });
-      setNote("Visit file ready with " + photos.length + " of " + visit.photos.length + " photos. The advisor opens it with \"Open a setter's visit\". It has the family's details, so send it only to them.");
+      setNote("Visit file ready with " + photos.length + " of " + visit.photos.length + " photos. The advisor opens it with \"Open a setter's file\". It has the family's details, so send it only to them.");
     } catch (e) { setNote(e.name === "AbortError" ? "" : "The visit file could not be shared. Tap again, or share the photos instead."); }
   }
 
   return (
     <div className="panel">
       <p className="q">Finish the visit</p>
-      {canSend && blockers.length > 0 && <div className="alert"><b>Before you send:</b><ul style={{ paddingLeft: 18 }}>{blockers.map((b) => <li key={b}>{b}</li>)}</ul></div>}
-      {visit.sent && <div className="ok" role="status">Sent to Housecall Pro{visit.sent.id ? " (estimate " + visit.sent.id + ")" : ""}. {visit.sent.url && <a href={visit.sent.url} target="_blank" rel="noreferrer">Open the estimate</a>}</div>}
-      {changed && <div className="alert" role="status">This visit changed after it was sent. Housecall Pro still has the earlier version.</div>}
-      {visit.sending === "unsure" && <div className="alert" role="alert">We didn't hear back, so the estimate may have been sent. Check Housecall Pro before trying again.</div>}
+      {blockers.length > 0 && <div className="alert"><b>Before you save:</b><ul style={{ paddingLeft: 18 }}>{blockers.map((b) => <li key={b}>{b}</li>)}</ul></div>}
+      {visit.sent && !problems.length && !changed && <div className="ok" role="status">Saved to the CRM. {handoff && visit.outcome !== "notfit" && "The advisor will see it under Booked visits. "}<a href={visit.sent.url} target="_blank" rel="noreferrer">Open the contact</a></div>}
+      {problems.length > 0 && <div className="alert" role="alert"><b>The family is saved in the CRM, but this needs attention:</b><ul style={{ paddingLeft: 18 }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul></div>}
+      {changed && <div className="alert" role="status">This visit changed after it was saved. The CRM still has the earlier version.</div>}
+      {visit.sending === "unsure" && <div className="alert" role="alert">We didn't hear back, so the visit may have been saved. Check the CRM before trying again.</div>}
       {error && <div className="alert" role="alert">{error} You can still copy the visit notes below.</div>}
       <div className="chips">
-        {canSend && <button className="btn primary" disabled={busy || blockers.length > 0} onClick={toHousecall}>{busy ? "Sending…" : visit.sent ? "Send again" : "Send to Housecall Pro"}</button>}
-        {handoff && canSend && <button className="btn dark" onClick={shareVisit}>{visit.handedOff === key ? "Pass to the advisor again" : "Pass visit to the advisor"}</button>}
+        <button className={"btn" + (saved && !problems.length ? "" : " primary")} disabled={busy || blockers.length > 0} onClick={() => save()}>{busy ? progress || "Saving…" : visit.sent ? "Save again" : "Save to CRM"}</button>
+        {saved && visit.customerEmail.trim() && <button className="btn" onClick={emailFamily}>Email summary to family</button>}
         <button className="btn" onClick={shareSummary}>Share summary with family</button>
         {visit.photos.length > 0 && <button className="btn" onClick={sharePhotos}>Share photos ({visit.photos.length})</button>}
         <button className="btn" onClick={() => copy(visitNotes(visit), "Visit notes copied.")}>Copy visit notes</button>
+        {handoff && visit.outcome !== "notfit" && <button className="btn" onClick={shareVisit}>{visit.handedOff === key ? "Pass the file again" : "No signal? Pass as a file"}</button>}
       </div>
       {note && <p className="muted" role="status" style={{ marginTop: 10 }}>{note}</p>}
-      {!canSend && <p className="muted" style={{ marginTop: 12 }}>No estimate is created for this visit. Copy the notes if you want a record.</p>}
-      <p className="muted" style={{ marginTop: 12 }}>Photos stay on this device until you share them. Housecall Pro gets the notes and prices, not the photos.</p>
+      <p className="muted" style={{ marginTop: 12 }}>{!visit.photos.length ? "" : missingPhotos ? missingPhotos + (missingPhotos === 1 ? " photo is" : " photos are") + " only on this device until you save. " : "All photos are in the CRM. "}{handoff ? "Saving a booking may send the family the CRM calendar's confirmation." : "Any estimate stays a draft until you send it from the CRM."}</p>
     </div>
   );
 }
-
-const nameGap = (v) => (!v.customerFirstName.trim() && !v.customerLastName.trim() ? ["Get the customer's name"] : []);
 
 // ---------------------------------------------------------------------------
 // Setter: book the advisor
 // ---------------------------------------------------------------------------
 export function HandoffScreen({ visit, update }) {
-  const blockers = [...nameGap(visit), ...priceGaps(forSending(visit)), ...todoFor(visit, "handoff")];
   const plan = buildPlan(visit), notFit = visit.outcome === "notfit";
+  const blockers = [...contactGaps(visit), ...(notFit ? [] : priceGaps(forSending(visit))), ...todoFor(visit, "handoff")];
   return (
     <div>
       <SecTitle sub={notFit ? "" : "Your home energy advisor goes over your photos and what we found, and gives you a plan and a price."}>{notFit ? "Thanks for having us" : "Let's set your next visit"}</SecTitle>
@@ -571,7 +666,7 @@ export function DecideScreen({ visit, update, openCoach }) {
   const plan = buildPlan(visit), gaps = priceGaps(visit), earliest = earliestSealDate();
   const declined = plan.fit === "weak" && !visit.wantsAnyway;
   const waiting = visit.everyoneHere === false && !visit.priceToday;
-  const blockers = [...nameGap(visit), ...gaps, ...todoFor(visit, "decide")];
+  const blockers = [...contactGaps(visit), ...(visit.outcome === "notfit" ? [] : gaps), ...todoFor(visit, "decide")];
   return (
     <div>
       <SecTitle sub={!declined && visit.goal ? "You said this matters most: " + visit.goal.toLowerCase() + "." : ""}>{declined ? "Thanks for having us" : waiting ? "Let's find a time together" : "Shall we go ahead?"}</SecTitle>

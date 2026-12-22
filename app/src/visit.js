@@ -12,7 +12,10 @@ export function newVisit() {
     step: 0,
     advisor: "",
     customerFirstName: "", customerLastName: "", customerEmail: "", customerPhone: "",
-    address: "", city: "", state: "TX", zip: "", hcpCustomerId: null, lookedUp: false,
+    address: "", city: "", state: "TX", zip: "", crmContactId: null, crmName: "",
+    crmIds: {},          // records this visit made in the CRM, so a second save updates them
+    webLead: "",         // what they told us on the website form
+   
     squareFeet: "", yearBuilt: "", systemCount: null, exactSystems: "",
     electricBill: "", gasBill: "",
     answers: {},
@@ -27,9 +30,9 @@ export function newVisit() {
     priceToday: false,   // someone's missing, but they asked to see the price today
     wantsAnyway: false,  // we said sealing may not be needed and they still want it
     handedOff: "",       // sendKey() when the setter passed the visit to the advisor
-    setBy: "", setterEstimate: null,
+    setBy: "",
     sending: null,       // null | "busy" | "unsure" (no answer, may have gone through)
-    sent: null,          // { id, url, key }
+    sent: null,          // { key, photos, problems, url }
   };
 }
 
@@ -360,20 +363,23 @@ export const when = (value) => {
 const usd = (n) => "$" + Number(n).toLocaleString("en-US");
 const OUTCOMES = { sold: "Going ahead", followup: "Follow-up booked", notfit: "Not a fit" };
 
-// Internal notes for Housecall Pro.
+// Internal notes for the CRM.
 export function visitNotes(visit) {
   const plan = buildPlan(visit), loss = lossEstimate(visit), found = foundIn(visit);
   const concerns = CONCERNS.filter((c) => visit.concerns[c.id]).map((c) => c.title);
   return [
     (visit.role === "setter" ? "Setter visit" : "Home energy advisor visit") + (visit.advisor ? " by " + visit.advisor : ""),
-    visit.setBy && "Set by " + visit.setBy + (visit.setterEstimate ? ". Replaces setter estimate " + visit.setterEstimate : ""),
+    visit.setBy && "Set by " + visit.setBy,
     visit.outcome === "notfit" ? "Outcome: Not a fit" : visit.role === "setter" ? "Advisor visit: " + (visit.followUpAt ? when(visit.followUpAt) : "NOT BOOKED") : "Outcome: " + (OUTCOMES[visit.outcome] || "undecided"),
     "Systems: " + (systemsText(visit) || "not confirmed"),
+    (visit.squareFeet || visit.yearBuilt) && "Home: " + [visit.squareFeet && visit.squareFeet + " sq ft", visit.yearBuilt && "built " + visit.yearBuilt].filter(Boolean).join(", "),
+    (visit.electricBill || visit.gasBill) && "Average monthly bills: " + [visit.electricBill && "electric $" + visit.electricBill, visit.gasBill && "gas $" + visit.gasBill].filter(Boolean).join(", "),
+    visit.role === "closer" && ["sold", "followup"].includes(visit.outcome) && !priceGaps(visit).length && "Plan total: " + usd(planTotal(visit)) + " (" + lineItems(visit).map((i) => i.label + (i.qty > 1 ? " x" + i.qty : "") + " " + usd(i.unitPrice * i.qty)).join("; ") + ")",
     "What they want most: " + (visit.goal || "not asked"),
     "Told us: " + (whatWeHeard(visit).join("; ") || "nothing noted") + (visit.howLong ? " (" + visit.howLong.toLowerCase() + ")" : ""),
     visit.tried.trim() && "Already tried: " + visit.tried.trim(),
     "Saw: " + (found.map((f) => f.label + " [" + f.stationTitle + "]").join("; ") || "nothing noted"),
-    "Photos on the advisor's device: " + visit.photos.length,
+    "Photos taken: " + visit.photos.length,
     loss && "Rough duct-loss estimate: " + usd(loss.low) + " - " + usd(loss.high) + "/yr (not a savings promise)",
     plan.repair && "BLOCKED: duct repair by a licensed HVAC contractor needed before sealing",
     visit.everyoneHere === false && "Not every decision-maker was present",
@@ -419,8 +425,66 @@ export function familySummary(visit) {
 }
 
 // ---------------------------------------------------------------------------
-// Hand-off file: the setter passes the whole visit, photos included, to the
-// advisor's device. Only known fields of the right type are read back.
+// Saving to the CRM
+// ---------------------------------------------------------------------------
+// The CRM matches people by phone or email, so it needs one of them.
+export const contactGaps = (v) => [
+  !v.customerFirstName.trim() && !v.customerLastName.trim() && "Get the customer's name",
+  !v.crmContactId && !v.customerPhone.trim() && !v.customerEmail.trim() && "Get a phone number or email",
+  v.customerPhone.trim() && !/^1?\d{10}$/.test(v.customerPhone.replace(/\D/g, "")) && "Check the phone number: it needs 10 digits",
+].filter(Boolean);
+
+export const uploaded = (visit) => visit.photos.filter((p) => p.url).length;
+export const isSaved = (visit) => Boolean(visit.sent) && visit.sent.key === sendKey(visit) && visit.sent.photos === visit.photos.length;
+
+export function crmPayload(full) {
+  const visit = forSending(full), setter = visit.role === "setter";
+  const outcome = visit.outcome === "notfit" ? "notfit" : setter ? "booked" : visit.outcome;
+  const priced = outcome !== "notfit" && !priceGaps(visit).length;
+  const { step, sent, sending, handedOff, crmIds, photos, ...rest } = full;
+  return {
+    contactId: visit.crmContactId, outcome, ids: crmIds,
+    customer: {
+      firstName: visit.customerFirstName, lastName: visit.customerLastName, email: visit.customerEmail, phone: visit.customerPhone,
+      address: visit.address, city: visit.city, state: visit.state, zip: visit.zip,
+    },
+    notes: (visit.webLead ? visitNotes(visit) + "\nFrom the website: " + visit.webLead : visitNotes(visit)),
+    lineItems: priced ? lineItems(visit) : [],
+    makeEstimate: priced && !setter, // the advisor quotes; a setter doesn't
+    at: visit.followUpAt && !isNaN(new Date(visit.followUpAt)) ? new Date(visit.followUpAt).toISOString() : null,
+    sealDay: visit.sealDate ? when(visit.sealDate) : "", repair: buildPlan(visit).repair,
+    photos: photos.filter((p) => p.url).map((p) => ({ url: p.url, title: (STATIONS.find((s) => s.id === p.station) || {}).title || "Photo" })),
+    skipNote: Boolean(sent) && sent.noteSaved && sent.key === sendKey(full) && sent.photos === uploaded(full),
+    appData: { ...rest, photos: photos.filter((p) => p.url).map(({ station, url }) => ({ station, url })) },
+  };
+}
+
+// Fills in a family picked from the CRM. What the CRM has wins; blanks keep what was typed.
+export function withFamily(visit, { family, lead }) {
+  const keep = (a, b) => a || b;
+  return {
+    crmContactId: family.contactId, crmName: [family.firstName, family.lastName].filter(Boolean).join(" ") || "this contact", crmIds: {},
+    customerFirstName: keep(family.firstName, visit.customerFirstName), customerLastName: keep(family.lastName, visit.customerLastName),
+    customerPhone: keep(family.phone, visit.customerPhone), customerEmail: keep(family.email, visit.customerEmail),
+    address: keep(family.address, visit.address), city: keep(family.city, visit.city), state: keep(family.state, visit.state), zip: keep(family.zip, visit.zip),
+    systemCount: visit.systemCount || (lead && lead.systems >= 1 && lead.systems <= 5 ? lead.systems : null),
+    webLead: lead ? [lead.priceShown && "saw a price of " + lead.priceShown, lead.systems && lead.systems + " AC system" + (lead.systems > 1 ? "s" : ""), lead.issue && lead.issue.toLowerCase(), lead.message && "\"" + lead.message + "\""].filter(Boolean).join("; ") : "",
+  };
+}
+
+// The visit an advisor starts from a family in the CRM, with what a setter saved, if anything.
+export function visitFromCrm(found, advisor) {
+  const base = found.visit ? visitFromFile({ app: "eg-comfort-visit", visit: found.visit }, advisor) : { ...newVisit(), role: "closer", advisor };
+  const photos = (found.visit && Array.isArray(found.visit.photos) ? found.visit.photos : [])
+    .filter((p) => p && /^https:\/\//.test(p.url) && STATIONS.some((s) => s.id === p.station))
+    .map((p, i) => ({ id: base.id + "-" + i, station: p.station, url: p.url }));
+  return { ...base, ...withFamily(base, found), webLead: withFamily(base, found).webLead || base.webLead, crmIds: base.crmIds, photos };
+}
+
+// ---------------------------------------------------------------------------
+// Hand-off file, for when there's no signal: the setter passes the whole visit,
+// photos included, to the advisor's device. Only known fields of the right type
+// are read back.
 // ---------------------------------------------------------------------------
 export function visitFromFile(data, advisor) {
   if (!data || data.app !== "eg-comfort-visit" || !data.visit) throw new Error("This isn't an EG Comfort visit file.");
@@ -433,7 +497,8 @@ export function visitFromFile(data, advisor) {
   if (!(out.systemCount >= 1 && out.systemCount <= 5)) out.systemCount = null;
   return {
     ...out, id: blank.id, role: "closer", step: 0, advisor, photos: [],
-    setBy: out.advisor, setterEstimate: out.sent ? out.sent.id : null,
+    setBy: out.advisor,
+    crmIds: typeof out.crmIds.estimateId === "string" ? { estimateId: out.crmIds.estimateId } : {},
     outcome: null, payment: null, sent: null, sending: null, handedOff: "",
     agreementSigned: false, cancelNotice: false, sealDate: "", sealDateLater: false,
     priceToday: false, wantsAnyway: false, followUpAt: "", followUpReason: "",

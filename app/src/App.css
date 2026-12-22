@@ -67,3 +67,7 @@
   .foot-row { padding-top: 4px; padding-bottom: 4px; }
   .coach-in { max-height: calc(100vh - 120px); }
 }
+
+.row-btn { display: grid; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; font: inherit; font-size: 16px; background: #fff; border: 1px solid #CFCBC4; border-radius: 10px; cursor: pointer; }
+.row-btn span { font-size: 14px; color: #4A4A4A; }
+.row-btn:disabled { opacity: 0.6; }

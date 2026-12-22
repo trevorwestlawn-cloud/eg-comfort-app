@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
-import { newVisit, applyPatch, sendKey, FLOWS, stepInfo, todoFor, CONCERNS } from "./visit";
+import { newVisit, applyPatch, sendKey, isSaved, FLOWS, stepInfo, todoFor, CONCERNS } from "./visit";
 import { clearPhotos } from "./photoStore";
 import { StartScreen, HomeScreen, DiscoverScreen, WalkScreen, FindingsScreen, SolutionScreen, HandoffScreen, DecideScreen } from "./screens";
+import { SignIn } from "./SignIn";
+import { getSession, signOut } from "./api";
 import { TechnologyIntroScreen, RealExampleScreen } from "./learn";
 
 const SCREENS = {
@@ -53,7 +55,31 @@ function Coach({ visit, update, id, todo, focus }) {
   );
 }
 
+// The server checks the sign-in on every request. This only remembers who it was,
+// so the app still opens for them with no signal.
+const USER = "eg-user";
+function loadUser() {
+  if (process.env.NODE_ENV === "development") return "Local test"; // npm start has no api/
+  try { return localStorage.getItem(USER) || ""; } catch { return ""; }
+}
 export default function App() {
+  const [user, setUser] = useState(loadUser);
+  const remember = useCallback((name) => {
+    setUser(name);
+    try { if (name) localStorage.setItem(USER, name); else localStorage.removeItem(USER); } catch { /* private mode */ }
+  }, []);
+  useEffect(() => {
+    if (process.env.NODE_ENV === "development") return undefined;
+    const out = () => remember("");
+    window.addEventListener("eg-signed-out", out);
+    getSession().then((r) => remember(r.name), (e) => { if (e.status === 401) out(); });
+    return () => window.removeEventListener("eg-signed-out", out);
+  }, [remember]);
+  // Visit stays mounted while signed out, so a save that ran out of time isn't lost.
+  return <Visit user={user} onSignIn={remember} onSignOut={() => signOut().then(() => remember(""), () => window.alert("You need a connection to sign out."))} />;
+}
+
+function Visit({ user, onSignIn, onSignOut }) {
   const [visit, setVisit] = useState(load);
   const [coach, setCoach] = useState(false); // false | true | a concern id to open
   const steps = useRef(null);
@@ -86,8 +112,9 @@ export default function App() {
 
   const main = useRef(null);
 
+  if (!user) return <div className="app"><main className="main"><SignIn onSignIn={onSignIn} midVisit={Boolean(visit.role)} /></main></div>;
   if (!visit.role) {
-    return <div className="app"><main className="main"><StartScreen onStart={(role, advisor) => setVisit({ ...newVisit(), role, advisor })} onOpen={setVisit} /></main></div>;
+    return <div className="app"><main className="main"><StartScreen advisor={user} onStart={(role) => setVisit({ ...newVisit(), role, advisor: user })} onOpen={setVisit} onSignOut={onSignOut} /></main></div>;
   }
 
   const flow = FLOWS[visit.role];
@@ -103,8 +130,10 @@ export default function App() {
   const last = step === flow.length - 1;
 
   function endVisit() {
-    const setterRisk = visit.role === "setter" && visit.outcome !== "notfit" && visit.handedOff !== sendKey(visit);
-    const warn = (setterRisk ? "You haven't passed this visit to the advisor. They won't have the photos or notes.\n" : "") + (!visit.sent ? "This visit has not been sent to Housecall Pro.\n" : visit.sent.key !== sendKey(visit) ? "This visit changed after it was sent to Housecall Pro.\n" : "") + (visit.photos.length ? "Its " + visit.photos.length + " photo(s) will be deleted from this device.\n" : "");
+    const handed = visit.handedOff === sendKey(visit), unsaved = visit.photos.filter((p) => !p.url).length;
+    const warn = (isSaved(visit) ? "" : !visit.sent ? "This visit has not been saved to the CRM.\n" : visit.sent.key !== sendKey(visit) ? "This visit changed after it was saved to the CRM.\n" : "")
+      + (visit.role === "setter" && visit.outcome !== "notfit" && !handed && !isSaved(visit) ? "The advisor won't have everything you noted.\n" : "")
+      + (unsaved ? unsaved + " photo(s) are only on this device and will be deleted.\n" : "");
     if (!window.confirm(warn + "End this visit and clear it from this device?")) return;
     clearPhotos().catch(() => {});
     setCoach(false);
