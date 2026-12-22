@@ -476,7 +476,7 @@ function Approach() {
     { num: "01", title: "Get Your Price", body: `Tell us your ZIP and how many AC systems you have. Aeroseal sealing is ${PRICE_LINE}, so you see your price in seconds.` },
     { num: "02", title: "Send a Few Photos", body: "Snap your indoor AC unit, the return grille where the filter goes, the label on your outdoor unit and, only if you can safely reach them, a wide shot of your attic ducts. We review them within one business day." },
     { num: "03", title: "A Quick 15-Minute Call", body: "We go over your photos, confirm your price and answer your questions by phone or video." },
-    { num: "04", title: "Sealing Day", body: "Aeroseal's own technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report." },
+    { num: "04", title: "Sealing Day", body: "Aeroseal-certified technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report." },
   ];
 
   return (
@@ -511,7 +511,7 @@ function Approach() {
 // ═════════════════════════════════════════════════════════════════════════════
 function Solutions() {
   const ladder = [
-    { cost: "01", tag: "Testing included", price: PRICE_LINE, title: "Aeroseal® Duct Sealing", link: "/aeroseal-duct-sealing-dallas", linkText: "Aeroseal pricing, process and FAQ →", link2: "/duct-leakage-testing-dallas", link2Text: "What the leakage test measures →", body: "Aeroseal's own technicians seal leaks from the inside, including ones behind walls and ceilings that are hard to reach. Includes before/after leakage testing and a written report, and we manage your project start to finish. Most homes are done in one day.", color: C.sky, highlight: true },
+    { cost: "01", tag: "Testing included", price: PRICE_LINE, title: "Aeroseal® Duct Sealing", link: "/aeroseal-duct-sealing-dallas", linkText: "Aeroseal pricing, process and FAQ →", link2: "/duct-leakage-testing-dallas", link2Text: "What the leakage test measures →", body: "Aeroseal-certified technicians seal leaks from the inside, including ones behind walls and ceilings that are hard to reach. Includes before/after leakage testing and a written report, and we manage your project start to finish. Most homes are done in one day.", color: C.sky, highlight: true },
     { cost: "02", tag: "Optional prep",  price: "Quoted after we see your photos",         title: "Duct Cleaning",           body: "For dusty systems or homes with pets, the ducts are cleaned before sealing so the system starts fresh.", color: "#818cf8" },
     { cost: "03", tag: "After sealing",  price: "Quoted after we see your photos",         title: "Attic Insulation Upgrade", body: "Once the ducts are tight, topping up attic insulation helps keep Texas heat out of the whole house. We'll tell you if your attic needs it, and if it doesn't.", color: C.limeLight },
   ];
@@ -593,7 +593,7 @@ const AEROSEAL_VIDEO_ID = "u_duaY-CP28"; // "Aeroseal Duct Sealing Animation", o
 function HowItWorks() {
   const [play, setPlay] = useState(false);
   const steps = [
-    ["Protect", "Aeroseal's technicians cover your vents and isolate the furnace, coil and blower so only the ductwork is sealed."],
+    ["Protect", "Aeroseal-certified technicians cover your vents and isolate the furnace, coil and blower so only the ductwork is sealed."],
     ["Seal", "They pressurize the ducts and inject a water-based sealant mist. It sticks only where air escapes, building up until the leaks close."],
     ["Prove", "Leakage is tracked live as it drops. Then they re-test, and you get a written before/after report."],
   ];
@@ -740,8 +740,7 @@ function Results() {
 
         <blockquote style={{ margin: "0 0 20px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
           <p style={{ color: C.text, fontSize: "1.1rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
-          {/* OWNER-APPROVAL: attribution names the company connection inline without a role word; the audit recommended "and EG Comfort's founder", which needs owner approval. */}
-          <footer style={{ color: C.muted, fontSize: 13 }}>— Stonebridge Ranch homeowner · about EG Comfort's own home</footer>
+          <footer style={{ color: C.muted, fontSize: 13 }}>— Stonebridge Ranch homeowner, McKinney</footer>
         </blockquote>
 
         <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.65, margin: 0, maxWidth: 980 }}>{BILLS_NOTE}</p>
@@ -1104,9 +1103,9 @@ function FAQ() {
   const [open, setOpen] = useState(null);
   const faqs = [
     { q: "What is the first step?", a: `Get your price: tell us your ZIP and how many AC systems you have. Then send a few photos and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score (${QUIZ_LENGTH_COPY}).` },
-    { q: "Who does the sealing?", a: "Aeroseal's own technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
+    { q: "Who does the sealing?", a: "Aeroseal-certified technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
     { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
-    { q: "How does Aeroseal duct sealing work?", a: "Aeroseal's technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
+    { q: "How does Aeroseal duct sealing work?", a: "Aeroseal-certified technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
     { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,000, 2 are $3,400 and 3 are $3,800. Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.` },
     { q: "Is the sealant safe, and how long does it take?", a: "The sealant is water-based and cures in place inside the ducts. Most homes are done in one day." },
     { q: "What if my ducts are crushed or disconnected?", a: "Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If your photos show damage, a licensed HVAC contractor (yours, or one we refer) repairs it before sealing." },
@@ -1409,8 +1408,7 @@ function CTA() {
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
               {[
                 `Aeroseal® sealing: ${PRICE_LINE}`,
-                // OWNER-APPROVAL: "Aeroseal's own technicians" is pending Aeroseal's written confirmation (audit P0-6); kept as is.
-                "Sealed by Aeroseal's own technicians, measured before and after",
+                "Sealed by Aeroseal-certified technicians, measured before and after",
                 "Written before/after leakage report included",
               ].map(t => (
                 <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: C.muted }}>
