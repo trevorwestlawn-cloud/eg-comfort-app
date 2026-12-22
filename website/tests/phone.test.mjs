@@ -13,7 +13,8 @@ test('every phone number on the static pages is the business number', () => {
   const f = formats(currentDigits())
   const phoneLike = /(?:\+1|1-)?\(?\b[2-9]\d{2}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g
   for (const file of siteFiles()) {
-    const text = readFileSync(file, 'utf8').replace(/google[0-9a-f]+\.html/g, '')
+    // llms.txt ends with the Nevada section, which carries the Nevada number.
+    const text = readFileSync(file, 'utf8').replace(/google[0-9a-f]+\.html/g, '').split('\n## Nevada')[0]
     for (const m of text.match(phoneLike) || []) {
       const d = m.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')
       assert.equal(d, currentDigits(), `${file}: unexpected number ${m}`)

@@ -7,10 +7,9 @@ export const PHONE_TEL = "+14698636262";
 
 // Nevada (Las Vegas Valley) number, used only on the Nevada pages (/las-vegas,
 // public/las-vegas/*.html and the Nevada section of llms.txt).
-// PLACEHOLDER: equal to the Texas number until the owner buys the Nevada
-// number. Then run: node scripts/set-phone.mjs --nv "(702) xxx-xxxx"
-export const PHONE_NV_DISPLAY = "(469) 863-6262";
-export const PHONE_NV_TEL = "+14698636262";
+// To change it: node scripts/set-phone.mjs --nv "(702) xxx-xxxx"
+export const PHONE_NV_DISPLAY = "(702) 659-2941";
+export const PHONE_NV_TEL = "+17026592941";
 
 // Optional Nevada license line for the Nevada footers. The owner decided
 // (Dec 2026) that no Nevada license is needed for this work, so these stay

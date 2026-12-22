@@ -72,7 +72,7 @@ test("Nevada phone: its own setting in business.js, used by the Nevada market", 
   assert.equal(formats(currentDigits("NV")).tel, PHONE_NV_TEL);
   assert.equal(MARKETS.NV.phoneDisplay, PHONE_NV_DISPLAY);
   assert.equal(MARKETS.TX.phoneDisplay, PHONE_DISPLAY);
-  assert.match(read(`${root}src/lib/business.js`), /PLACEHOLDER: equal to the Texas number until the owner buys/);
+  assert.notEqual(PHONE_NV_TEL, PHONE_TEL, "Nevada has its own number");
 });
 
 test("every phone on the Nevada pages and in llms.txt's Nevada section is the Nevada number", () => {
@@ -93,35 +93,36 @@ test("every phone on the Nevada pages and in llms.txt's Nevada section is the Ne
 });
 
 test("set-phone --nv changes only the Nevada number; the Texas run leaves Nevada alone", () => {
-  const same = formats("4698636262");
+  const txCur = formats(currentDigits("TX"));
+  const nvCur = formats(currentDigits("NV"));
   const nvNew = formats("7025550123");
   const txNew = formats("2145550123");
+  const esc = t => t.replace(/[()+]/g, "\\$&");
   const biz = read(`${root}src/lib/business.js`);
-  const bizNv = applyPhone(biz, `${root}src/lib/business.js`, "NV", same, nvNew);
+  const bizNv = applyPhone(biz, `${root}src/lib/business.js`, "NV", nvCur, nvNew);
   assert.match(bizNv, /PHONE_NV_DISPLAY = "\(702\) 555-0123"/);
   assert.match(bizNv, /PHONE_NV_TEL = "\+17025550123"/);
-  assert.match(bizNv, /PHONE_DISPLAY = "\(469\) 863-6262"/);
-  assert.match(bizNv, /PHONE_TEL = "\+14698636262"/);
+  assert.match(bizNv, new RegExp(`PHONE_DISPLAY = "${esc(txCur.display)}"`));
   assert.equal(currentDigits("NV", bizNv), "7025550123");
-  assert.equal(currentDigits("TX", bizNv), "4698636262");
-  const bizTx = applyPhone(biz, `${root}src/lib/business.js`, "TX", same, txNew);
+  assert.equal(currentDigits("TX", bizNv), currentDigits("TX"));
+  const bizTx = applyPhone(biz, `${root}src/lib/business.js`, "TX", txCur, txNew);
   assert.equal(currentDigits("TX", bizTx), "2145550123");
-  assert.equal(currentDigits("NV", bizTx), "4698636262");
+  assert.equal(currentDigits("NV", bizTx), currentDigits("NV"));
 
   const llms = llmsLive();
-  const llmsNv = applyPhone(llms, `${root}public/llms.txt`, "NV", same, nvNew);
+  const llmsNv = applyPhone(llms, `${root}public/llms.txt`, "NV", nvCur, nvNew);
   const [txPart, nvPart] = segments(llmsNv, "llms.txt");
-  assert.ok(nvPart.text.includes("(702) 555-0123") && !nvPart.text.includes("863-6262"));
-  assert.ok(txPart.text.includes("(469) 863-6262") && !txPart.text.includes("555-0123"));
-  const llmsTx = applyPhone(llms, `${root}public/llms.txt`, "TX", same, txNew);
-  assert.ok(segments(llmsTx, "llms.txt")[1].text.includes("(469) 863-6262"), "Texas run leaves the Nevada section");
+  assert.ok(nvPart.text.includes("(702) 555-0123") && !nvPart.text.includes(nvCur.display));
+  assert.ok(txPart.text.includes(txCur.display) && !txPart.text.includes("555-0123"));
+  const llmsTx = applyPhone(llms, `${root}public/llms.txt`, "TX", txCur, txNew);
+  assert.ok(segments(llmsTx, "llms.txt")[1].text.includes(nvCur.display), "Texas run leaves the Nevada section");
 
   const faq = read(NV_STATIC[1]);
-  const faqNv = applyPhone(faq, NV_STATIC[1], "NV", same, nvNew);
-  assert.ok(faqNv.includes('href="tel:+17025550123"') && faqNv.includes("(702) 555-0123") && !faqNv.includes("863-6262"));
-  assert.equal(applyPhone(faq, NV_STATIC[1], "TX", same, txNew), faq, "Texas run never touches Nevada pages");
+  const faqNv = applyPhone(faq, NV_STATIC[1], "NV", nvCur, nvNew);
+  assert.ok(faqNv.includes('href="tel:+17025550123"') && faqNv.includes("(702) 555-0123") && !faqNv.includes(nvCur.display));
+  assert.equal(applyPhone(faq, NV_STATIC[1], "TX", txCur, txNew), faq, "Texas run never touches Nevada pages");
   const txPricing = read(`${root}public/pricing.html`);
-  assert.equal(applyPhone(txPricing, `${root}public/pricing.html`, "NV", same, nvNew), txPricing, "Nevada run never touches Texas pages");
+  assert.equal(applyPhone(txPricing, `${root}public/pricing.html`, "NV", nvCur, nvNew), txPricing, "Nevada run never touches Texas pages");
 });
 
 test("Nevada FAQ: every question and answer is on /las-vegas/faq, in order, in the FAQPage schema too", () => {
