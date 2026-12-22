@@ -738,16 +738,31 @@ function Trust() {
 
         {/* Real home case study — measured before and after */}
         <div style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>Our own McKinney home · electric bills</div>
+          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>Our own McKinney home · a year of utility bills, before and after</div>
 
-          <p style={{ color: C.text, fontSize: 15, lineHeight: 1.7, margin: "0 0 12px" }}>
-            Our March electric use fell year over year after our ducts were sealed.
-          </p>
-          <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.7, margin: 0 }}>
-            That's one home and one month, not adjusted for weather, so we don't treat it as a typical result or promise a savings number. ENERGY STAR puts the gain from sealing and insulating ducts at up to about 20% of heating and cooling costs. The number we stand behind is the measured leakage drop above: 296 → 75 CFM.
-          </p>
+          <div className="eg-homecase" style={{ display: "grid", gap: 14, marginBottom: 24 }}>
+            {[
+              ["~$850 / yr", "less gas and electricity used, priced at our December 2026 utility rates"],
+              ["10% less gas", "per day, the year after sealing vs the year before (Atmos meter reads)"],
+              ["1,783 kWh less", "electricity, Jan–Nov 2026 vs Jan–Nov 2025 (7% lower)"],
+            ].map(([big, small]) => (
+              <div key={big} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 14, padding: "16px 18px" }}>
+                <div style={{ fontSize: "1.5rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.15 }}>{big}</div>
+                <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>{small}</div>
+              </div>
+            ))}
+          </div>
+
+          <blockquote style={{ margin: "0 0 20px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
+            <p style={{ color: C.text, fontSize: "1.1rem", lineHeight: 1.6, margin: "0 0 6px" }}>"No more cold spots, less dust, and our house is much more comfortable in every season."</p>
+            <footer style={{ color: C.muted, fontSize: 13 }}>EG Comfort owner, on their own home</footer>
+          </blockquote>
+
+          <div style={{ fontSize: 12, color: C.faint, lineHeight: 1.65 }}>
+            Sealed October 31, 2025. One home, owned by an EG Comfort owner. Bills compared as metered, not adjusted for weather: winter 2026 was milder than 2025, which helped the gas numbers, and the hotter summer of 2026 used more electricity than 2025. Dollar value = gas saved × $2.36 per CCF plus electricity saved × $0.156 per kWh, including taxes and fees on our December 2026 bills. Your home, weather and usage will differ; we don't promise a savings amount.
+          </div>
         </div>
-        <style>{`@media(max-width:600px){.eg-beforeafter-grid{grid-template-columns:1fr!important}}`}</style>
+        <style>{`@media(min-width:760px){.eg-homecase{grid-template-columns:repeat(3,1fr)}}`}</style>
       </div>
     </section>
   );
