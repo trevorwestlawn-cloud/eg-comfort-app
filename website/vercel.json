@@ -4,10 +4,6 @@
     { "source": "/about", "destination": "/", "permanent": false },
     { "source": "/how-it-works", "destination": "/aeroseal-duct-sealing-dallas", "permanent": false }
   ],
-  "functions": {
-    "api/read-bill.js": { "maxDuration": 120 },
-    "api/review-photos.js": { "maxDuration": 120 }
-  },
   "headers": [
     {
       "source": "/(.*)",
