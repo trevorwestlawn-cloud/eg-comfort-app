@@ -230,7 +230,7 @@ test("photos: GHL not configured -> email only, still ok", async () => {
   assert.equal(r.status, 200);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, FS);
-  assert.equal(calls[0].body.ghlStatus, "GHL not configured");
+  assert.equal(calls[0].body.ghlStatus, "not connected (email only)");
   assert.equal(calls[0].body._subject, "Photos received – Jane – 75070 – 2 systems (1 photo)");
 });
 

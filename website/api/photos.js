@@ -62,7 +62,8 @@ export async function handlePhotos(body, env = process.env) {
 
   let problems = [];
   let ghlOk = false;
-  if (!ghlConfigured(env)) problems = ["GHL not configured"];
+  const crm = ghlConfigured(env);
+  if (!crm) problems = [];
   else if (!p.cid) problems = ["no GHL contact id for this lead"];
   else {
     problems = await sendToGhl(p, photos, env);
@@ -80,7 +81,7 @@ export async function handlePhotos(body, env = process.env) {
       photoCount: String(photos.length),
       photos: photoLines(photos).join("\n"),
       reference: p.ref,
-      ghlStatus: problems.length ? problems.join(" | ") : "ok",
+      ghlStatus: !crm ? "not connected (email only)" : problems.length ? problems.join(" | ") : "ok",
     }, env);
   } catch (e) {
     console.error(`photos: ref=${p.ref} email failed: ${e.message}`);

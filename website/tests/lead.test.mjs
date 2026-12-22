@@ -130,6 +130,14 @@ test("GHL not configured goes straight to email (VITE_ name accepted)", async ()
   assert.equal(r.status, 200);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, FS);
+  assert.equal(calls[0].body._subject, "New website lead");
+  assert.equal(calls[0].body.ghlStatus, "not connected (email only)");
+});
+
+test("no CRM and email down returns 502", async () => {
+  responder = () => ({ status: 500 });
+  const r = await handleLead(LEAD, { FORMSPREE_ENDPOINT: FS });
+  assert.equal(r.status, 502);
 });
 
 test("everything down returns 502", async () => {

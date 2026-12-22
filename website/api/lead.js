@@ -256,7 +256,7 @@ export async function postFormspree(fields, env) {
 // Nevada leads get "[NV] " in front of every email subject.
 export const subjectFor = (lead, subject) => (lead.market === "NV" ? `[NV] ${subject}` : subject);
 
-export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
+export async function sendEmail(lead, env, meta, { subject, problems = [], crm = true }) {
   return postFormspree({
     _subject: subjectFor(lead, subject),
     market: MARKETS[lead.market],
@@ -267,7 +267,7 @@ export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
     smsServiceConsent: lead.smsService ? "yes" : "no",
     smsMarketingConsent: lead.smsMarketing ? "yes" : "no",
     consentRecord: consentRecord(lead, meta),
-    ghlStatus: problems.length ? problems.join(" | ") : "ok",
+    ghlStatus: !crm ? "not connected (email only)" : problems.length ? problems.join(" | ") : "ok",
   }, env);
 }
 
@@ -291,7 +291,8 @@ export async function handleLead(body, env = process.env, reqMeta = {}) {
   }
 
   const useGhl = ghlConfigured(env);
-  let problems = useGhl ? [] : ["GHL not configured"];
+  // No CRM connected: email is the delivery, not a fallback, so no "needs attention".
+  let problems = [];
   let contactCreated = false;
   let contactId = null;
 
@@ -310,11 +311,11 @@ export async function handleLead(body, env = process.env, reqMeta = {}) {
   }
 
   const alwaysEmail = (env.LEAD_EMAIL_COPY || "always") !== "fallback";
-  if (alwaysEmail || problems.length) {
+  if (alwaysEmail || problems.length || !useGhl) {
     const kind = lead.issue === ISSUE_LABELS.hvacPartner ? "New HVAC partner inquiry" : "New website lead";
     const subject = problems.length ? `${kind} (GHL needs attention)` : kind;
     try {
-      await sendEmail(lead, env, meta, { subject, problems });
+      await sendEmail(lead, env, meta, { subject, problems, crm: useGhl });
     } catch (e) {
       console.error(`lead: email copy failed: ${e.message}`);
       if (!contactCreated) return { status: 502, json: { ok: false, error: "unavailable" } };
