@@ -15,7 +15,7 @@ No message offers a free or on-site duct test as the first step. Leakage is meas
 - **Photo upload on the site: built, not merged** (branch `claude/pensive-babbage-45yr7g`). Until it is live, the confirmation screen asks people to email photos to admin@egcomfort.com.
 - **GoHighLevel side:** no sign in this repo or in Vercel that it has been set up.
 
-**Related documents, not merged yet.** `docs/launch/01-ghl-build-sheet.md` (branch `claude/pensive-babbage-45yr7g`) has the click-by-click GHL setup. `app/INTEGRATIONS.md` (branch `claude/nifty-shannon-d6atuw`) covers the in-home sales app. This plan uses the same pipeline, tags and message copy. Section 7 lists what must change in them.
+**Related documents, not merged yet.** `docs/launch/01-ghl-build-sheet.md` (branch `claude/pensive-babbage-45yr7g`) has the click-by-click GHL setup. `app/INTEGRATIONS.md` (branch `claude/nifty-shannon-d6atuw`) covers the in-home sales app. This plan uses the same pipeline, tags and message copy. Section 7 covers keeping them in step.
 
 The v2 API and compliance facts below came from GHL's public docs (sources at the end).
 
@@ -82,7 +82,7 @@ E4 "Photo Reminder"               (re-entry OFF, Stop on Response ON,
 6. **Who gets alerts and who answers leads** (names + phones/emails), and who owns the GHL login and the token.
 7. ⚖️ **Texas telephone-solicitation registration (SB 140, Bus. & Com. Code ch. 302).** Since Sept 2023 Texas treats texts as telephone solicitation; some sellers must register with the Secretary of State. Ask a lawyer whether an exemption covers texting people who asked to be contacted. Do this **before** turning on lead texts.
 8. ⚖️ **Lawyer review** of `/privacy.html` and `/terms.html`.
-9. ⚖️ **Missed-call text-back: yes or no?** The build sheet (E5) texts people who call and miss us. They never checked the consent box, so it breaks this plan's own rule. Recommendation: leave it **off** and out of the texting registration unless the lawyer approves it.
+9. ⚖️ **Missed-call text-back: yes or no?** This would text people whose call we miss (build sheet E5, marked off). They never checked the consent box, so it breaks this plan's own rule. Recommendation: leave it **off** and out of the texting registration unless the lawyer approves it.
 
 ## 4. Steps, in order
 
@@ -237,7 +237,7 @@ Until done, lead emails send from GHL's shared domain (sender rewritten to `…@
 
 ## 7. Before the other branches merge
 
-- **Build sheet:** add the `Visit booked` and `Follow-up` stages, email #1 (E2), and the `home-visit` / `visit-not-fit` exit in E4. Take the missed-call sentences out of F3 and F5 unless decision 9 is yes.
+- **Build sheet:** updated Dec 22, 2026 to match this plan. If you change stages, tags or message copy here, change them there too.
 - **Sales app:** its pipeline name and stages match section 4. It needs its own token and a `Home visits` calendar; see `app/INTEGRATIONS.md` on that branch.
 
 ## Sources
