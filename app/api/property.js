@@ -58,7 +58,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const customer = await hcp.searchCustomerByAddress(address);
+    const customer = await hcp.searchCustomerByAddress(address, (req.query && req.query.zip) || "");
     if (!customer) {
       res.status(404).json({
         error:      "No customer found at that address in Housecall Pro",

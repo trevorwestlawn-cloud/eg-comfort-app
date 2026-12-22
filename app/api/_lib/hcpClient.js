@@ -45,21 +45,38 @@ async function hcpRequest(path, options) {
   return data;
 }
 
+const STREET_WORDS = { street: "st", avenue: "ave", drive: "dr", lane: "ln", road: "rd", court: "ct", circle: "cir", boulevard: "blvd", place: "pl", trail: "trl", parkway: "pkwy", terrace: "ter", north: "n", south: "s", east: "e", west: "w" };
+function normalizeStreet(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/)
+    .map(function(w) { return STREET_WORDS[w] || w; }).join(" ");
+}
+function isSameCustomer(c, address, zip, lastName) {
+  const same = function(a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); };
+  if (lastName && c.last_name && !same(lastName, c.last_name)) return false;
+  return (c.addresses || []).some(function(a) {
+    if (normalizeStreet(a.street) !== normalizeStreet(address)) return false;
+    return !zip || !a.zip || String(a.zip).slice(0, 5) === String(zip).trim().slice(0, 5);
+  });
+}
+
 module.exports = {
+  isSameCustomer: isSameCustomer,
   isConfigured: isConfigured,
   hcpRequest:   hcpRequest,
 
-  // ---- Customer search by free-text query (typically address) ----
-  // Returns the first matching customer or null.
-  searchCustomerByAddress: async function(address) {
+  // ---- Customer search by street address ----
+  // Housecall Pro's search is fuzzy ("12 Test Ln" can return "112 Test Ln"), so
+  // only an exact street match counts, plus ZIP and last name when both are known.
+  // No match returns null, and the caller creates a new customer.
+  searchCustomerByAddress: async function(address, zip, lastName) {
     if (!address || !address.trim()) return null;
     const q = encodeURIComponent(address.trim());
     // Note: Housecall Pro's search endpoint shape may differ between
     // API versions. Adjust the path / query param name if your account
     // uses a different revision (see INTEGRATIONS.md).
-    const data = await hcpRequest("/customers?q=" + q + "&page_size=5");
+    const data = await hcpRequest("/customers?q=" + q + "&page_size=25");
     const list = data.customers || data.data || [];
-    return list.length > 0 ? list[0] : null;
+    return list.find(function(c) { return isSameCustomer(c, address, zip, lastName); }) || null;
   },
 
   // ---- Create customer ----

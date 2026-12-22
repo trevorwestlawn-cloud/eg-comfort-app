@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { SecTitle, fmt } from "./ui";
 import { PRICE_FIRST, PRICE_EXTRA, SYSTEM_CHOICES, sealingPrice, systemsLabel } from "./salesModel";
-import { savePhoto, loadPhoto, deletePhoto, clearPhotos, photoToText, photoFromText } from "./photoStore";
+import { savePhoto, loadPhoto, deletePhoto, photoToText, photoFromText } from "./photoStore";
 import { findProperty, createEstimate } from "./api";
 import {
   QUESTIONS, HOW_LONG, GOALS, STATIONS, foundIn, stationDone, whatWeHeard, lossEstimate,
-  buildPlan, planTotal, priceGaps, lineItems, visitNotes, familySummary, earliestSealDate, todoFor, visitFromFile, when,
+  buildPlan, planTotal, priceGaps, lineItems, visitNotes, familySummary, earliestSealDate, todoFor, visitFromFile, when, forSending, sendKey, systemsText,
 } from "./visit";
 
 // ---------------------------------------------------------------------------
@@ -46,22 +46,25 @@ function Photo({ photo, alt }) {
   return url ? <img src={url} alt={alt} /> : null;
 }
 
-function PhotoStrip({ visit, update, station }) {
-  const [state, setState] = useState({ busy: false, error: "" });
+function PhotoStrip({ visit, update, station, isCurrent, state, setState }) {
   const mine = visit.photos.filter((p) => p.station === station.id);
   async function add(e) {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     if (!files.length) return;
-    setState({ busy: true, error: "" });
-    let error = "";
-    for (const file of files) {
+    const problems = [];
+    let saved = 0;
+    for (const [i, file] of files.entries()) {
+      if (!isCurrent(visit.id)) return;
+      setState({ busy: "Saving " + (i + 1) + " of " + files.length + "…", error: "" });
       try {
         const id = await savePhoto(file);
+        if (!isCurrent(visit.id)) { deletePhoto(id).catch(() => {}); return; }
         update((v) => ({ photos: [...v.photos, { id, station: station.id }] }));
-      } catch (err) { error = (err && err.message) || "This photo could not be saved. Check the free space on this device."; }
+        saved++;
+      } catch (err) { problems.push(file.name + ": " + ((err && err.message) || "could not be saved")); }
     }
-    setState({ busy: false, error });
+    setState({ busy: false, error: problems.length ? station.title + ": saved " + saved + " of " + files.length + ". " + problems.join(" ") : "" });
   }
   function remove(id) {
     if (!window.confirm("Delete this photo?")) return;
@@ -78,12 +81,12 @@ function PhotoStrip({ visit, update, station }) {
           </div>
         ))}
         <label className="photo-add">
-          {state.busy ? "Saving…" : mine.length ? "Take another" : "Take photo"}
-          <input type="file" accept="image/*" capture="environment" disabled={state.busy} aria-label={"Take photo: " + station.photo} onChange={add} />
+          {state.busy ? state.busy : mine.length ? "Take another" : "Take photo"}
+          <input type="file" accept="image/*" capture="environment" disabled={Boolean(state.busy)} aria-label={"Take photo: " + station.photo} onChange={add} />
         </label>
         <label className="photo-add" style={{ background: "#fff", borderColor: "#CFCBC4", color: "#4A4A4A" }}>
           From library
-          <input type="file" accept="image/*" multiple disabled={state.busy} aria-label={"Choose from library: " + station.photo} onChange={add} />
+          <input type="file" accept="image/*" multiple disabled={Boolean(state.busy)} aria-label={"Choose from library: " + station.photo} onChange={add} />
         </label>
       </div>
       {state.error && <div className="alert" role="alert">{state.error}</div>}
@@ -95,8 +98,9 @@ function SystemCount({ visit, update }) {
   return (
     <>
       <div className="chips">
-        {SYSTEM_CHOICES.map((n) => <Chip key={n} on={visit.systemCount === n} onClick={() => update({ systemCount: n })}>{systemsLabel(n)}</Chip>)}
+        {SYSTEM_CHOICES.map((n) => <Chip key={n} on={visit.systemCount === n} onClick={() => update({ systemCount: n, exactSystems: "", finalPrice: "" })}>{systemsLabel(n)}</Chip>)}
       </div>
+      {visit.systemCount >= 5 && <div style={{ marginTop: 14 }}><Field label="Exactly how many?" type="number" min="5" max="20" inputMode="numeric" value={visit.exactSystems} onChange={(exactSystems) => update({ exactSystems, finalPrice: "" })} /></div>}
     </>
   );
 }
@@ -121,7 +125,6 @@ export function StartScreen({ onStart, onOpen }) {
       let data;
       try { data = JSON.parse(await file.text()); } catch { throw new Error("This isn't an EG Comfort visit file."); }
       const visit = visitFromFile(data, advisor.trim());
-      await clearPhotos().catch(() => {});
       for (const p of Array.isArray(data.photos) ? data.photos : []) {
         if (STATIONS.some((s) => s.id === p.station)) visit.photos.push({ id: await photoFromText(p.data), station: p.station });
       }
@@ -144,7 +147,7 @@ export function StartScreen({ onStart, onOpen }) {
           <p className="muted" style={{ marginBottom: 16 }}>Walk the home, build the plan with the family and agree on next steps.</p>
           <button className="btn primary" onClick={() => start("closer")}>Start as advisor</button>
           <label className="btn" style={{ position: "relative", display: "inline-flex", alignItems: "center", marginTop: 10 }}>
-            {busy ? "Opening…" : "Open a setter's visit"}
+            {busy ? "Opening, keep this page open…" : "Open a setter's visit"}
             <input type="file" accept=".txt,text/plain,application/json" disabled={busy} onChange={open} style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", cursor: "pointer" }} />
           </label>
           {error && <div className="alert" role="alert" style={{ marginTop: 12 }}>{error}</div>}
@@ -160,15 +163,23 @@ export function StartScreen({ onStart, onOpen }) {
 export function HomeScreen({ visit, update }) {
   const [lookup, setLookup] = useState({ busy: false, msg: "", ok: false });
   const set = (key) => (val) => update({ [key]: val });
+  // Anything a look-up filled in belongs to that address, so it goes when the address does.
+  const setAddress = (address) => { setLookup({ busy: false, msg: "", ok: false }); update((v) => ({ address, hcpCustomerId: null, lookedUp: false, ...(v.lookedUp ? { customerFirstName: "", customerLastName: "", customerEmail: "", customerPhone: "", squareFeet: "", yearBuilt: "" } : {}) })); };
+  const setName = (key) => (val) => update({ [key]: val, hcpCustomerId: null });
   async function find() {
+    const address = visit.address;
     setLookup({ busy: true, msg: "", ok: false });
     try {
-      const d = await findProperty(visit.address);
-      const name = (d.customerName || "").split(" ");
-      update((v) => ({
-        squareFeet: d.squareFeet || v.squareFeet, yearBuilt: d.yearBuilt || v.yearBuilt,
+      const d = await findProperty(address, visit.zip);
+      const name = (d.customerName || "").split(" "), lastName = name.slice(1).join(" "), typed = visit.customerLastName.trim();
+      if (typed && lastName && typed.toLowerCase() !== lastName.toLowerCase()) {
+        setLookup({ busy: false, ok: false, msg: "Housecall Pro has this address under a different last name, so nothing was filled in. This family will be added as a new customer." });
+        return;
+      }
+      update((v) => (v.address !== address ? {} : {
+        lookedUp: true, squareFeet: d.squareFeet || v.squareFeet, yearBuilt: d.yearBuilt || v.yearBuilt,
         hcpCustomerId: d.customerId || null,
-        customerFirstName: v.customerFirstName || name[0] || "", customerLastName: v.customerLastName || name.slice(1).join(" "),
+        customerFirstName: v.customerFirstName || name[0] || "", customerLastName: v.customerLastName || lastName,
         customerEmail: v.customerEmail || d.email || "", customerPhone: v.customerPhone || d.phone || "",
       }));
       setLookup({ busy: false, ok: true, msg: "Found in Housecall Pro. Check the details with the family." });
@@ -180,15 +191,15 @@ export function HomeScreen({ visit, update }) {
       {visit.setBy && <div className="ok">Opened from {visit.setBy}'s visit, with {visit.photos.length} photo{visit.photos.length === 1 ? "" : "s"}. Check with the family that it's still right: {whatWeHeard(visit).join("; ").toLowerCase() || "no problems noted"}.</div>}
       <div className="panel">
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 14 }}>
-          <div style={{ flex: "1 1 240px" }}><Field label="Street address" value={visit.address} onChange={(address) => update({ address, hcpCustomerId: null })} /></div>
+          <div style={{ flex: "1 1 240px" }}><Field label="Street address" value={visit.address} onChange={setAddress} /></div>
           <button className="btn" disabled={!visit.address.trim() || lookup.busy} onClick={find}>{lookup.busy ? "Looking…" : "Look up"}</button>
         </div>
         {lookup.msg && <div className={lookup.ok ? "ok" : "alert"} role="status">{lookup.msg}</div>}
         <div className="grid2">
           <Field label="City" value={visit.city} onChange={set("city")} />
           <Field label="ZIP" value={visit.zip} onChange={set("zip")} inputMode="numeric" />
-          <Field label="First name" value={visit.customerFirstName} onChange={set("customerFirstName")} />
-          <Field label="Last name" value={visit.customerLastName} onChange={set("customerLastName")} />
+          <Field label="First name" value={visit.customerFirstName} onChange={setName("customerFirstName")} />
+          <Field label="Last name" value={visit.customerLastName} onChange={setName("customerLastName")} />
           <Field label="Phone" type="tel" value={visit.customerPhone} onChange={set("customerPhone")} />
           <Field label="Email" type="email" value={visit.customerEmail} onChange={set("customerEmail")} />
         </div>
@@ -248,7 +259,8 @@ export function DiscoverScreen({ visit, update }) {
 // ---------------------------------------------------------------------------
 // 3. Look: guided home walk with photos
 // ---------------------------------------------------------------------------
-export function WalkScreen({ visit, update }) {
+export function WalkScreen({ visit, update, isCurrent }) {
+  const [photoState, setPhotoState] = useState({ busy: false, error: "" });
   const firstOpen = STATIONS.find((s) => !stationDone(visit, s.id));
   const [open, setOpen] = useState((firstOpen || STATIONS[0]).id);
   const index = STATIONS.findIndex((s) => s.id === open);
@@ -276,7 +288,7 @@ export function WalkScreen({ visit, update }) {
         <p style={{ fontSize: 18, lineHeight: 1.5, marginBottom: 10 }}>"{st.say}"</p>
         <p style={{ fontSize: 16, lineHeight: 1.55, marginBottom: 6 }}>{st.look}</p>
         <p className="muted">Photo: {st.photo}</p>
-        <PhotoStrip visit={visit} update={update} station={st} />
+        <PhotoStrip visit={visit} update={update} station={st} isCurrent={isCurrent} state={photoState} setState={setPhotoState} />
         {st.systems && (<div style={{ marginBottom: 16 }}><p className="q">How many AC systems does the home have?</p><SystemCount visit={visit} update={update} /></div>)}
         {st.findings.length > 0 && (
           <>
@@ -285,7 +297,7 @@ export function WalkScreen({ visit, update }) {
           </>
         )}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 20 }}>
-          <button className="btn primary" disabled={st.systems && !visit.systemCount} onClick={() => finish("done")}>
+          <button className="btn primary" disabled={st.systems && (!visit.systemCount || (visit.systemCount >= 5 && !(parseInt(visit.exactSystems, 10) >= 5)))} onClick={() => finish("done")}>
             {status === "done" ? "Checked" : photos ? "Done, next stop" : "Done without a photo"}
           </button>
           {st.skippable && <button className="btn" onClick={() => finish("skipped")}>{status === "skipped" ? "Skipped: not safe to enter" : "Skip: not safe to enter"}</button>}
@@ -329,7 +341,7 @@ export function FindingsScreen({ visit, update }) {
         <p className="q">What this means</p>
         <p style={{ fontSize: 16, lineHeight: 1.6 }}>{plan.repair ? "A damaged duct needs repair first. Then we can see whether sealing is still worth doing." : FIT_COPY[plan.fit]}</p>
       </div>
-      {!visit.systemCount && <div className="panel"><p className="q">How many AC systems does the home have?</p><SystemCount visit={visit} update={update} /></div>}
+      {(!visit.systemCount || visit.systemCount >= 5) && <div className="panel"><p className="q">How many AC systems does the home have?</p><SystemCount visit={visit} update={update} /></div>}
     </div>
   );
 }
@@ -349,7 +361,7 @@ function Extra({ name, title, visit, update, suggested, on }) {
   return (
     <div style={{ borderTop: "1px solid #E2DFDA", paddingTop: 10, marginTop: 10 }}>
       <Check on={on} onChange={(v) => update((p) => ({ [name]: { ...p[name], on: v } }))}>{title}{suggested ? " (suggested by what you saw)" : ""}</Check>
-      {on && <Field label={label} type="number" min="0" inputMode="decimal" value={visit[name].price} onChange={(price) => update((p) => ({ [name]: { ...p[name], price } }))} />}
+      {on && <Field label={label} type="number" min="0" step="1" inputMode="numeric" value={visit[name].price} onChange={(price) => update((p) => ({ [name]: { ...p[name], price } }))} />}
     </div>
   );
 }
@@ -394,9 +406,9 @@ export function SolutionScreen({ visit, update, goTo }) {
           <div className="plan-row" key={s.id}>
             <div className="plan-n">{i + 1}</div>
             <div style={{ flex: 1 }}>
-              <p style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{s.title}{s.id === "sealing" && visit.systemCount ? ", " + systemsLabel(visit.systemCount) : ""}</p>
+              <p style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{s.title}{s.id === "sealing" && visit.systemCount ? ", " + systemsText(visit) : ""}</p>
               <p className="muted">{s.detail}</p>
-              {s.id === "sealing" && visit.systemCount > 1 && visit.systemCount < 5 && <p className="muted">{fmt(PRICE_FIRST)} for the first system, {fmt(PRICE_EXTRA)} for each additional.</p>}
+              {s.id === "sealing" && visit.systemCount > 1 && !visit.finalPrice && <p className="muted">{fmt(PRICE_FIRST)} for the first system, {fmt(PRICE_EXTRA)} for each additional.</p>}
             </div>
             <b style={{ fontSize: 18, whiteSpace: "nowrap" }}>{s.id === "repair" ? "By others" : s.price ? fmt(s.price) : "To quote"}</b>
           </div>
@@ -413,7 +425,7 @@ export function SolutionScreen({ visit, update, goTo }) {
         <div className="panel" style={{ marginTop: 14 }}>
           <p className="q">AC systems</p>
           <SystemCount visit={visit} update={update} />
-          {visit.systemCount >= 5 && <div style={{ marginTop: 14 }}><Field label="Confirmed sealing price ($)" type="number" min={sealingPrice(5)} inputMode="decimal" value={visit.finalPrice} onChange={(finalPrice) => update({ finalPrice })} hint={"Starts at " + fmt(sealingPrice(5)) + " for 5 systems, plus " + fmt(PRICE_EXTRA) + " for each one after that."} /></div>}
+          {parseInt(visit.exactSystems, 10) >= 5 && <div style={{ marginTop: 14 }}><Field label="Confirmed sealing price, if different ($)" type="number" min={sealingPrice(visit.exactSystems)} step="1" inputMode="numeric" value={visit.finalPrice} onChange={(finalPrice) => update({ finalPrice })} hint={"List price for " + visit.exactSystems + " systems is " + fmt(sealingPrice(visit.exactSystems)) + "."} /></div>}
           <div style={{ height: 14 }} />
           <Extra name="cleaning" title="Duct cleaning" visit={visit} update={update} suggested={plan.suggestCleaning} on={plan.cleaning} />
           <Extra name="insulation" title="Attic insulation" visit={visit} update={update} suggested={plan.suggestInsulation} on={plan.insulation} />
@@ -427,17 +439,23 @@ export function SolutionScreen({ visit, update, goTo }) {
 // Sending and sharing (used by the setter hand-off and the decision)
 // ---------------------------------------------------------------------------
 function saveFiles(files) {
-  files.forEach((f) => { const a = document.createElement("a"), url = URL.createObjectURL(f); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });
+  // Browsers drop downloads that start all at once, so space them out.
+  files.forEach((f, i) => setTimeout(() => { const a = document.createElement("a"), url = URL.createObjectURL(f); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); }, i * 400));
 }
 
-function SendAndShare({ visit, update, blockers, handoff }) {
-  const [send, setSend] = useState({ busy: false, error: "" });
+function SendAndShare({ visit: full, update, blockers, handoff }) {
+  const visit = forSending(full);
+  const [error, setError] = useState("");
+  const busy = visit.sending === "busy", key = sendKey(full);
+  const changed = visit.sent && visit.sent.key !== key;
   const [note, setNote] = useState("");
   const canSend = visit.outcome !== "notfit";
 
   async function toHousecall() {
+    if (busy) return;
+    if (visit.sending === "unsure" && !window.confirm("The last try may have gone through. Check Housecall Pro for this estimate first. Send again anyway?")) return;
     if (visit.sent && !window.confirm("This visit was already sent. Sending again creates a second estimate. Continue?")) return;
-    setSend({ busy: true, error: "" });
+    update({ sending: "busy" }); setError("");
     try {
       const r = await createEstimate({
         customer: {
@@ -447,9 +465,8 @@ function SendAndShare({ visit, update, blockers, handoff }) {
         lineItems: lineItems(visit),
         notes: visitNotes(visit),
       });
-      update((v) => ({ sent: { at: Date.now(), id: r.estimateId || null, url: r.estimateUrl || null }, hcpCustomerId: r.customerId || v.hcpCustomerId }));
-      setSend({ busy: false, error: "" });
-    } catch (e) { setSend({ busy: false, error: e.message }); }
+      update((v) => ({ sending: null, sent: { id: r.estimateId || null, url: r.estimateUrl || null, key }, hcpCustomerId: r.customerId || v.hcpCustomerId }));
+    } catch (e) { update({ sending: e.unsure ? "unsure" : null }); setError(e.message); }
   }
   async function copy(text, done) {
     try { await navigator.clipboard.writeText(text); setNote(done); } catch { window.prompt("Copy this text:", text); }
@@ -472,7 +489,7 @@ function SendAndShare({ visit, update, blockers, handoff }) {
       try { await navigator.share({ files }); setNote("Photos shared."); return; } catch (e) { if (e.name === "AbortError") return; }
     }
     saveFiles(files);
-    setNote("Photos saved to this device's downloads.");
+    setNote("Downloading " + files.length + " of " + visit.photos.length + " photos. Check they all arrived before you end the visit.");
   }
 
   async function shareVisit() {
@@ -480,10 +497,10 @@ function SendAndShare({ visit, update, blockers, handoff }) {
     try {
       const photos = [];
       for (const p of visit.photos) { const data = await photoToText(p.id); if (data) photos.push({ station: p.station, data }); }
-      const file = new File([JSON.stringify({ app: "eg-comfort-visit", visit: { ...handoff, photos: [] }, photos })], "eg-visit.txt", { type: "text/plain" });
+      const file = new File([JSON.stringify({ app: "eg-comfort-visit", visit: { ...full, photos: [] }, photos })], "eg-visit.txt", { type: "text/plain" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
       else saveFiles([file]);
-      update({ handedOff: true });
+      update({ handedOff: key });
       setNote("Visit file ready with " + photos.length + " of " + visit.photos.length + " photos. The advisor opens it with \"Open a setter's visit\". It has the family's details, so send it only to them.");
     } catch (e) { setNote(e.name === "AbortError" ? "" : "The visit file could not be shared. Tap again, or share the photos instead."); }
   }
@@ -493,10 +510,12 @@ function SendAndShare({ visit, update, blockers, handoff }) {
       <p className="q">Finish the visit</p>
       {canSend && blockers.length > 0 && <div className="alert"><b>Before you send:</b><ul style={{ paddingLeft: 18 }}>{blockers.map((b) => <li key={b}>{b}</li>)}</ul></div>}
       {visit.sent && <div className="ok" role="status">Sent to Housecall Pro{visit.sent.id ? " (estimate " + visit.sent.id + ")" : ""}. {visit.sent.url && <a href={visit.sent.url} target="_blank" rel="noreferrer">Open the estimate</a>}</div>}
-      {send.error && <div className="alert" role="alert">{send.error} You can still copy the visit notes below.</div>}
+      {changed && <div className="alert" role="status">This visit changed after it was sent. Housecall Pro still has the earlier version.</div>}
+      {visit.sending === "unsure" && <div className="alert" role="alert">We didn't hear back, so the estimate may have been sent. Check Housecall Pro before trying again.</div>}
+      {error && <div className="alert" role="alert">{error} You can still copy the visit notes below.</div>}
       <div className="chips">
-        {canSend && <button className="btn primary" disabled={send.busy || blockers.length > 0} onClick={toHousecall}>{send.busy ? "Sending…" : visit.sent ? "Send again" : "Send to Housecall Pro"}</button>}
-        {handoff && canSend && <button className="btn dark" onClick={shareVisit}>{visit.handedOff ? "Pass to the advisor again" : "Pass visit to the advisor"}</button>}
+        {canSend && <button className="btn primary" disabled={busy || blockers.length > 0} onClick={toHousecall}>{busy ? "Sending…" : visit.sent ? "Send again" : "Send to Housecall Pro"}</button>}
+        {handoff && canSend && <button className="btn dark" onClick={shareVisit}>{visit.handedOff === key ? "Pass to the advisor again" : "Pass visit to the advisor"}</button>}
         <button className="btn" onClick={shareSummary}>Share summary with family</button>
         {visit.photos.length > 0 && <button className="btn" onClick={sharePhotos}>Share photos ({visit.photos.length})</button>}
         <button className="btn" onClick={() => copy(visitNotes(visit), "Visit notes copied.")}>Copy visit notes</button>
@@ -514,10 +533,8 @@ const nameGap = (v) => (!v.customerFirstName.trim() && !v.customerLastName.trim(
 // Setter: book the advisor
 // ---------------------------------------------------------------------------
 export function HandoffScreen({ visit, update }) {
-  const blockers = [...nameGap(visit), ...(!visit.systemCount ? ["Confirm how many AC systems the home has"] : visit.systemCount >= 5 ? priceGaps({ ...visit, cleaning: { on: false }, insulation: { on: false } }) : []), ...todoFor(visit, "handoff")];
+  const blockers = [...nameGap(visit), ...priceGaps(forSending(visit)), ...todoFor(visit, "handoff")];
   const plan = buildPlan(visit), notFit = visit.outcome === "notfit";
-  // The advisor quotes extras, so the setter's estimate carries sealing only.
-  const sealingOnly = { ...visit, cleaning: { on: false, price: "" }, insulation: { on: false, price: "" } };
   return (
     <div>
       <SecTitle sub={notFit ? "" : "Your home energy advisor goes over your photos and what we found, and gives you a plan and a price."}>{notFit ? "Thanks for having us" : "Let's set your next visit"}</SecTitle>
@@ -538,8 +555,8 @@ export function HandoffScreen({ visit, update }) {
         <Field label={visit.everyoneHere === false ? "Who else needs to be there?" : "Notes for the advisor"} value={visit.followUpReason} onChange={(followUpReason) => update({ followUpReason })} />
         <p className="muted" style={{ marginTop: 12 }}>So there are no surprises: sealing is {fmt(PRICE_FIRST)} for the first AC system and {fmt(PRICE_EXTRA)} for each additional system in the same home.</p>
       </div>}
-      {!notFit && visit.systemCount >= 5 && <div className="panel"><Field label="Confirmed sealing price ($)" type="number" inputMode="decimal" value={visit.finalPrice} onChange={(finalPrice) => update({ finalPrice })} hint={"At least " + fmt(sealingPrice(5)) + "."} /></div>}
-      <SendAndShare visit={sealingOnly} update={update} blockers={blockers} handoff={visit} />
+      {!notFit && (!visit.systemCount || visit.systemCount >= 5) && <div className="panel"><p className="q">How many AC systems does the home have?</p><SystemCount visit={visit} update={update} /></div>}
+      <SendAndShare visit={visit} update={update} blockers={blockers} handoff />
     </div>
   );
 }

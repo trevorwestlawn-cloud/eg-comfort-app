@@ -62,10 +62,10 @@ module.exports = async function handler(req, res) {
     let customerId = customer.customerId;
 
     if (!customerId) {
-      // Try to find by address first to avoid duplicates
+      // Reuse a customer only on the same street address and last name
       let existing = null;
       if (customer.address) {
-        try { existing = await hcp.searchCustomerByAddress(customer.address); }
+        try { existing = await hcp.searchCustomerByAddress(customer.address, customer.zip, customer.lastName); }
         catch (e) { /* swallow -- we'll create below if not found */ }
       }
       if (existing && existing.id) {

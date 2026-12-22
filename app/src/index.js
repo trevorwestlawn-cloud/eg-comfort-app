@@ -9,3 +9,8 @@ root.render(
     <App />
   </React.StrictMode>
 );
+
+// Keeps the app opening without signal. See public/sw.js.
+if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register(process.env.PUBLIC_URL + "/sw.js").catch(() => {}));
+}

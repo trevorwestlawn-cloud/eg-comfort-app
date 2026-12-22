@@ -7,12 +7,13 @@ export const SCORE_KEYS = ["comfort", "airflow", "bills", "runtime", "dust"];
 
 export function newVisit() {
   return {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
     role: null, // "setter" | "closer"
     step: 0,
     advisor: "",
     customerFirstName: "", customerLastName: "", customerEmail: "", customerPhone: "",
-    address: "", city: "", state: "TX", zip: "", hcpCustomerId: null,
-    squareFeet: "", yearBuilt: "", hasPool: false, systemCount: null,
+    address: "", city: "", state: "TX", zip: "", hcpCustomerId: null, lookedUp: false,
+    squareFeet: "", yearBuilt: "", systemCount: null, exactSystems: "",
     electricBill: "", gasBill: "",
     answers: {},
     rooms: "", howLong: "", tried: "", goal: "", everyoneHere: null,
@@ -25,9 +26,10 @@ export function newVisit() {
     sealDate: "", sealDateLater: false, followUpAt: "", followUpReason: "",
     priceToday: false,   // someone's missing, but they asked to see the price today
     wantsAnyway: false,  // we said sealing may not be needed and they still want it
-    handedOff: false,    // the setter passed the visit file to the advisor
+    handedOff: "",       // sendKey() when the setter passed the visit to the advisor
     setBy: "", setterEstimate: null,
-    sent: null,
+    sending: null,       // null | "busy" | "unsure" (no answer, may have gone through)
+    sent: null,          // { id, url, key }
   };
 }
 
@@ -162,18 +164,24 @@ export function buildPlan(visit) {
 
   const steps = [];
   if (repair) steps.push({ id: "repair", title: "Repair the damaged duct", detail: "Done by a licensed HVAC contractor: yours, or one we refer. Quoted by them. Sealing waits until this is finished." });
-  if (cleaning) steps.push({ id: "cleaning", title: "Clean the ducts", detail: "Before sealing, so the system starts fresh.", price: parseFloat(visit.cleaning.price) || 0 });
+  if (cleaning) steps.push({ id: "cleaning", title: "Clean the ducts", detail: "Before sealing, so the system starts fresh.", price: money(visit.cleaning.price) });
   steps.push({ id: "sealing", title: "Aeroseal® duct sealing", detail: "Aeroseal-certified technicians test, seal from the inside and re-test. You get a written before/after report.", price: sealingTotal(visit) });
-  if (insulation) steps.push({ id: "insulation", title: "Top up attic insulation", detail: "After the ducts are sealed.", price: parseFloat(visit.insulation.price) || 0 });
+  if (insulation) steps.push({ id: "insulation", title: "Top up attic insulation", detail: "After the ducts are sealed.", price: money(visit.insulation.price) });
 
   return { fit, repair, cleaning, insulation, suggestCleaning, suggestInsulation, steps };
 }
 
-// 5 or more systems needs a price the advisor has confirmed; list price is the floor.
+// 5 or more: list price for the exact count, unless a higher price was confirmed.
+export const MAX_PRICE = 25000;
+const money = (x) => Math.round(parseFloat(x) || 0);
+const exactCount = (visit) => (visit.systemCount >= 5 ? parseInt(visit.exactSystems, 10) || 0 : visit.systemCount || 0);
 export function sealingTotal(visit) {
-  if (!visit.systemCount) return 0;
-  if (visit.systemCount >= 5) return parseFloat(visit.finalPrice) || 0;
-  return sealingPrice(visit.systemCount);
+  const n = exactCount(visit);
+  return n ? money(visit.finalPrice && visit.systemCount >= 5 ? visit.finalPrice : sealingPrice(n)) : 0;
+}
+export function systemsText(visit) {
+  const n = exactCount(visit);
+  return n ? n + " system" + (n > 1 ? "s" : "") : visit.systemCount ? systemsLabel(visit.systemCount) : "";
 }
 
 export function planTotal(visit) {
@@ -184,9 +192,10 @@ export function planTotal(visit) {
 export function priceGaps(visit) {
   const plan = buildPlan(visit), gaps = [];
   if (!visit.systemCount) gaps.push("Confirm how many AC systems the home has");
-  else if (visit.systemCount >= 5 && sealingTotal(visit) < sealingPrice(5)) gaps.push("Enter the confirmed price for 5 or more systems");
-  if (plan.cleaning && !(parseFloat(visit.cleaning.price) > 0)) gaps.push("Enter the duct cleaning quote, or take cleaning out");
-  if (plan.insulation && !(parseFloat(visit.insulation.price) > 0)) gaps.push("Enter the insulation quote, or take insulation out");
+  else if (visit.systemCount >= 5 && !(exactCount(visit) >= 5 && exactCount(visit) <= 20)) gaps.push("Enter the exact number of systems (5 to 20)");
+  else if (sealingTotal(visit) < sealingPrice(exactCount(visit)) || sealingTotal(visit) > MAX_PRICE) gaps.push("Check the sealing price: it should be at least " + usd(sealingPrice(exactCount(visit))));
+  if (plan.cleaning && !(money(visit.cleaning.price) > 0 && money(visit.cleaning.price) <= MAX_PRICE)) gaps.push("Enter the duct cleaning quote, or take cleaning out");
+  if (plan.insulation && !(money(visit.insulation.price) > 0 && money(visit.insulation.price) <= MAX_PRICE)) gaps.push("Enter the insulation quote, or take insulation out");
   return gaps;
 }
 
@@ -194,11 +203,12 @@ export function lineItems(visit) {
   const plan = buildPlan(visit), items = [];
   plan.steps.forEach((s) => {
     if (s.id === "sealing") {
-      if (visit.systemCount >= 5) {
-        items.push({ label: "Aeroseal Duct Sealing (5+ systems)", unitPrice: sealingTotal(visit), qty: 1, note: "Before/after testing and written report included. Record the exact system count." });
+      const n = exactCount(visit);
+      if (sealingTotal(visit) !== sealingPrice(n)) {
+        items.push({ label: "Aeroseal Duct Sealing (" + n + " systems)", unitPrice: sealingTotal(visit), qty: 1, note: "Before/after testing and written report included." });
       } else {
         items.push({ label: "Aeroseal Duct Sealing: first system", unitPrice: PRICE_FIRST, qty: 1, note: "Before/after testing and written report included." });
-        if (visit.systemCount > 1) items.push({ label: "Aeroseal Duct Sealing: additional system", unitPrice: PRICE_EXTRA, qty: visit.systemCount - 1, note: "Same home." });
+        if (n > 1) items.push({ label: "Aeroseal Duct Sealing: additional system", unitPrice: PRICE_EXTRA, qty: n - 1, note: "Same home." });
       }
     }
     if (s.id === "cleaning") items.push({ label: "Duct Cleaning", unitPrice: s.price, qty: 1, note: "Before sealing." });
@@ -206,6 +216,24 @@ export function lineItems(visit) {
   });
   return items;
 }
+
+// ---------------------------------------------------------------------------
+// What gets sent. The advisor quotes extras, so a setter sends sealing only.
+// ---------------------------------------------------------------------------
+const OFF = { on: false, price: "" };
+export const forSending = (visit) => (visit.role === "setter" ? { ...visit, cleaning: OFF, insulation: OFF } : visit);
+// Changes when anything that was agreed or sent changes.
+export const termsKey = (visit) => JSON.stringify(lineItems(visit));
+export const sendKey = (visit) => termsKey(forSending(visit)) + visitNotes(forSending(visit));
+
+// Applies a change. Signed paperwork only covers the price it was signed for.
+export function applyPatch(visit, patch) {
+  const next = { ...visit, ...(typeof patch === "function" ? patch(visit) : patch) };
+  if ((visit.agreementSigned || visit.cancelNotice) && termsKey(visit) !== termsKey(next)) return { ...next, agreementSigned: false, cancelNotice: false };
+  return next;
+}
+
+export const isPast = (value) => Boolean(value) && new Date(value) < new Date();
 
 // ---------------------------------------------------------------------------
 // Steps and coaching. todo() lists what is still missing on each step.
@@ -262,6 +290,7 @@ const ALL_STEPS = {
       v.outcome === "sold" && !v.sealDate && !v.sealDateLater && !buildPlan(v).repair && "Pick a sealing date, or mark it to be confirmed",
       v.outcome === "sold" && !v.agreementSigned && "Get the written agreement signed",
       v.outcome === "sold" && !v.cancelNotice && "Give and explain the cancellation notice",
+      v.outcome === "followup" && isPast(v.followUpAt) && "Pick a follow-up time in the future",
       v.outcome === "followup" && !v.followUpAt && "Set a day and time for the next conversation",
     ],
     coach: { goal: "Ask, then be quiet. If it's a no for now, leave with a day and time.", say: "You told me what matters most. Sealing addresses the duct leaks, and the before and after tests show what changed. I can't promise it fixes every room.", ask: "Shall we get your sealing day on the calendar?" },
@@ -270,6 +299,7 @@ const ALL_STEPS = {
     label: "Book the advisor",
     todo: (v) => v.outcome === "notfit" ? [] : [
       !v.followUpAt && "Book the advisor's visit",
+      isPast(v.followUpAt) && "Pick a visit time in the future",
       v.everyoneHere === false && !v.followUpReason.trim() && "Note who else needs to be there",
     ],
     coach: { goal: "Your win is a booked time with everyone there. Don't try to close.", say: "I'll pass your photos and what you told me to our home energy advisor, so you won't have to start over.", ask: "When are you all home together this week?" },
@@ -338,7 +368,7 @@ export function visitNotes(visit) {
     (visit.role === "setter" ? "Setter visit" : "Home energy advisor visit") + (visit.advisor ? " by " + visit.advisor : ""),
     visit.setBy && "Set by " + visit.setBy + (visit.setterEstimate ? ". Replaces setter estimate " + visit.setterEstimate : ""),
     visit.outcome === "notfit" ? "Outcome: Not a fit" : visit.role === "setter" ? "Advisor visit: " + (visit.followUpAt ? when(visit.followUpAt) : "NOT BOOKED") : "Outcome: " + (OUTCOMES[visit.outcome] || "undecided"),
-    "Systems: " + (visit.systemCount ? systemsLabel(visit.systemCount) : "not confirmed"),
+    "Systems: " + (systemsText(visit) || "not confirmed"),
     "What they want most: " + (visit.goal || "not asked"),
     "Told us: " + (whatWeHeard(visit).join("; ") || "nothing noted") + (visit.howLong ? " (" + visit.howLong.toLowerCase() + ")" : ""),
     visit.tried.trim() && "Already tried: " + visit.tried.trim(),
@@ -353,7 +383,7 @@ export function visitNotes(visit) {
     visit.outcome === "sold" && "Written agreement signed: " + (visit.agreementSigned ? "yes" : "NO") + ". Cancellation notice given: " + (visit.cancelNotice ? "yes" : "NO"),
     visit.outcome === "sold" && "Preferred sealing date: " + (plan.repair ? "after the duct repair" : visit.sealDate ? when(visit.sealDate) : "to be confirmed"),
     visit.role !== "setter" && visit.outcome === "followup" && "Follow-up: " + (visit.followUpAt ? when(visit.followUpAt) : "NOT BOOKED"),
-    visit.followUpReason.trim() && "Note: " + visit.followUpReason.trim(),
+    visit.outcome !== "sold" && visit.followUpReason.trim() && "Note: " + visit.followUpReason.trim(),
   ].filter(Boolean).join("\n");
 }
 
@@ -367,7 +397,8 @@ export function familySummary(visit) {
   if (heard.length) lines.push("What you told us:", ...heard.map((h) => "- " + h), "");
   if (visit.goal) lines.push("What matters most to you: " + visit.goal.toLowerCase(), "");
   if (found.length) lines.push("What we saw:", ...found.map((f) => "- " + f.label + ": " + f.means), "");
-  if (plan.fit === "weak") lines.push("From what we saw, duct sealing may not be what your home needs right now.", "");
+  if (plan.fit === "weak" && sold) lines.push("We told you duct sealing may not be what your home needs right now, and you chose to go ahead.", "");
+  else if (plan.fit === "weak") lines.push("From what we saw, duct sealing may not be what your home needs right now.", "");
   if (showPlan) {
     lines.push("Your plan:", ...plan.steps.map((s, i) => (i + 1) + ". " + s.title + (s.price ? ": " + usd(s.price) : s.id === "repair" ? ": quoted by the contractor" : ": quote to follow")));
     if (!priceGaps(visit).length) lines.push("Total with EG Comfort" + (plan.repair ? ", not including the repair" : "") + ": " + usd(planTotal(visit)));
@@ -380,7 +411,7 @@ export function familySummary(visit) {
   if (sold) {
     lines.push("Next: " + (plan.repair ? "the duct repair, then we set your sealing day." : visit.sealDate ? "your preferred sealing day is " + when(visit.sealDate) + ". We'll confirm it with the technicians." : "we'll call to confirm your sealing day."));
     lines.push("You can cancel until midnight of the third business day after signing. See your cancellation notice.", "");
-  } else if (visit.followUpAt && visit.outcome !== "notfit") {
+  } else if (visit.followUpAt && (setter ? visit.outcome !== "notfit" : visit.outcome === "followup")) {
     lines.push((setter ? "Your home energy advisor visits: " : "We'll talk again: ") + when(visit.followUpAt), "");
   }
   lines.push("Leakage is measured before and after sealing, with a written report. Results vary from home to home; we don't promise a savings amount.", "", "Questions? (469) 863-6262, admin@egcomfort.com");
@@ -401,9 +432,9 @@ export function visitFromFile(data, advisor) {
   });
   if (!(out.systemCount >= 1 && out.systemCount <= 5)) out.systemCount = null;
   return {
-    ...out, role: "closer", step: 0, advisor, photos: [],
+    ...out, id: blank.id, role: "closer", step: 0, advisor, photos: [],
     setBy: out.advisor, setterEstimate: out.sent ? out.sent.id : null,
-    outcome: null, payment: null, sent: null, handedOff: false,
+    outcome: null, payment: null, sent: null, sending: null, handedOff: "",
     agreementSigned: false, cancelNotice: false, sealDate: "", sealDateLater: false,
     priceToday: false, wantsAnyway: false, followUpAt: "", followUpReason: "",
   };

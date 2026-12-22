@@ -4,15 +4,22 @@ const DB = "eg-visit", STORE = "photos", MAX_EDGE = 1600;
 
 function run(mode, fn) {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open(DB, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const tx = open.result.transaction(STORE, mode);
-      const req = fn(tx.objectStore(STORE));
-      tx.oncomplete = () => { open.result.close(); resolve(req.result); };
-      tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
-    };
+    // Some phones never answer when storage is full or blocked.
+    const timer = setTimeout(() => reject(new Error("This device's photo storage isn't responding.")), 10000);
+    const fail = (e) => { clearTimeout(timer); reject(e || new Error("This device can't store photos right now.")); };
+    try {
+      const open = indexedDB.open(DB, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+      open.onerror = open.onblocked = () => fail(open.error);
+      open.onsuccess = () => {
+        try {
+          const tx = open.result.transaction(STORE, mode);
+          const req = fn(tx.objectStore(STORE));
+          tx.oncomplete = () => { clearTimeout(timer); open.result.close(); resolve(req.result); };
+          tx.onerror = tx.onabort = () => { open.result.close(); fail(tx.error); };
+        } catch (e) { open.result.close(); fail(e); }
+      };
+    } catch (e) { fail(e); }
   });
 }
 

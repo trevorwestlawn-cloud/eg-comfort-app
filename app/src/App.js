@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
-import { newVisit, FLOWS, stepInfo, todoFor, CONCERNS } from "./visit";
+import { newVisit, applyPatch, sendKey, FLOWS, stepInfo, todoFor, CONCERNS } from "./visit";
 import { clearPhotos } from "./photoStore";
 import { StartScreen, HomeScreen, DiscoverScreen, WalkScreen, FindingsScreen, SolutionScreen, HandoffScreen, DecideScreen } from "./screens";
 import { TechnologyIntroScreen, RealExampleScreen } from "./learn";
@@ -15,7 +15,11 @@ const SCREENS = {
 // refresh in someone's living room loses nothing.
 const KEY = "eg-visit";
 function load() {
-  try { return { ...newVisit(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return newVisit(); }
+  try {
+    const v = { ...newVisit(), ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    // The page closed while an estimate was on its way; we never saw the answer.
+    return v.sending === "busy" ? { ...v, sending: "unsure" } : v;
+  } catch { return newVisit(); }
 }
 
 function Coach({ visit, update, id, todo, focus }) {
@@ -64,10 +68,26 @@ export default function App() {
     if (on) steps.current.scrollLeft = on.offsetLeft - steps.current.offsetLeft - 60;
   }, [visit.step, visit.role]);
 
-  const update = useCallback((patch) => setVisit((v) => ({ ...v, ...(typeof patch === "function" ? patch(v) : patch) })), []);
+  // Slow answers and late photos must never land in the next family's visit, so
+  // every change is tied to the visit that was open when it started.
+  const currentId = useRef(visit.id);
+  currentId.current = visit.id;
+  const isCurrent = useCallback((id) => currentId.current === id, []);
+  const visitId = visit.id;
+  const update = useCallback((patch) => setVisit((v) => (v.id === visitId ? applyPatch(v, patch) : v)), [visitId]);
+
+  // Browser Back moves one step back instead of leaving the app.
+  useEffect(() => {
+    window.history.replaceState({ visit: visitId, step: visit.step }, "");
+    const back = (e) => { if (e.state && e.state.visit === visitId) { update({ step: e.state.step }); setCoach(false); } };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [visitId, update]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const main = useRef(null);
 
   if (!visit.role) {
-    return <div className="app"><main className="main"><StartScreen onStart={(role, advisor) => { clearPhotos().catch(() => {}); setVisit({ ...newVisit(), role, advisor }); }} onOpen={setVisit} /></main></div>;
+    return <div className="app"><main className="main"><StartScreen onStart={(role, advisor) => setVisit({ ...newVisit(), role, advisor })} onOpen={setVisit} /></main></div>;
   }
 
   const flow = FLOWS[visit.role];
@@ -75,12 +95,16 @@ export default function App() {
   const id = flow[step];
   const Screen = SCREENS[id];
   const todo = todoFor(visit, id);
-  const go = (n) => { update({ step: n }); setCoach(false); window.scrollTo(0, 0); };
+  const go = (n) => {
+    if (n !== step) window.history.pushState({ visit: visit.id, step: n }, "");
+    update({ step: n }); setCoach(false); window.scrollTo(0, 0);
+    if (main.current) main.current.focus({ preventScroll: true });
+  };
   const last = step === flow.length - 1;
 
   function endVisit() {
-    const setterRisk = visit.role === "setter" && visit.outcome !== "notfit" && !visit.handedOff;
-    const warn = (setterRisk ? "You haven't passed this visit to the advisor. They won't have the photos or notes.\n" : "") + (visit.sent ? "" : "This visit has not been sent to Housecall Pro.\n") + (visit.photos.length ? "Its " + visit.photos.length + " photo(s) will be deleted from this device.\n" : "");
+    const setterRisk = visit.role === "setter" && visit.outcome !== "notfit" && visit.handedOff !== sendKey(visit);
+    const warn = (setterRisk ? "You haven't passed this visit to the advisor. They won't have the photos or notes.\n" : "") + (!visit.sent ? "This visit has not been sent to Housecall Pro.\n" : visit.sent.key !== sendKey(visit) ? "This visit changed after it was sent to Housecall Pro.\n" : "") + (visit.photos.length ? "Its " + visit.photos.length + " photo(s) will be deleted from this device.\n" : "");
     if (!window.confirm(warn + "End this visit and clear it from this device?")) return;
     clearPhotos().catch(() => {});
     setCoach(false);
@@ -103,14 +127,14 @@ export default function App() {
         </nav>
         {coach && <Coach visit={visit} update={update} id={id} todo={todo} focus={typeof coach === "string" ? coach : null} />}
       </header>
-      <main className="main">
+      <main className="main" ref={main} tabIndex={-1} aria-label={stepInfo(id).label} style={{ outline: "none" }}>
         {saveFailed && <div className="alert" role="alert">This device isn't saving the visit. Don't close or refresh this page until you've sent it.</div>}
-        <Screen visit={visit} update={update} goTo={(s) => go(flow.indexOf(s))} openCoach={setCoach} />
+        <Screen key={visit.id + id} visit={visit} update={update} isCurrent={isCurrent} goTo={(s) => go(flow.indexOf(s))} openCoach={setCoach} />
       </main>
       <footer className="foot">
         <div className="foot-row">
           <button className="btn" disabled={step === 0} onClick={() => go(step - 1)}>Back</button>
-          <button className="foot-left" onClick={() => setCoach(true)}>{todo.length ? todo.length + " left on this step" : ""}</button>
+          {todo.length ? <button className="foot-left" onClick={() => setCoach(true)}>{todo.length} left on this step</button> : <span className="foot-left" />}
           {last
             ? <button className="btn dark" onClick={endVisit}>End visit</button>
             : <button className="btn primary" onClick={() => go(step + 1)}>Next: {stepInfo(flow[step + 1]).label}</button>}

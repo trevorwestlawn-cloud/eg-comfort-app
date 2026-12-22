@@ -44,7 +44,7 @@
 .photo-add input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 
 .coach { background: #FBF4E0; border-bottom: 1px solid #D9C870; }
-.coach-in { max-width: 860px; margin: 0 auto; padding: 14px 16px; font-size: 15px; line-height: 1.55; color: #4A3B08; max-height: 60vh; overflow-y: auto; }
+.coach-in { max-width: 860px; margin: 0 auto; padding: 14px 16px; font-size: 15px; line-height: 1.55; color: #4A3B08; max-height: min(60vh, calc(100vh - 200px)); overflow-y: auto; }
 .coach-in p { margin: 0 0 8px; }
 .coach details { border-top: 1px solid #E6D9A3; }
 .coach summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
@@ -60,3 +60,10 @@
 .total b { font-size: 44px; line-height: 1.1; color: #14774F; }
 .alert { background: #FEF0E8; border: 1px solid #E9B796; color: #7A3312; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
 .ok { background: #E8F7F0; border: 1px solid #8FD0B4; color: #0F5E3E; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+/* Phones on their side: give the screen back to the content. */
+@media (max-height: 480px) {
+  .steps { display: none; }
+  .top-row { padding: 4px 16px; }
+  .foot-row { padding-top: 4px; padding-bottom: 4px; }
+  .coach-in { max-height: calc(100vh - 120px); }
+}
