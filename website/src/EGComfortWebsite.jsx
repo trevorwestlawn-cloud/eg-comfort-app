@@ -742,7 +742,7 @@ function Results() {
 
         <blockquote style={{ margin: "0 0 20px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
           <p style={{ color: C.text, fontSize: "1.1rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
-          <footer style={{ color: C.muted, fontSize: 13 }}>— Stonebridge Ranch homeowner, McKinney</footer>
+          <footer style={{ color: C.muted, fontSize: 13 }}>— From the EG Comfort owner’s own home, McKinney</footer>
         </blockquote>
 
         <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.65, margin: 0, maxWidth: 980 }}>{BILLS_NOTE}</p>
@@ -1084,7 +1084,7 @@ function ScoreTool() {
                   </div>
 
                   <BtnPrimary onClick={() => scrollTo("cta")} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get My Price</BtnPrimary>
-                  <a href="/savings-estimate" style={{ display: "block", textAlign: "center", color: C.sky, fontSize: 14, padding: "10px 0" }}>Want a closer number? Use your own bills</a>
+                  <a href="/savings-estimate" style={{ display: "block", textAlign: "center", color: C.sky, fontSize: 14, padding: "10px 0" }}>Try an estimate from your own bills</a>
                   <button onClick={reset} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", padding: "8px 0" }}>Retake quiz</button>
                 </div>
               )}
