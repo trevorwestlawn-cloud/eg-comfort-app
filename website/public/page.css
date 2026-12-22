@@ -63,3 +63,18 @@ header .row{flex-wrap:nowrap}
   .mbar .btn{height:48px;padding:0}
   body{padding-bottom:72px}
 }
+.price{font-size:2.4rem;font-weight:800;color:#f8fafc;line-height:1}
+.checks{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.checks li{padding-left:28px;position:relative;color:#cbd5e1}
+.checks li:before{content:"✓";position:absolute;left:0;color:#84cc16;font-weight:700}
+.cta-band{background:linear-gradient(135deg,rgba(14,165,233,.08) 0%,rgba(132,204,22,.06) 100%);border:1px solid rgba(56,189,248,.25);border-radius:24px;padding:40px;text-align:center}
+.rtable{width:100%;border-collapse:collapse;font-size:14px}
+.rtable caption{text-align:left;color:#94a3b8;font-size:13px;padding-bottom:6px}
+.rtable th,.rtable td{padding:11px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:right;color:#e2e8f0}
+.rtable th:first-child{text-align:left;font-weight:500}
+.rtable thead th{color:#94a3b8;font-weight:600}
+.rtable .good{color:#84cc16;font-weight:700}
+.rtable .total th,.rtable .total td{border-bottom:0;font-weight:700}
+.crumbs{margin-bottom:18px}
+.rtable .sub{display:block;color:#94a3b8;font-size:13px;font-weight:400;margin-top:3px;max-width:520px}
+.rtable td{white-space:nowrap}
