@@ -91,6 +91,13 @@ Create these under Contacts → **Tags** so they show in dropdowns. Spell them e
 | `sms-consent-marketing` | The person checked the optional marketing-text box |
 | `photos-received` | The person uploaded photos on the site |
 
+The in-home sales app (once it is live) adds these two, which stop the photo reminder. Create them now so E4 can use them:
+
+| Tag | Added when |
+|---|---|
+| `home-visit` | A home visit was saved in the sales app |
+| `visit-not-fit` | A visit ended as not a fit |
+
 **If photos arrive by email or text instead:** open the contact and add `photos-received` by hand. That moves the card and stops the reminder.
 
 **Hard rule:** no customer text ever goes to a contact without `sms-consent-service`. Promotions only to `sms-consent-marketing`.
@@ -104,13 +111,17 @@ Opportunities → **Pipelines** → **Create pipeline** → name `Aeroseal Jobs`
 1. New lead
 2. Photos received
 3. Call booked
-4. Sold
-5. Scheduled
-6. Sealed
-7. Report sent
-8. Lost
+4. Visit booked (only if a home visit is needed)
+5. Follow-up (they need more time)
+6. Sold
+7. Scheduled
+8. Sealed
+9. Report sent
+10. Lost
 
-Who moves cards: workflows move 1→2. People move every stage after that.
+Spell the stages exactly like this: the sales app finds them by name.
+
+Who moves cards: workflows move 1→2. The sales app moves cards to Visit booked, Follow-up, Sold or Lost when a visit is saved. People move everything else.
 
 ---
 
@@ -122,7 +133,8 @@ Customer-facing messages:
 - Texts only go to contacts with tag `sms-consent-service`. Every text action sits behind an **If/Else** on that tag.
 - The **first** text any contact gets includes "Reply STOP to opt out."
 - **Texts are blocked until A2P approval (section F).** Build the text actions now but leave them **off / in draft**. Emails work now.
-- Customer messages only Mon–Sat 9:00 AM–8:00 PM Central (Settings → **Time window** in the workflow).
+- Customer texts and reminders only Mon–Sat 9:00 AM–8:00 PM Central (Settings → **Time window** in the workflow). The E2 and E3 emails answer something the person just did, so they go out right away.
+- Every customer email ends with this footer, with GHL's unsubscribe link ON: `EG Comfort (Energy Guys Comfort, LLC) · [street address], [city], TX [ZIP] · [BUSINESS PHONE] · You're receiving this because you requested a price at egcomfort.com.`
 
 ### E1. "Website Lead – Team Alert"
 - **Trigger:** none needed. The website adds the contact to this workflow by API on **every** form submission, and again when photos are uploaded.
@@ -137,11 +149,31 @@ Customer-facing messages:
 
 **Why the opportunity is not created here:** this workflow runs on every submission and every photo upload. A "create opportunity" step here would make duplicate cards, or drag an existing card back to "New lead." The card is created once in E2.
 
-### E2. "New Lead – Pipeline Card"
+### E2. "New Lead – Card and Price Email"
 - **Trigger:** Contact Tag **added** = `website-lead`.
-- **Settings:** Allow re-entry **OFF** (runs once per person).
+- **Settings:** Allow re-entry **OFF** (runs once per person). No time window.
 - **Actions:**
   1. **Create Opportunity** → pipeline `Aeroseal Jobs`, stage `New lead`, name `{{contact.name}} – Aeroseal`, source `Website`. Allow duplicate opportunities **OFF**.
+  2. **Send Email** to the contact, right away:
+     Subject: `Your Aeroseal price and next step`
+     Body:
+     ```
+     Hi {{contact.first_name}},
+
+     Thanks for checking your price with EG Comfort. Aeroseal duct sealing is $3,000 for the first AC system and $400 for each additional system in the same home. That includes leakage tests before and after, and a written report.
+
+     Next step: if you haven't sent your photos yet, just reply to this email with these 4:
+
+     1. Your indoor unit (furnace or air handler)
+     2. The return grille where the filter goes
+     3. The label on your outdoor unit
+     4. Your attic ducts, only if you can safely reach them
+
+     We review them within one business day, then confirm your price on a quick 15-minute call. It only changes if your photos show a repair or cleaning is needed first, and we quote that before any work. Nobody comes to your home until you know the price.
+
+     EG Comfort
+     [BUSINESS PHONE]
+     ```
 
 ### E3. "Photos Received"
 - **Trigger:** Contact Tag **added** = `photos-received`.
@@ -156,7 +188,7 @@ Customer-facing messages:
 - **Settings:** Allow re-entry OFF. **Stop on response ON.** Time window Mon–Sat 9 AM–8 PM.
 - **Actions:**
   1. **Wait** 24 hours.
-  2. **If/Else:** contact has tag `photos-received` → **End** (they already sent them).
+  2. **If/Else:** contact has tag `photos-received`, `home-visit` or `visit-not-fit` → **End** (they already sent photos, or we've already visited).
   3. **If/Else:** contact has tag `sms-consent-service`
      - **Yes → Send SMS** (off until A2P approval):
        `Hi {{contact.first_name}}, it's EG Comfort. To confirm your Aeroseal price we just need 4 photos: your indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label, and attic ducts only if you can safely reach them. Reply here with the photos. Reply STOP to opt out.`
@@ -184,7 +216,11 @@ While texting is still blocked, route everyone to the email branch: temporarily 
 
 When photos come back by reply, someone adds `photos-received` by hand (section C2).
 
-### E5. "Missed Call Text-Back" (only after A2P approval)
+### E5. "Missed Call Text-Back" – leave OFF
+
+**Don't build this unless a lawyer approves it.** People who call us never checked the text consent box, so this breaks the hard rule in C2. The registration in section F leaves it out. If it's approved, tell Claude before you submit section F, so the description and opt-in answers cover it. The missed-call alerts to staff in A3 are fine and stay on.
+
+If approved, and only after A2P approval:
 - **Trigger:** **Call Status** = missed / no answer on `[BUSINESS PHONE]` (inbound calls only).
 - **Settings:** Allow re-entry ON, but add a filter or wait so a caller gets **at most one** text per day. Time window: any time is OK for a direct reply to a call, but Mon–Sat 8 AM–9 PM is safer.
 - **Actions:**
@@ -234,7 +270,7 @@ Choose **Customer Care** only if you decide never to send promotions. In that ca
 
 ### F3. Campaign description
 ```
-Energy Guys Comfort, LLC, doing business as EG Comfort (https://egcomfort.com), is a Texas residential company providing Aeroseal duct sealing with before-and-after duct leakage testing. We text homeowners who request a price through our website form and check an optional SMS consent box. Messages include replies to their request, requests for photos of their HVAC equipment, scheduling for a 15-minute call, appointment reminders and service updates. Callers who reach our voicemail may get one text reply to their call. Only contacts who separately check our optional marketing box receive occasional offers. Recipients can reply to reach our staff. We do not buy, sell or share phone numbers or use third-party lists.
+Energy Guys Comfort, LLC, doing business as EG Comfort (https://egcomfort.com), is a Texas residential company providing Aeroseal duct sealing with before-and-after duct leakage testing. We text homeowners who request a price through our website form and check an optional SMS consent box. Messages include replies to their request, requests for photos of their HVAC equipment, scheduling for a 15-minute call, appointment reminders and service updates. Only contacts who separately check our optional marketing box receive occasional offers. Recipients can reply to reach our staff. We do not buy, sell or share phone numbers or use third-party lists.
 ```
 
 ### F4. Sample messages
@@ -252,7 +288,7 @@ Service box text: "I agree to receive text messages from EG Comfort (Energy Guys
 
 Marketing box text: "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase."
 
-Links to our Privacy Policy (https://egcomfort.com/privacy) and SMS Terms (https://egcomfort.com/terms) sit directly under the checkboxes and in the site footer. We record the time, page and exact wording of each consent. People who call our business number and reach voicemail may receive one text reply to their call.
+Links to our Privacy Policy (https://egcomfort.com/privacy) and SMS Terms (https://egcomfort.com/terms) sit directly under the checkboxes and in the site footer. We record the time, page and exact wording of each consent.
 ```
 Attach a screenshot of the form with both boxes visible (unchecked).
 
@@ -287,8 +323,9 @@ Fees (passed through by GHL): one-time brand/campaign fees plus a small monthly 
    - [ ] Notes: form details with "Price shown: $3,400", plus the consent record; a second note listing the photo links.
    - [ ] All 3 phones got the Team Alert (email + app push), twice (form, then photos).
    - [ ] Opportunity in `Aeroseal Jobs` → now in **Photos received** (it started in New lead).
+   - [ ] Your own inbox got `Your Aeroseal price and next step`, then `We got your photos` (if you turned on the optional E3 email).
    - [ ] The backup email copy also arrived at admin@egcomfort.com.
-5. Submit the form a second time with the same phone. Check: Team Alert fires again, **no** second contact, **no** second opportunity.
+5. Submit the form a second time with the same phone. Check: Team Alert fires again, **no** second contact, **no** second opportunity, **no** second price email.
 6. Clean up: open the contact → **Delete** contact (this removes its opportunity). Tell Claude, so it can confirm the test photos are deleted from storage too.
 
 If anything fails, tell Claude what you saw. The lead is never lost: the backup email still arrives.
