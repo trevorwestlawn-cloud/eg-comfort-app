@@ -31,7 +31,7 @@ const METHOD_TEXT = { history: "12 months of usage", scaled: "A few months, scal
 const CONFIDENCE_TEXT = {
   good: "Good. We used a year of usage and your own rates.",
   medium: "Medium. Some numbers are approximate or use typical local figures.",
-  low: "Low. Treat this as a rough first look.",
+  low: "Low. Treat the numbers as a rough first look.",
 };
 
 const EMPTY_HOME = { heating: "", systems: "", acAge: "unknown", sqft: "", ducts: "unknown", history: "unknown", pool: false };
@@ -174,12 +174,12 @@ function Result({ result, systems }) {
       <h2>What {coversText(result)} costs you now</h2>
       <p className="est-spend">{spendText(result)}<small> a year</small></p>
       <p className="muted">Our estimate from your bills. It leaves out lights, appliances, hot water and fixed charges.</p>
-      <h3>Likely savings from sealing your ducts</h3>
+      <h3>Estimated savings from sealing your ducts</h3>
       <p className="est-range">{rangeText(result)}{result.high > 0 && <small> a year</small>}</p>
-      <p><strong>How sure we are:</strong> {CONFIDENCE_TEXT[result.confidence]}</p>
+      <p><strong>Quality of your bill data:</strong> {CONFIDENCE_TEXT[result.confidence]}</p>
       <div className="est-scroll">
         <table>
-          <thead><tr><th scope="col">Part</th><th scope="col">You spend now</th><th scope="col">Likely savings</th><th scope="col">Based on</th></tr></thead>
+          <thead><tr><th scope="col">Part</th><th scope="col">You spend now</th><th scope="col">Estimated savings</th><th scope="col">Based on</th></tr></thead>
           <tbody>
             {result.parts.map((p) => (
               <tr key={p.key}><th scope="row">{p.label}</th><td>{usd(p.cost[0])} – {usd(p.cost[1])}</td><td>{usd(p.savings[0])} – {usd(p.savings[1])}</td><td>{METHOD_TEXT[p.method]}</td></tr>

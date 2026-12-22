@@ -301,7 +301,8 @@ const usd = (n) => "$" + n.toLocaleString("en-US");
 
 export function rangeText(result) {
   if (result.high === 0) return "Little or none";
-  return result.low > 0 ? `${usd(result.low)} – ${usd(result.high)}` : `Up to ${usd(result.high)}`;
+  // Never "up to": people read that as what they will get.
+  return `${usd(result.low)} – ${usd(result.high)}`;
 }
 
 // Names only the parts that were estimated, so a missing bill can't make the
@@ -312,14 +313,14 @@ export function spendText({ spend: [low, high] }) {
   return low === high ? usd(high) : `${usd(low)} – ${usd(high)}`;
 }
 
-export const DISCLAIMER = "This is an estimate, not a quote or a promise of savings. Weather, rates and how you use your home all change the bill. We measure your duct leakage before and after sealing, so you see what changed.";
+export const DISCLAIMER = "This is an estimate, not a quote or a promise of savings. Weather, rates and how you use your home all change the bill. We measure your duct leakage before and after sealing, so you see how much it dropped. That test measures leakage, not bill savings.";
 
 export function summaryText(result) {
   if (!result || !result.ok) return "";
   const covers = coversText(result);
   return [
     `Estimated ${covers} cost now: ${spendText(result)} a year.`,
-    `Likely savings from duct sealing: ${rangeText(result)} a year (estimate from egcomfort.com).`,
+    `Estimated savings from duct sealing: ${rangeText(result)} a year (estimate from egcomfort.com).`,
     result.confidence === "low" ? "This is a rough first look. More months of bills would tighten it." : "",
     DISCLAIMER,
   ].filter(Boolean).join("\n\n");
