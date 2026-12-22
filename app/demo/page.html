@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>EG Comfort practice app</title>
+<meta name="claude:search" content="Practice version of the EG Comfort in-home sales app for setters and home energy advisors. Work through twelve made-up families with a practice guide: take photos, build a plan and price, answer concerns and finish the visit. Light layout with green buttons, made for phones and tablets. A training simulator; nothing is sent.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>/*APP_CSS*/</style>
+<style>
+.p-bar{background:#1c2b22;color:#fff;font:600 14px/1.35 system-ui,sans-serif;padding:6px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.p-bar button,dialog button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #c9c5bd;background:#fff;color:#1c2b22;cursor:pointer;white-space:nowrap}
+dialog{margin:auto;border:0;border-radius:14px;padding:0;width:min(720px,calc(100vw - 24px));max-height:88vh;overflow:auto;color:#1c1c1a;background:#fff;font:16px/1.55 system-ui,sans-serif}
+dialog::backdrop{background:rgba(20,30,24,.6)}
+dialog>div{padding:20px}
+dialog h2{font-size:24px;line-height:1.2;margin:0 0 8px}dialog h3{font-size:18px;margin:22px 0 8px}
+dialog p{margin:0 0 10px}dialog ol{padding-left:22px;margin:0 0 10px}
+dialog details{border-top:1px solid #e2dfd8;padding:4px 0}
+dialog summary{cursor:pointer;padding:10px 0;min-height:44px}
+dialog summary b{margin-right:8px}dialog summary span{display:block}dialog summary em{display:block;font-style:normal;font-weight:600;color:#14764d}
+dialog dl{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 16px;margin:0}dialog dt{font-weight:600}dialog dd{margin:0}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui,sans-serif;background:#f5f4f0;border-radius:8px;padding:14px;margin:0}
+dialog header{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #e2dfd8;padding:8px 12px 8px 20px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#p-say{position:fixed;left:16px;right:16px;bottom:96px;z-index:50;background:#1c2b22;color:#fff;border-radius:10px;padding:14px;font:16px/1.4 system-ui,sans-serif}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<div class="p-bar"><span>Practice version: made-up families, nothing is sent</span><button id="p-open" type="button">Practice guide</button></div>
+<div id="root"></div>
+<div id="p-say" role="status" hidden></div>
+<dialog id="p-guide" aria-label="Practice guide"><header><span>Practice guide</span><button class="p-close" type="button">Close</button></header><div>
+  <p id="p-count"></p>
+  <p>Work in pairs. One person plays the homeowner and uses the lines below. The other runs the visit in the app. Then swap. "End visit" is on the last step.</p>
+  <h3>Setters</h3>
+  <p>Tap "Start as setter", then search for the family by last name. Take photos of anything nearby. After you save, the visit shows under Booked visits on this device.</p>
+  <div id="p-setter"></div>
+  <h3>Advisors</h3>
+  <p>Tap the family under "Booked visits". The setter's answers and photos are already there.</p>
+  <div id="p-advisor"></div>
+  <h3>What's different here</h3>
+  <p>Everyone's practice stays on their own phone or tablet. There's no sign-in, the "are you sure?" questions are skipped, and emails, estimates and the CRM are pretend. Don't enter a real family's details.</p>
+  <h3>Start over</h3>
+  <p><button id="p-reset" type="button">Clear my practice</button></p>
+  <p id="p-reset-sure" hidden>This clears every practice visit and photo on this device. <button id="p-reset-yes" type="button">Yes, clear it</button></p>
+</div></dialog>
+<dialog id="p-record" aria-label="Practice CRM record"><header><span>Practice CRM</span><button class="p-close" type="button">Close</button></header><div id="p-record-body"></div></dialog>
+<script>window.DEMO_LOGO = "/*LOGO*/";</script>
+<script>
+/*FAMILIES*/
+/*PRACTICE*/
+</script>
+<script>/*APP_JS*/</script>
+</body></html>

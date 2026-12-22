@@ -32,6 +32,7 @@ npm install
 npm start                          # local app, without the api/ functions
 npm test -- --watchAll=false      # visit rules
 npm run test:api                   # sign-in and CRM functions, against a fake CRM
+npm run demo                       # practice version: dist/practice.html
 npm run build
 ```
 
