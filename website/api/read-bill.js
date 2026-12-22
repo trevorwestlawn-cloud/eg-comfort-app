@@ -4,8 +4,8 @@
 // The schema has no field for a name, address or account number, and no free
 // text, so that information can't come back even though it's on the page.
 
-const { z } = require("zod");
-const { parseFiles, askClaude, endpoint } = require("./_lib/intake");
+import { z } from "zod";
+import { parseFiles, askClaude, endpoint } from "./_intake.js";
 
 const Service = z.object({
   fuel: z.enum(["electric", "gas"]),
@@ -45,10 +45,10 @@ history: monthly usage from the usage table or bar chart, in the same unit, incl
 
 flags: only what the bill shows. Use "pages_missing" when it says there are more pages than you were given and a needed number is absent.`;
 
-// Numbers that can't be right become null so staff are asked for them.
+// Numbers that can't be right become null so the visitor is asked for them.
 const positive = (n, max) => (Number.isFinite(n) && n > 0 && n <= max ? n : null);
 
-function cleanBill(bill) {
+export function cleanBill(bill) {
   const services = bill.services
     .filter((s) => (s.fuel === "electric") === (s.unit === "kWh"))
     .map((s) => {
@@ -75,11 +75,9 @@ function cleanBill(bill) {
   return { isUtilityBill: bill.isUtilityBill && services.length > 0, services, flags: Array.from(new Set(bill.flags)) };
 }
 
-async function readBill(body, env, client) {
+export async function readBill(body, env, client) {
   const files = parseFiles(body, { allowPdf: true });
   return cleanBill(await askClaude({ files, label: "Page", system: SYSTEM, prompt: PROMPT, schema: Bill, env, client }));
 }
 
-module.exports = endpoint(readBill);
-module.exports.readBill = readBill;
-module.exports.cleanBill = cleanBill;
+export default endpoint(readBill);

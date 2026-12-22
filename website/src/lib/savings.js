@@ -31,6 +31,7 @@ export const MAX_BAND = 0.2;
 export const BANDS = {
   tight:   { label: "Already sealed, or ducts inside the living space", cooling: [0, 0.05],    heating: [0, 0.05] },
   typical: { label: "Typical attic ducts",                              cooling: [0.04, 0.16], heating: [0.03, 0.14] },
+  newer:   { label: "Ducts replaced in the last 10 years",              cooling: [0.01, 0.1],  heating: [0.01, 0.09] },
   leaky:   { label: "Visible leaks in attic ducts",                     cooling: [0.08, 0.2],  heating: [0.07, 0.18] },
   unknown: { label: "Can't tell yet",                                   cooling: [0.02, 0.16], heating: [0.02, 0.14] },
 };
@@ -50,9 +51,12 @@ const DEFAULTS = {
 
 // Yearly use per sq ft when no bill covers the season. Deliberately wide.
 const PER_SQFT = {
-  cooling:      [1.2, 2.7],   // kWh
-  heatElectric: [0.7, 4.0],   // kWh; heat pump to electric strips
-  heatGas:      [0.12, 0.45], // CCF
+  // kWh, by age of the AC. Ages only matter here: a real summer bill already
+  // reflects how efficient the system is.
+  cooling:   { new: [1.1, 2.1], mid: [1.3, 2.5], old: [1.6, 3.0], unknown: [1.2, 2.7] },
+  heatpump:  [0.7, 2.0],   // kWh
+  strips:    [1.6, 4.0],   // kWh
+  gas:       [0.12, 0.45], // CCF
 };
 
 // ---- small helpers -------------------------------------------------------
@@ -200,22 +204,24 @@ const roundMoney = (v) => Math.round(v / step(v)) * step(v);
 
 const SHAKY = ["hard_to_read", "estimated_reading", "pages_missing"];
 
-// home: { heating: "gas" | "electric" | "other", sqft, pool }
+// home: { heating: "gas" | "heatpump" | "strips" | "other",
+//         acAge: "new" | "mid" | "old" | "unknown", sqft, pool }
 // electric / gas: one service from /api/read-bill (or typed in), or null
 export function estimateSavings({ home, electric, gas, flags = [], condition = "unknown" }) {
+  const electricHeat = home.heating === "heatpump" || home.heating === "strips";
   const band = BANDS[condition] || BANDS.unknown;
   const sqft = home.sqft > 0 ? home.sqft : null;
   const notes = [];
   const missing = [];
   const parts = [];
   const solar = flags.includes("solar_or_buyback");
-  const waterHeat = home.heating === "electric" ? 220 : 0;
+  const waterHeat = electricHeat ? 220 : 0;
   const electricBase = sqft
     ? [sqft * 0.22 + waterHeat, sqft * 0.48 + waterHeat]
     : [500 + waterHeat, 1100 + waterHeat];
 
   const add = (key, label, service, fuel, table, perSqft, baseGuess, pool, pct) => {
-    const use = seasonalUse({ service, table, sqft, perSqft, baseGuess, pool, coolsToo: fuel === "electric", electricHeat: fuel === "electric" && home.heating === "electric" });
+    const use = seasonalUse({ service, table, sqft, perSqft, baseGuess, pool, coolsToo: fuel === "electric", electricHeat: fuel === "electric" && electricHeat });
     if (!use) { missing.push(key); return; }
     const rate = unitRate(service, fuel, flags);
     const cost = combine([use.range, rate.range]);
@@ -225,13 +231,13 @@ export function estimateSavings({ home, electric, gas, flags = [], condition = "
   if (solar) {
     missing.push("solar");
   } else if (electric) {
-    add("cooling", "Cooling", electric, "electric", CDD, PER_SQFT.cooling, electricBase, home.pool, band.cooling);
-    if (home.heating === "electric") add("heating", "Heating", electric, "electric", HDD, PER_SQFT.heatElectric, electricBase, false, band.heating);
+    add("cooling", "Cooling", electric, "electric", CDD, PER_SQFT.cooling[home.acAge] || PER_SQFT.cooling.unknown, electricBase, home.pool, band.cooling);
+    if (electricHeat) add("heating", "Heating", electric, "electric", HDD, PER_SQFT[home.heating], electricBase, false, band.heating);
   } else {
     missing.push("electric_bill");
   }
   if (home.heating === "gas") {
-    if (gas) add("heating", "Heating", gas, "gas", HDD, PER_SQFT.heatGas, [10, 25], false, band.heating);
+    if (gas) add("heating", "Heating", gas, "gas", HDD, PER_SQFT.gas, [10, 25], false, band.heating);
     else missing.push("gas_bill");
   }
 
@@ -241,18 +247,18 @@ export function estimateSavings({ home, electric, gas, flags = [], condition = "
   const undated = [electric, gas].some((b) => b && b.usage > 0 && !b.periodEnd);
   const approximate = flags.some((f) => SHAKY.includes(f)) || [electric, gas].some((b) => b && b.historySource === "read_from_chart");
   if (undated) notes.push("A bill has no end date, so its usage isn't counted yet. Add the last day of the billing period.");
-  if (solar) notes.push("The home has solar, so the electric bill doesn't show what the AC really uses. Electric savings are left out; work them out by hand.");
-  if (missing.includes("electric_bill")) notes.push("No electric bill yet, so cooling savings are left out.");
-  if (missing.includes("gas_bill")) notes.push("No gas bill yet, so heating savings are left out.");
-  if (missing.includes("cooling") || (cooling && cooling.method === "size")) notes.push("The electric bill has no summer month on it. Ask for a June-September bill, or a 12-month usage history from the customer's online account.");
-  if (missing.includes("heating") || (heating && heating.method === "size")) notes.push("There's no winter month to size heating. Ask for a December-February bill or a 12-month usage history.");
-  if ((missing.includes("cooling") || missing.includes("heating")) && !sqft) notes.push("Adding the home's square footage allows a rough estimate in the meantime.");
-  if (parts.some((p) => p.method === "scaled")) notes.push("Part of this is scaled up from a few months using normal DFW weather. Twelve months of usage would narrow it.");
-  if (parts.some((p) => p.rateWhy === "plan")) notes.push("This electric plan has credits, tiers or free periods, so a typical DFW rate was used. On a bill-credit plan, using less can lose the credit.");
-  if (parts.some((p) => p.rateWhy === "missing" || p.rateWhy === "implausible")) notes.push("A usable price per unit wasn't on the bill, so a typical DFW rate was used. Check the charges you entered.");
-  if (home.heating === "other") notes.push("Heating fuel isn't gas or electric, so heating savings are left out.");
-  if (condition === "unknown") notes.push("Duct condition isn't confirmed. Clear attic photos of the ducts and plenum would narrow the range.");
-  if (home.pool) notes.push("The pool pump also runs more in summer, so the low end is reduced. A gas pool heater can make gas heating look bigger than it is.");
+  if (solar) notes.push("With solar, your electric bill doesn't show what your AC really uses, so electric savings are left out.");
+  if (missing.includes("electric_bill")) notes.push("Add your electric bill to include cooling.");
+  if (missing.includes("gas_bill")) notes.push("Add your gas bill to include heating.");
+  if (missing.includes("cooling") || (cooling && cooling.method === "size")) notes.push("Your electric bill doesn't cover a summer month. A June to September bill, or 12 months of usage from your online account, would make this much more accurate.");
+  if (missing.includes("heating") || (heating && heating.method === "size")) notes.push("Your bill doesn't cover a winter month. A December to February bill, or 12 months of usage from your online account, would make this much more accurate.");
+  if ((missing.includes("cooling") || missing.includes("heating")) && !sqft) notes.push("Adding your home's square footage allows a rough estimate in the meantime.");
+  if (parts.some((p) => p.method === "scaled")) notes.push("We scaled up from a few months using normal Dallas–Fort Worth weather. Twelve months of usage would narrow the range.");
+  if (parts.some((p) => p.rateWhy === "plan")) notes.push("Your electric plan has credits, tiers or free hours, so we used a typical local rate. On a bill-credit plan, using less can cost you the credit. Check your plan's terms.");
+  if (parts.some((p) => p.rateWhy === "missing" || p.rateWhy === "implausible")) notes.push("We couldn't work out your price per unit, so we used a typical local rate. Check the charges you entered.");
+  if (home.heating === "other") notes.push("Heating savings are left out, because we can only estimate gas and electric heat.");
+  if (condition === "unknown") notes.push("We don't know much about your ducts yet, so the range is wide.");
+  if (home.pool) notes.push("Your pool pump also runs more in summer, so we lowered the bottom of the range. A gas pool heater can make heating look bigger than it is.");
 
   if (!parts.length) return { ok: false, parts, missing, notes };
 
@@ -267,45 +273,43 @@ export function estimateSavings({ home, electric, gas, flags = [], condition = "
   const confidence = !complete || parts.some((p) => p.method === "size") ? "low"
     : parts.every((p) => p.method === "history" && p.rateFromBill) && condition !== "unknown" && !approximate ? "good"
     : "medium";
-  const creditPlan = parts.some((p) => p.rateWhy === "plan");
-  return { ok: true, creditPlan, low, high, complete, confidence, condition, parts, missing, notes };
+  return { ok: true, low, high, complete, confidence, condition, parts, missing, notes };
 }
 
-// ---- duct condition from the photo review ----------------------------------
+// ---- duct condition ----------------------------------------------------------
 
-const BREACHES = ["disconnected_duct", "open_gap_or_hole", "torn_inner_liner", "failed_tape_at_joint", "open_plenum_seam"];
-
-// Suggests a condition for staff to confirm. Clean-looking ducts are never
-// called tight: in field studies some of the leakiest systems looked fine.
-export function conditionFromPhotos(review) {
-  if (!review) return "unknown";
-  const has = (sign, certainty) => review.signs.some((s) => s.sign === sign && (!certainty || s.certainty === certainty));
-  if (review.ductLocation === "conditioned_space") return "tight";
-  if (BREACHES.some((b) => has(b, "clear"))) return "leaky";
-  if (has("mastic_or_sealant_present", "clear")) return "unknown";
-  if (review.ductLocation === "vented_attic") return "typical";
-  return "unknown";
+// ducts: where they run, "attic" | "inside" | "unknown"
+// history: "sealed" | "replaced" | "leaks_found" | "never" | "unknown"
+// Photos only help place the ducts. A leak a visitor's photo seems to show is
+// listed for them, but it doesn't raise the number until a person has checked.
+export function ductCondition({ ducts, history, review }) {
+  if (history === "leaks_found") return "leaky";
+  if (history === "sealed") return "tight";
+  const place = ducts && ducts !== "unknown" ? ducts
+    : review && review.ductLocation === "vented_attic" ? "attic"
+    : review && review.ductLocation === "conditioned_space" ? "inside" : "unknown";
+  if (place === "inside") return "tight";
+  if (history === "replaced") return "newer";
+  return place === "attic" ? "typical" : "unknown";
 }
 
-// ---- wording the customer sees ----------------------------------------------
+// ---- plain-text copy of the result ---------------------------------------------
 
 const usd = (n) => "$" + n.toLocaleString("en-US");
 
-export function customerMessage(result, { firstName = "", sentPhotos = true } = {}) {
-  if (!result || !result.ok || !(result.high > 0)) return "";
-  const hi = firstName ? `Hi ${firstName}, thanks` : "Thanks";
+export function rangeText(result) {
+  if (result.high === 0) return "Little or none";
+  return result.low > 0 ? `${usd(result.low)} – ${usd(result.high)}` : `Up to ${usd(result.high)}`;
+}
+
+export const DISCLAIMER = "This is an estimate, not a quote or a promise of savings. Weather, rates and how you use your home all change the bill. We measure your duct leakage before and after sealing, so you see what changed.";
+
+export function summaryText(result) {
+  if (!result || !result.ok) return "";
   const covers = result.parts.map((p) => p.label.toLowerCase()).sort().join(" and ");
-  const range = result.low > 0
-    ? `a likely range is about ${usd(result.low)} to ${usd(result.high)} a year in lower ${covers} costs`
-    : `we'd expect up to about ${usd(result.high)} a year in lower ${covers} costs, and possibly very little`;
-  const ownRates = result.parts.every((p) => p.rateFromBill);
-  const basis = result.confidence === "low"
-    ? "This is a rough first look, because we don't have enough of the year's usage yet. More months of bills would tighten it."
-    : `We worked from the usage on your own bills, ${ownRates ? "the rates you pay" : "typical local rates"}${result.condition === "unknown" ? ". We haven't confirmed the condition of your ducts yet, so the range is wide." : " and what we know about your ducts so far."}`;
   return [
-    `${hi} for sending your ${sentPhotos ? "photos and bills" : "bills"}. If your ducts were sealed, ${range}.`,
-    basis,
-    "This is an estimate, not a promise. Weather, rates and how you use your home all change the bill. We measure your duct leakage before and after sealing, so you see what changed.",
-    result.creditPlan ? "One thing to check: your electric plan seems to have usage-based credits or free hours. Using less can change those credits, so look at your plan's terms." : "",
+    `Duct sealing savings estimate from egcomfort.com: ${rangeText(result)} a year in ${covers} costs.`,
+    result.confidence === "low" ? "This is a rough first look. More months of bills would tighten it." : "",
+    DISCLAIMER,
   ].filter(Boolean).join("\n\n");
 }

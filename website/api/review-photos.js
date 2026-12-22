@@ -1,11 +1,10 @@
 // POST /api/review-photos   { files: [{ mediaType, data(base64) }] }
 //
 // Looks at customer photos of ducts and equipment and lists what is visible.
-// It never estimates savings or leakage: src/lib/savings.js does the math, and
-// staff confirm the duct condition before a number is shown.
+// The page shows the list but never raises the savings estimate because of it.
 
-const { z } = require("zod");
-const { parseFiles, askClaude, endpoint } = require("./_lib/intake");
+import { z } from "zod";
+import { parseFiles, askClaude, endpoint } from "./_intake.js";
 
 const SIGNS = [
   // Visible breaches: air can get out (or attic air in) here.
@@ -44,7 +43,7 @@ ductLocation: "vented_attic" when ducts run through an attic with insulation on 
 
 retake: photos worth asking the customer for, if the ones given don't show the ducts well.`;
 
-async function reviewPhotos(body, env, client) {
+export async function reviewPhotos(body, env, client) {
   const files = parseFiles(body, { allowPdf: false });
   const r = await askClaude({ files, label: "Photo", system: SYSTEM, prompt: PROMPT, schema: Review, env, client });
   const inRange = (x) => x.photo >= 1 && x.photo <= files.length;
@@ -56,5 +55,4 @@ async function reviewPhotos(body, env, client) {
   };
 }
 
-module.exports = endpoint(reviewPhotos);
-module.exports.reviewPhotos = reviewPhotos;
+export default endpoint(reviewPhotos);

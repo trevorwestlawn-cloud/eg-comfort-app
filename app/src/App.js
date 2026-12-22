@@ -1379,7 +1379,6 @@ function CoverScreen({ onNext }) {
         <button onClick={onNext} style={Object.assign({ alignSelf: "flex-start", borderRadius: T.radiusSm, padding: "16px 44px", fontFamily: T.sans, fontSize: 15, fontWeight: 700, letterSpacing: "0.02em" }, gradBtn(false))}>
           Let's take a look
         </button>
-        <a href="#/savings" style={{ marginTop: 18, fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.accent }}>Staff: savings estimate from bills and photos</a>
       </div>
       {/* Feature pills */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>

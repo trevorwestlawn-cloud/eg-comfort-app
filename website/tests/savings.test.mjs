@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { estimateSavings, conditionFromPhotos, customerMessage, toBaseUnit, BANDS, MAX_BAND } from "../src/savings.js";
+import { estimateSavings, ductCondition, summaryText, rangeText, toBaseUnit, BANDS, MAX_BAND } from "../src/lib/savings.js";
 
 const hist = (year, values) => values.map((usage, i) => ({ month: `${year}-${String(i + 1).padStart(2, "0")}`, usage }));
 
@@ -50,7 +50,7 @@ test("a December electric bill can't size cooling by itself", () => {
 
 test("all-electric home gets cooling and heating from one bill", () => {
   const e = { fuel: "electric", unit: "kWh", periodEnd: "2026-08-20", periodDays: 30, usage: 2400, currentCharges: 330, fixedCharges: 10, history: hist(2026, [2300, 2000, 1500, 1100, 1200, 1700, 2200, 2400]) .concat([{ month: "2025-09", usage: 2100 }, { month: "2025-10", usage: 1400 }, { month: "2025-11", usage: 1150 }, { month: "2025-12", usage: 1900 }]) };
-  const r = estimateSavings({ home: { heating: "electric", sqft: 2400 }, electric: e, condition: "typical" });
+  const r = estimateSavings({ home: { heating: "heatpump", sqft: 2400 }, electric: e, condition: "typical" });
   assert.deepEqual(r.parts.map((p) => p.key), ["cooling", "heating"]);
 });
 
@@ -72,35 +72,35 @@ test("units: MCF and therms match CCF", () => {
   assert.ok(Math.abs(toBaseUnit(103.6, "therms") - 100) < 1e-9);
 });
 
-test("photos: only a clear breach means leaky, and clean-looking is never tight", () => {
-  const rev = (signs, ductLocation = "vented_attic") => ({ signs: signs.map(([sign, certainty]) => ({ sign, certainty })), ductLocation });
-  assert.equal(conditionFromPhotos(rev([["disconnected_duct", "clear"]])), "leaky");
-  assert.equal(conditionFromPhotos(rev([["disconnected_duct", "possible"]])), "typical");
-  assert.equal(conditionFromPhotos(rev([["crushed_or_kinked_duct", "clear"], ["torn_outer_jacket", "clear"]])), "typical");
-  assert.equal(conditionFromPhotos(rev([])), "typical");
-  assert.equal(conditionFromPhotos(rev([], "cannot_tell")), "unknown");
-  assert.equal(conditionFromPhotos(rev([["mastic_or_sealant_present", "clear"]])), "unknown");
-  assert.equal(conditionFromPhotos(null), "unknown");
+test("ducts: answers win, photos only help place them, and never raise the number", () => {
+  const leakyPhoto = { ductLocation: "vented_attic", signs: [{ sign: "disconnected_duct", certainty: "clear" }] };
+  const c = (ducts, history, review = null) => ductCondition({ ducts, history, review });
+  assert.equal(c("attic", "never"), "typical");
+  assert.equal(c("unknown", "unknown"), "unknown");
+  assert.equal(c("unknown", "unknown", leakyPhoto), "typical");
+  assert.equal(c("inside", "never", leakyPhoto), "tight");
+  assert.equal(c("attic", "sealed"), "tight");
+  assert.equal(c("attic", "replaced"), "newer");
+  assert.equal(c("attic", "leaks_found"), "leaky");
 });
 
-test("customer wording: a range, no promise", () => {
-  const m = customerMessage(estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" }), { firstName: "Sam" });
-  assert.match(m, /Hi Sam/);
-  assert.match(m, /not a promise/);
-  assert.doesNotMatch(m, /guarantee|will save/i);
+test("copied summary: a range, no promise", () => {
+  const r = estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" });
+  assert.match(summaryText(r), /not a quote or a promise/);
+  assert.doesNotMatch(summaryText(r), /guarantee|will save/i);
+  assert.equal(rangeText({ low: 0, high: 0 }), "Little or none");
 });
 
-test("customer wording matches what was used", () => {
-  const plan = estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, flags: ["bill_credit_or_tiered_plan"], condition: "typical" });
-  const m = customerMessage(plan, { sentPhotos: false });
-  assert.match(m, /typical local rates/);
-  assert.doesNotMatch(m, /photos/);
-  assert.equal(customerMessage({ ...plan, low: 0, high: 0 }), "");
+test("AC age only matters when no bill covers summer", () => {
+  const dec = { unit: "kWh", periodEnd: "2026-12-10", periodDays: 30, usage: 900, currentCharges: 130, fixedCharges: 10, history: [] };
+  const run = (acAge, electric) => estimateSavings({ home: { heating: "other", sqft: 2400, acAge }, electric, condition: "typical" }).parts[0].use;
+  assert.ok(run("old", dec)[1] > run("new", dec)[1]);
+  assert.deepEqual(run("old", ownElec), run("new", ownElec));
 });
 
 test("all-electric: a summer month isn't mistaken for the heating baseline", () => {
   const e = { unit: "kWh", periodEnd: "2026-01-20", periodDays: 30, usage: 3000, currentCharges: 400, fixedCharges: 10, history: [] };
-  const heat = (history) => estimateSavings({ home: { heating: "electric" }, electric: { ...e, history }, condition: "typical" }).parts.find((p) => p.key === "heating").use;
+  const heat = (history) => estimateSavings({ home: { heating: "heatpump" }, electric: { ...e, history }, condition: "typical" }).parts.find((p) => p.key === "heating").use;
   assert.deepEqual(heat([{ month: "2025-08", usage: 2800 }]), heat([]));
 });
 
@@ -110,7 +110,7 @@ test("all-electric history recovers known cooling and heating loads", () => {
   const at = (t, i) => (t[i] + t[(i + 11) % 12]) / 2;
   const total = (t) => t.reduce((a, b) => a + b, 0);
   const history = hist(2026, HDD.map((_, i) => 900 + (4300 * at(CDD, i)) / total(CDD) + (2900 * at(HDD, i)) / total(HDD)));
-  const r = estimateSavings({ home: { heating: "electric" }, electric: { unit: "kWh", history }, condition: "typical" });
+  const r = estimateSavings({ home: { heating: "heatpump" }, electric: { unit: "kWh", history }, condition: "typical" });
   const [cool, heat] = r.parts.map((p) => p.use);
   assert.ok(cool[0] < 4300 && cool[1] > 4300 && heat[0] < 2900 && heat[1] > 2900, `${cool} ${heat}`);
 });

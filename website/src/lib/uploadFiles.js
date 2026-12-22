@@ -33,7 +33,7 @@ async function shrink(file, maxEdge) {
   } catch (e) {
     if (!isHeic(file)) throw e;
     // Safari opens HEIC itself; other browsers need the converter.
-    const { heicTo } = await import("heic-to");
+    const { heicTo } = await import("heic-to/csp");
     loaded = await loadImage(await heicTo({ blob: file, type: "image/jpeg", quality: 0.9 }));
   }
   const { img, url } = loaded;
@@ -53,7 +53,7 @@ async function shrink(file, maxEdge) {
   }
 }
 
-// Throws an Error whose message can be shown to staff.
+// Throws an Error whose message can be shown to visitors.
 export async function prepareFile(file, { maxEdge }) {
   if (isPdf(file)) {
     if (file.size > MAX_PDF_BYTES) throw new Error(`${file.name} is over 3 MB. Upload just the page with the usage and charges, or a photo of it.`);
@@ -61,7 +61,7 @@ export async function prepareFile(file, { maxEdge }) {
   }
   try {
     return { mediaType: "image/jpeg", data: await shrink(file, maxEdge) };
-  } catch (e) {
+  } catch {
     throw new Error(`${file.name} couldn't be opened. Save it as a JPEG or PDF and try again.`);
   }
 }

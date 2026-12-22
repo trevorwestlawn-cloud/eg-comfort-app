@@ -1,25 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-const { checkAccess, parseFiles } = require("../api/_lib/intake.js");
-const readBillHandler = require("../api/read-bill.js");
-const reviewHandler = require("../api/review-photos.js");
+import { parseFiles, checkOrigin, checkRate } from "../api/_intake.js";
+import readBillHandler, { readBill } from "../api/read-bill.js";
+import { reviewPhotos } from "../api/review-photos.js";
 
-const env = { ESTIMATOR_ACCESS_CODE: "correct-horse-battery", ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "m" };
+const env = { ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "m" };
 const jpg = { mediaType: "image/jpeg", data: "AAAA" };
 const fake = (parsed_output, stop_reason = "end_turn") => {
   const calls = [];
   return { calls, beta: { messages: { parse: async (p) => { calls.push(p); return { stop_reason, parsed_output }; } } } };
 };
 
-test("access: closed until configured, then needs the right code", () => {
-  const req = (code) => ({ headers: { "x-access-code": code } });
-  assert.throws(() => checkAccess(req("x"), {}), { code: "not_configured" });
-  assert.throws(() => checkAccess(req("short"), { ...env, ESTIMATOR_ACCESS_CODE: "short" }), { code: "not_configured" });
-  assert.throws(() => checkAccess(req("nope"), env), { code: "bad_access_code" });
-  assert.throws(() => checkAccess({ headers: {} }, env), { code: "bad_access_code" });
-  assert.doesNotThrow(() => checkAccess(req(env.ESTIMATOR_ACCESS_CODE), env));
+test("only our own pages can post, and one visitor can't post forever", () => {
+  assert.doesNotThrow(() => checkOrigin({ origin: "https://egcomfort.com", host: "egcomfort.com" }));
+  for (const origin of [undefined, "null", "https://evil.example"]) assert.throws(() => checkOrigin({ origin, host: "egcomfort.com" }), { code: "forbidden" });
+  const t = Date.now();
+  for (let i = 0; i < 12; i++) checkRate("1.2.3.4", t);
+  assert.throws(() => checkRate("1.2.3.4", t), { code: "busy" });
+  assert.doesNotThrow(() => checkRate("5.6.7.8", t));
+  assert.doesNotThrow(() => checkRate("1.2.3.4", t + 3600001));
 });
 
 test("files: type, count and size limits", () => {
@@ -37,7 +36,7 @@ test("bill: impossible values become null, and history is cleaned", async () => 
     { ...service, usage: 999999, periodDays: 400, fixedCharges: 200, periodEnd: "Dec 5", history: [{ month: "2026-13", usage: 5 }, { month: "2026-02", usage: 900 }, { month: "2026-01", usage: 1100 }], historySource: "printed_numbers" },
     { ...service, unit: "CCF" },
   ] });
-  const r = await readBillHandler.readBill({ files: [jpg] }, env, c);
+  const r = await readBill({ files: [jpg] }, env, c);
   assert.equal(r.services.length, 1);
   assert.deepEqual([r.services[0].usage, r.services[0].periodDays, r.services[0].fixedCharges, r.services[0].periodEnd], [null, null, null, null]);
   assert.deepEqual(r.services[0].history.map((h) => h.month), ["2026-01", "2026-02"]);
@@ -47,12 +46,12 @@ test("bill: impossible values become null, and history is cleaned", async () => 
 
 test("unfinished or refused answers are errors, not data", async () => {
   for (const stop of ["max_tokens", "refusal", "schema_enforcement_failed"]) {
-    await assert.rejects(readBillHandler.readBill({ files: [jpg] }, env, fake({}, stop)), { code: "failed" });
+    await assert.rejects(readBill({ files: [jpg] }, env, fake({}, stop)), { code: "failed" });
   }
 });
 
 test("photos: findings about photos that weren't sent are dropped", async () => {
-  const r = await reviewHandler.reviewPhotos({ files: [jpg] }, env, fake({
+  const r = await reviewPhotos({ files: [jpg] }, env, fake({
     photos: [{ photo: 1, shows: "ducts", usable: true }, { photo: 7, shows: "ducts", usable: true }],
     signs: [{ photo: 7, sign: "disconnected_duct", certainty: "clear", where: "other" }], ductLocation: "vented_attic", retake: [],
   }));
@@ -60,9 +59,9 @@ test("photos: findings about photos that weren't sent are dropped", async () => 
   assert.equal(r.signs.length, 0);
 });
 
-test("handler: GET is refused, and unconfigured POST says so", async () => {
-  const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(s) { this.code = s; return this; }, json(b) { this.body = b; } });
-  const a = res(); await readBillHandler({ method: "GET", headers: {} }, a); assert.equal(a.code, 405);
-  const b = res(); await readBillHandler({ method: "POST", headers: {}, body: {} }, b); assert.equal(b.code, 503);
-  assert.equal(b.headers["Cache-Control"], "no-store");
+test("handler: says it's off until configured, and refuses other methods", async () => {
+  const call = async (method) => { const r = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; } }; await readBillHandler({ method, headers: {}, body: {} }, r); return r; };
+  assert.deepEqual((await call("GET")).body, { enabled: false });
+  assert.equal((await call("POST")).code, 503);
+  assert.equal((await call("PUT")).code, 405);
 });

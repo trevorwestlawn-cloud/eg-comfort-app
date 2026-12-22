@@ -1084,6 +1084,7 @@ function ScoreTool() {
                   </div>
 
                   <BtnPrimary onClick={() => scrollTo("cta")} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get My Price</BtnPrimary>
+                  <a href="/savings-estimate" style={{ display: "block", textAlign: "center", color: C.sky, fontSize: 14, padding: "10px 0" }}>Want a closer number? Use your own bills</a>
                   <button onClick={reset} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", padding: "8px 0" }}>Retake quiz</button>
                 </div>
               )}
@@ -1761,7 +1762,7 @@ function Footer() {
           </div>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Company</div>
-            {[["How It Works","how"],["Services","solutions"],["Get Your Score","score"],["Get Your Price","cta"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]].map(([l,id]) => (
+            {[["How It Works","how"],["Services","solutions"],["Get Your Score","score"],["Savings Estimate","/savings-estimate"],["Get Your Price","cta"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]].map(([l,id]) => (
               <a key={id} href={navHref(id)} style={{ display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" }}
                 onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{l}</a>
             ))}

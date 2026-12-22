@@ -1,5 +1,9 @@
 {
   "cleanUrls": true,
+  "functions": {
+    "api/read-bill.js": { "maxDuration": 120 },
+    "api/review-photos.js": { "maxDuration": 120 }
+  },
   "headers": [
     {
       "source": "/(.*)",
