@@ -14,19 +14,19 @@ The header, menu and footer of every static page (`public/*.html`, `savings-esti
 
 Nevada lives at `/las-vegas`, `/las-vegas/pricing` and `/las-vegas/faq`. One switch controls whether it is public: `NV_LIVE` in `src/lib/market.js`.
 
-- `NV_LIVE = false` (now): the Nevada pages and `/locations` build and can be previewed, but carry `noindex,nofollow`, and nothing Texas links to them (no location selector, compact-menu "Location" group or footer "Locations:" line on Texas pages, not in `sitemap.xml` or `llms.txt`, and the Texas ZIP note doesn't point to `/las-vegas`). The Nevada pages and `/locations` show the selector so the owner can switch back. The Nevada `llms.txt` section is kept in `scripts/llms-nevada.txt`.
-- `NV_LIVE = true`: all of that is switched on (the selector on every page, `/locations` in the footer and `sitemap.xml`, indexable), `/results` gets an "In the Las Vegas Valley?" bar, and every Nevada page shows the license line in its footer: "Energy Guys Comfort, LLC · Nevada State Contractors Board License #…, …, monetary limit …".
+- `NV_LIVE = false`: the Nevada pages and `/locations` build and can be previewed, but carry `noindex,nofollow`, and nothing Texas links to them (no location selector, compact-menu "Location" group or footer "Locations:" line on Texas pages, not in `sitemap.xml` or `llms.txt`, and the Texas ZIP note doesn't point to `/las-vegas`). The Nevada pages and `/locations` show the selector so the owner can switch back. The Nevada `llms.txt` section is kept in `scripts/llms-nevada.txt`.
+- `NV_LIVE = true` (live since Dec 22, 2026): all of that is switched on (the selector on every page, `/locations` in the footer and `sitemap.xml`, indexable), `/results` gets an "In the Las Vegas Valley?" bar, and, if the license constants are set, every Nevada page shows a license line in its footer: "Energy Guys Comfort, LLC · Nevada State Contractors Board License #…, …, monetary limit …".
 
 To turn Nevada on:
 
-1. Set `NV_LICENSE`, `NV_LICENSE_CLASS` and `NV_LICENSE_LIMIT` in `src/lib/business.js`, exactly as on the license. Tests fail if `NV_LIVE` is true while any is empty.
+1. Set `NV_LICENSE`, `NV_LICENSE_CLASS` and `NV_LICENSE_LIMIT` in `src/lib/business.js`, exactly as on the license. Optional: the owner decided no Nevada license is needed for this work, so they are empty and no line shows.
 2. Set `NV_LIVE = true` in `src/lib/market.js`.
 3. Set the Nevada number: `node scripts/set-phone.mjs --nv "(702) xxx-xxxx"`. Until then the Nevada pages use the Texas number with the note "Texas office line; it also answers Las Vegas calls. A local 702 number is coming."; the note disappears once the numbers differ.
 4. Rebuild: `npm run pages`, then `npm test`, `npm run lint`, `npm run build`.
 
 Pre-launch checklist for the owner (information, not legal advice):
 
-- A Nevada State Contractors Board license in a classification the Board confirms covers duct sealing, with a monetary limit at least as large as the largest job.
+- (Owner decision, Dec 2026: not needed for this work.) A Nevada State Contractors Board license in a classification the Board confirms covers duct sealing, with a monetary limit at least as large as the largest job.
 - Registration of the LLC as a foreign LLC in Nevada, and a Nevada state business license.
 - A local business license (city or county where the work is done).
 - Nevada counsel's review of the residential contract.

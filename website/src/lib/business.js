@@ -12,9 +12,9 @@ export const PHONE_TEL = "+14698636262";
 export const PHONE_NV_DISPLAY = "(469) 863-6262";
 export const PHONE_NV_TEL = "+14698636262";
 
-// Nevada contractor license, shown in the footer of every Nevada page once
-// NV_LIVE (src/lib/market.js) is true. Empty until the owner has a Nevada State
-// Contractors Board license; tests fail if NV_LIVE is true while any is empty.
+// Optional Nevada license line for the Nevada footers. The owner decided
+// (Dec 2026) that no Nevada license is needed for this work, so these stay
+// empty and no line shows; fill all three in to display one.
 // Fill in exactly as printed on the license: the number, the classification
 // (one the Board confirms covers duct sealing) and the monetary limit.
 export const NV_LICENSE = "";
