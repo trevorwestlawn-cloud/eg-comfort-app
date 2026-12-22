@@ -41,7 +41,7 @@ test("happy path: upsert WITHOUT tags, then merge tags, note, notify workflow", 
   assert.equal(r.status, 200);
   const [up] = byPath("/contacts/upsert");
   assert.equal(up.opts.headers.Authorization, "Bearer test-token");
-  assert.equal(up.opts.headers.Version, "v3");
+  assert.equal(up.opts.headers.Version, "2021-07-28");
   assert.equal(up.body.tags, undefined, "upsert must not send tags (would replace existing tags)");
   assert.equal(up.body.locationId, "loc123");
   assert.equal(up.body.firstName, "Jane");

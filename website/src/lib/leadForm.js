@@ -7,18 +7,16 @@
 // optional because the partner form posts without them). tests/leadForm.test.mjs
 // checks the two stay in step.
 
+import { REQUESTED_KINDS } from "./photos.js";
+
 // Keep in sync with PRICE_FIRST / PRICE_EXTRA in website/api/lead.js.
 export const PRICE_FIRST = 3000;
 export const PRICE_EXTRA = 400;
 export const AC_SYSTEM_CHOICES = ["1", "2", "3", "4", "5+"];
 export const PHOTO_EMAIL = "admin@egcomfort.com";
 
-export const PHOTO_LIST = [
-  "Your indoor AC unit",
-  "The return grille where the filter goes",
-  "The label on your outdoor unit (it shows your system's size and age)",
-  "A wide shot of your attic ducts, only if you can safely reach them",
-];
+// The 4 requested photos, by their short names (see src/lib/photos.js).
+export const PHOTO_LIST = REQUESTED_KINDS.map((k) => k.name);
 
 // Order the form shows its fields in; the first invalid one gets focus.
 export const FIELD_ORDER = ["acSystems", "zip", "name", "phone", "email"];
