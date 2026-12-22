@@ -676,7 +676,7 @@ function Trust() {
 
         {/* Real home case study — measured before and after */}
         <div ref={ref} style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>One DFW home · measured before and after</div>
+          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>An EG Comfort owner's McKinney home · electric bills before and after</div>
 
           <div className="eg-beforeafter-grid" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 24, alignItems: "center", marginBottom: 28 }}>
             <div style={{ textAlign: "center" }}>
@@ -714,7 +714,7 @@ function Trust() {
           </div>
 
           <div style={{ fontSize: 12, color: C.faint, marginTop: 20, textAlign: "center", lineHeight: 1.65 }}>
-            One customer's utility bills · same 28-day billing cycle year over year · same family, same thermostat · not adjusted for weather · your results will vary with your home, weather and usage
+            Utility bills from the home of an EG Comfort owner (the same home as the results above) · same 28-day billing cycle year over year · same family, same thermostat · not adjusted for weather · your results will vary with your home, weather and usage
           </div>
         </div>
         <style>{`@media(max-width:600px){.eg-beforeafter-grid{grid-template-columns:1fr!important}}`}</style>
