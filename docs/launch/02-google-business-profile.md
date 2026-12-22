@@ -64,7 +64,7 @@ No URLs, phone numbers, prices or promo language in the description (Google rule
 ### Services (Edit services → add custom service)
 | Service | Price field | Description (≤300 chars) |
 |---|---|---|
-| Aeroseal duct sealing | $3,000 (first AC system) | Aeroseal-certified technicians seal duct leaks from the inside and measure leakage before and after, with a written report. $3,000 for the first AC system, $400 for each additional system in the same home (2 systems $3,400, 3 systems $3,800). Price confirmed after photos and a 15-minute call. |
+| Aeroseal duct sealing | $3,250 (first AC system) | Aeroseal-certified technicians seal duct leaks from the inside and measure leakage before and after, with a written report. $3,250 for the first AC system, $500 for each additional system in the same home (2 systems $3,750, 3 systems $4,250). Price confirmed after photos and a 15-minute call. |
 | Duct leakage testing | Included with sealing (leave price blank) | Leakage is measured before and after every sealing job so you see the change in numbers. Included with Aeroseal sealing; not sold separately. |
 | Duct cleaning | Leave blank ("Quoted after photos") | For dusty systems or homes with pets, ducts can be cleaned before sealing. Quoted after we see your photos, before any work. |
 | Attic insulation upgrade | Leave blank | Once ducts are tight, topping up attic insulation helps keep Texas heat out. We'll tell you if your attic needs it, and if it doesn't. Quoted after photos. |
@@ -74,7 +74,7 @@ No URLs, phone numbers, prices or promo language in the description (Google rule
 Google has been scaling back the public Q&A feature. If the profile still shows **Questions & answers**, post each question from the owner account and answer it. If not, skip this; the same answers are on the website FAQ.
 
 1. **How much does Aeroseal duct sealing cost?**
-   $3,000 for the first AC system and $400 for each additional system in the same home. So 2 systems are $3,400 and 3 are $3,800. We confirm your price on a quick call after seeing 4 photos.
+   $3,250 for the first AC system and $500 for each additional system in the same home. So 2 systems are $3,750 and 3 are $4,250. We confirm your price on a quick call after seeing 4 photos.
 2. **Do you come out to give an estimate?**
    No visit is needed to get a price. You see it on our website, send 4 photos from your phone, and we confirm on a 15-minute call. Nobody comes to your home until you know the price.
 3. **What photos do you need?**
@@ -100,7 +100,7 @@ Button: **Learn more** → `https://egcomfort.com/?utm_source=google&utm_medium=
 
 Post 2 – the price
 ```
-Aeroseal duct sealing, priced up front: $3,000 for the first AC system, $400 for each additional system in the same home. 2 systems: $3,400. 3 systems: $3,800. Leakage testing before and after and a written report are included. See your price on our website.
+Aeroseal duct sealing, priced up front: $3,250 for the first AC system, $500 for each additional system in the same home. 2 systems: $3,750. 3 systems: $4,250. Leakage testing before and after and a written report are included. See your price on our website.
 ```
 Button: **Learn more** → `https://egcomfort.com/?utm_source=google&utm_medium=organic&utm_campaign=gbp-post-price`
 

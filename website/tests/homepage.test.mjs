@@ -35,14 +35,18 @@ for (const key of ["home", "lv"]) {
   test(`${PAGES[key].path}: first-step section with three options`, { skip }, () => {
     const s = section(page(key), "first-step");
     assert.ok(s, "#first-step");
-    assert.match(text(s), /Aeroseal is the best first step to total home comfort\./);
+    assert.match(text(s), /For many homes, Aeroseal is the best first step to total home comfort\./);
     assert.match(text(s), /An efficient system starts with sealed ducts\./);
     const cards = [...s.matchAll(/<article class="([^"]+)">([\s\S]*?)<\/article>/g)];
     assert.equal(cards.length, 3);
     assert.deepEqual(cards.map(c => text(c[2].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)[1])), ["Do nothing.", "Do something: seal first.", "Do everything."]);
     assert.deepEqual(cards.map(c => c[1].includes("eg-path-pick")), [false, true, false], "the middle option is the pick");
-    assert.match(cards[1][2], /<a href="[^"]*#price"[^>]*>Calculate your estimate<\/a>/);
-    assert.match(text(s), /Sealing doesn't rule out anything else\./);
+    assert.match(cards[1][2], /<a href="[^"]*#price"[^>]*>Get your price<\/a>/);
+    assert.deepEqual(cards.map(c => text(c[2].match(/<div class="eg-path-tag">([\s\S]*?)<\/div>/)[1])), ["Costs nothing today", "From $3,250 · The best first step", "Costs tens of thousands"]);
+    assert.match(text(cards[1][2]), /If leaky ducts are the cause, fix the root of the problem/);
+    // The key selling point is in the lead, not small print under the cards.
+    assert.match(text(s), /Sealing fixes the root of the problem first, and it doesn't rule anything out: if you want a new furnace, AC or windows later, sealed ducts help them deliver the air you pay for\./);
+    assert.ok(!/Sealing doesn't rule out anything else\./.test(text(s)), "old small-print line removed");
   });
 }
 
@@ -55,10 +59,15 @@ test("/: hero copy, marquee case study card and mobile strip", { skip }, () => {
   const hero = section(page("home"), "hero");
   assert.match(text(hero), /Aeroseal pressurizes your closed duct system and injects an aerosolized sealant\./);
   assert.match(text(hero), /sealing holes up to about 5\/8 inch from the inside/);
-  assert.ok(!/\$\d/.test(text(hero)), "no price in the hero");
+  assert.match(text(hero), /carries the particles to the leaks, where they build up at the edges/);
+  // Phones get the short paragraph (CSS picks one).
+  assert.match(text(hero), /Aeroseal seals your ducts from the inside, even leaks behind walls and ceilings\. Leakage is measured live while it seals ?, so you see the leaks close\./);
+  assert.match(text(hero), /\$3,250 for the first AC system · \$500 each additional/);
+  assert.match(hero, /<a href="\/#price"[^>]*>Get your price<\/a>/);
   assert.ok(!/furnace no longer runs nonstop|our observation/i.test(text(hero)), "old proof line removed");
   const card = hero.match(/<aside class="eg-marquee"[\s\S]*?<\/aside>/)[0];
-  assert.match(card, /<h3 id="eg-mq-h">Marquee case study<\/h3>/);
+  assert.match(card, /<p class="eg-mq-h" id="eg-mq-h">Marquee case study<\/p>/);
+  assert.ok(!/<h[1-6]/.test(card), "no heading before the first H2");
   assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong><\/li>/g)].map(m => m[1]), ["75% less duct leakage", "More comfortable home", "Even heating", "Less dust"]);
   assert.match(card, /<a class="eg-mq-see" href="\/results">See the results →<\/a>/);
   assert.match(text(card), /Leakage measured by Aeroseal's certified report; comfort results reported by the homeowner\./);
@@ -68,10 +77,12 @@ test("/: hero copy, marquee case study card and mobile strip", { skip }, () => {
 test("/: video band headline and guarantee (measurement and report only)", { skip }, () => {
   const t = text(section(page("home"), "watch"));
   assert.match(t, /A cutting-edge fix for an age-old problem\./);
-  assert.match(t, /Patented Aeroseal technology seals your ducts from the inside, so nothing gets torn out\./);
+  assert.match(t, /Aeroseal technology, developed at Lawrence Berkeley National Laboratory, seals your ducts from the inside, so nothing gets torn out\./);
+  assert.ok(!/patent/i.test(t), "no unverified patent claim");
+  assert.match(section(page("home"), "watch"), /href="https:\/\/ipo\.lbl\.gov\//);
   assert.match(t, /Our guarantee: you'll see the results for yourself\. ?We measure leakage before and after, and you get the numbers in writing\./);
   assert.ok(!/guarantee[^.]*(sav|comfort|bill)/i.test(t), "the guarantee promises no result");
-  assert.match(text(section(page("home"), "price")), /Calculate your estimate\./);
+  assert.match(text(section(page("home"), "price")), /Get your price in seconds\./);
 });
 
 test("/: compare chart rows, columns and accessible labels", { skip }, () => {
@@ -84,12 +95,16 @@ test("/: compare chart rows, columns and accessible labels", { skip }, () => {
   const marks = [...s.matchAll(/<span class="eg-mark eg-(yes|part|no)" role="img" aria-label="([^"]+)">/g)];
   assert.equal(marks.length, 12, "4 rows × 3 options");
   for (const [, kind, label] of marks) assert.match(label, { yes: /^Yes: /, part: /^Partly: /, no: /^No: / }[kind], label);
-  assert.deepEqual(marks.slice(0, 3).map(m => m[1]), ["yes", "no", "no"], "hot & cold rooms");
+  assert.deepEqual(marks.slice(0, 3).map(m => m[1]), ["yes", "part", "no"], "hot & cold rooms");
+  assert.equal(marks[1][2].replace(/&#x27;/g, "'"), "Partly: can't fix duct leaks");
+  assert.equal(marks[7][2].replace(/&#x27;/g, "'"), "Partly: better filtration, doesn't stop return leaks");
+  assert.deepEqual(marks.slice(6, 9).map(m => m[1]), ["yes", "part", "no"], "dust");
   // Every cell names its column for the stacked phone layout.
   assert.equal((s.match(/data-col="Aeroseal duct sealing"/g) || []).length, 5);
-  assert.match(text(s), /\$3,000–\$3,800 1–3 systems/);
+  assert.match(text(s), /\$3,250–\$4,250 1–3 systems/);
   assert.match(text(s), /We guarantee your price before we ever visit\./);
-  assert.match(s, />See your price<\/a>/);
+  assert.match(s, />Get your price<\/a>/);
+  assert.match(s, /<details class="eg-fine-sm"><summary>Sources and fine print<\/summary>/);
   assert.match(text(s), /Varies by home; we don't promise savings\./);
   assert.match(s, /href="\/pricing#compare"/);
 });

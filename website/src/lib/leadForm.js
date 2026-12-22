@@ -10,8 +10,8 @@
 import { REQUESTED_KINDS } from "./photos.js";
 
 // Keep in sync with PRICE_FIRST / PRICE_EXTRA in website/api/lead.js.
-export const PRICE_FIRST = 3000;
-export const PRICE_EXTRA = 400;
+export const PRICE_FIRST = 3250;
+export const PRICE_EXTRA = 500;
 export const AC_SYSTEM_CHOICES = ["1", "2", "3", "4", "5+"];
 export const PHOTO_EMAIL = "admin@egcomfort.com";
 
@@ -57,7 +57,7 @@ export function priceFor(n) {
   return PRICE_FIRST + PRICE_EXTRA * (Math.max(1, n) - 1);
 }
 
-// Same output as quotedPrice() in api/lead.js: "2" -> "$3,400", "5+" -> "$4,600+".
+// Same output as quotedPrice() in api/lead.js: "2" -> "$3,750", "5+" -> "$5,250+".
 export function quotedPrice(acSystems) {
   const n = systemsCount(acSystems);
   if (!n) return "";

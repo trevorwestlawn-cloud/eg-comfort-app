@@ -77,12 +77,12 @@ const ISSUE_LABELS = {
 
 // Aeroseal pricing (keep in sync with PRICE_FIRST / PRICE_EXTRA in
 // EGComfortWebsite.jsx): first AC system, plus each additional system.
-export const PRICE_FIRST = 3000;
-export const PRICE_EXTRA = 400;
+export const PRICE_FIRST = 3250;
+export const PRICE_EXTRA = 500;
 const AC_SYSTEM_CHOICES = ["1", "2", "3", "4", "5+"];
 
-// Quoted sealing price for the form's AC-system answer, e.g. "2" -> "$3,400",
-// "5+" -> "$4,600+". Empty when not given.
+// Quoted sealing price for the form's AC-system answer, e.g. "2" -> "$3,750",
+// "5+" -> "$5,250+". Empty when not given.
 export function quotedPrice(acSystems) {
   if (!AC_SYSTEM_CHOICES.includes(acSystems)) return "";
   const n = acSystems === "5+" ? 5 : Number(acSystems);

@@ -44,9 +44,9 @@ export function nvBusinessJson() {
     makesOffer: {
       "@type": "Offer",
       itemOffered: { "@type": "Service", name: "Aeroseal duct sealing", serviceType: "Duct sealing" },
-      price: "3000",
+      price: "3250",
       priceCurrency: "USD",
-      description: "Price for the first AC system; each additional system in the same home is $400.",
+      description: "Price for the first AC system; each additional system in the same home is $500.",
     },
   };
 }
@@ -65,7 +65,7 @@ export const PAGES = {
     file: "las-vegas.html",
     market: "NV",
     title: "Aeroseal Duct Sealing in the Las Vegas Valley | EG Comfort",
-    description: "Aeroseal duct sealing across the Las Vegas Valley: $3,000 for your first AC system, $400 each additional. Duct leakage measured before and after.",
+    description: "Aeroseal duct sealing across the Las Vegas Valley: $3,250 for your first AC system, $500 each additional. Duct leakage measured before and after.",
     crumb: "Las Vegas Valley",
     // Replaces the homepage's Texas business JSON-LD.
     business: nvBusinessJson,

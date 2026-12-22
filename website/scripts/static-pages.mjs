@@ -82,11 +82,11 @@ ${main}
     </nav>
     <div class="row">
 ${links ? `      ${marketSwitch(mk, "mkt", "Market")}\n` : ""}      <a class="btn btn-g hide-sm" href="tel:${tel}" style="padding:9px 16px;font-size:14px">${display}</a>
-      <a class="btn btn-p hide-xs" href="${M.priceHref}" style="padding:9px 16px;font-size:14px">Get Your Price</a>
+      <a class="btn btn-p hide-xs" href="${M.priceHref}" style="padding:9px 16px;font-size:14px">Get your price</a>
       <details class="mnav">
         <summary aria-label="Menu"><svg class="mnav-o" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="mnav-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></summary>
         <nav class="mnav-panel" aria-label="Menu">
-${links ? `          ${marketSwitch(mk, "mkt mkt-menu", "Market (menu)")}\n` : ""}          <a class="btn btn-p" href="${M.priceHref}">Get Your Price</a>
+${links ? `          ${marketSwitch(mk, "mkt mkt-menu", "Market (menu)")}\n` : ""}          <a class="btn btn-p" href="${M.priceHref}">Get your price</a>
 ${menu}
           <a href="tel:${tel}">Call ${display}</a>
           <a href="mailto:${EMAIL}">Email ${EMAIL}</a>
@@ -187,7 +187,7 @@ export function applyChrome(t, file, o = defaults()) {
     t = t.replace(new RegExp(`<!--CHART:${k}-->[\\s\\S]*?<!--/CHART-->`), () => `<!--CHART:${k}-->${make()}<!--/CHART-->`);
   }
   if (file === "public/results.html") t = resultsBar(t, o);
-  return t.replace('<a class="btn btn-p" href="/#cta">Get Your Price</a>', '<a class="btn btn-p" href="/#price">Get Your Price</a>');
+  return t.replace('<a class="btn btn-p" href="/#cta">Get your price</a>', '<a class="btn btn-p" href="/#price">Get your price</a>');
 }
 
 // ── Nevada pages (head + body; header and footer come from applyChrome) ──
@@ -237,7 +237,7 @@ ${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2)
 const nvTail = o => `
 <nav class="mbar" aria-label="Call or book">
   <a class="btn btn-g" href="tel:${o.phones.NV.tel}">Call</a>
-  <a class="btn btn-p" href="/las-vegas#price">Get Your Price</a>
+  <a class="btn btn-p" href="/las-vegas#price">Get your price</a>
 </nav>
 
 <footer>
@@ -252,7 +252,7 @@ const ctaBand = o => `  <section>
         <h2>See your price in seconds.</h2>
         <p class="muted" style="max-width:560px;margin:0 auto 24px">Tell us how many AC systems you have, send 4 photos, and we'll confirm your price on a quick call. Nobody comes to your home until you know the price. We reply within one business day.</p>
         <div class="row" style="justify-content:center">
-          <a class="btn btn-p" href="/las-vegas#price">Get Your Price</a>
+          <a class="btn btn-p" href="/las-vegas#price">Get your price</a>
           <a class="btn btn-g" href="tel:${o.phones.NV.tel}">Call ${o.phones.NV.display}</a>
         </div>${nvNote(o) ? `\n        <p class="pnote" style="margin:14px auto 0">${esc(nvNote(o))}</p>` : ""}
       </div>
@@ -263,12 +263,12 @@ const ENERGY_STAR_URL = "https://www.energystar.gov/saveathome/heating-cooling/d
 
 export function nvPricingPage(o = defaults()) {
   const areaServed = nvAreaServed();
-  const offers = [1, 2, 3, 4].map(n => ({ "@type": "Offer", name: `${n} AC system${n > 1 ? "s" : ""}`, price: String(3000 + 400 * (n - 1)), priceCurrency: "USD", ...(n === 1 ? { description: "Price for the first AC system; each additional system in the same home is $400." } : {}) }));
-  const rows = [1, 2, 3, 4].map(n => `              <tr><th scope="row">${n} system${n > 1 ? "s" : ""}</th><td>$${(3000 + 400 * (n - 1)).toLocaleString("en-US")}</td><td><a href="/las-vegas?systems=${n}#cta" aria-label="Get your price for ${n} system${n > 1 ? "s" : ""}">Start →</a></td></tr>`).join("\n");
+  const offers = [1, 2, 3, 4].map(n => ({ "@type": "Offer", name: `${n} AC system${n > 1 ? "s" : ""}`, price: String(3250 + 500 * (n - 1)), priceCurrency: "USD", ...(n === 1 ? { description: "Price for the first AC system; each additional system in the same home is $500." } : {}) }));
+  const rows = [1, 2, 3, 4].map(n => `              <tr><th scope="row">${n} system${n > 1 ? "s" : ""}</th><td>$${(3250 + 500 * (n - 1)).toLocaleString("en-US")}</td><td><a href="/las-vegas?systems=${n}#cta" aria-label="Get your price for ${n} system${n > 1 ? "s" : ""}">Start →</a></td></tr>`).join("\n");
   return nvHead({
     title: "Aeroseal Duct Sealing Cost in Las Vegas | EG Comfort",
-    description: "Aeroseal duct sealing cost in the Las Vegas Valley: $3,000 for the first AC system, $400 for each additional. Leakage tests and written report included.",
-    ogDescription: "$3,000 for the first AC system, $400 for each additional. You know the price before anyone visits.",
+    description: "Aeroseal duct sealing cost in the Las Vegas Valley: $3,250 for the first AC system, $500 for each additional. Leakage tests and written report included.",
+    ogDescription: "$3,250 for the first AC system, $500 for each additional. You know the price before anyone visits.",
     path: "/las-vegas/pricing",
     graph: [
       { "@type": "Service", name: "Aeroseal duct sealing", serviceType: "Duct sealing", url: `${SITE}/las-vegas/pricing`,
@@ -282,8 +282,8 @@ export function nvPricingPage(o = defaults()) {
     <div class="wrap">
       <div class="crumbs"><a href="/las-vegas">Las Vegas Valley</a> › Pricing</div>
       <div class="label">Aeroseal® duct sealing · Las Vegas Valley, Nevada</div>
-      <h1>Aeroseal duct sealing in Las Vegas: <span class="grad">$3,000 for your first system.</span></h1>
-      <p class="lead">$400 for each additional AC system in the same home. The before and after leakage tests and the written report are included, and you know your price before anyone visits.</p>
+      <h1>Aeroseal duct sealing in Las Vegas: <span class="grad">$3,250 for your first system.</span></h1>
+      <p class="lead">$500 for each additional AC system in the same home. The before and after leakage tests and the written report are included, and you know your price before anyone visits.</p>
     </div>
   </div>
 

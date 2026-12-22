@@ -37,7 +37,7 @@ test("price check prefill: the hand-off URL round-trips", () => {
 test("lead session: saves only the summary and restores it", () => {
   const t = tok();
   const s = leadSession({ token: t, name: "  Jane Q Homeowner ", acSystems: "2", zip: "75070-1234", phone: "4698636262", email: "j@x.com" }, NOW);
-  assert.deepEqual(s, { token: t, firstName: "Jane", acSystems: "2", price: "$3,400", zip: "75070", market: "TX", ref: REF });
+  assert.deepEqual(s, { token: t, firstName: "Jane", acSystems: "2", price: "$3,750", zip: "75070", market: "TX", ref: REF });
   const raw = serializeLeadSession(s);
   assert.ok(!raw.includes("4698636262") && !raw.includes("j@x.com") && !raw.includes("Homeowner"));
   assert.deepEqual(restoreLeadSession(raw, NOW + 60_000), s);
@@ -113,12 +113,13 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
       // The H1's two lines need a space between them in the HTML text.
       const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<!--.*?-->/g, "").replace(/<br\/?>/g, "").replace(/<[^>]+>/g, "");
       assert.equal(h1, "Hot or cold rooms? High bills? Dusty house? Your leaky ducts are losing the air you pay for.");
-      // Price only in the quick price check, the compare chart's cost row and the form.
+      // Price in the hero price line, the quick price check, the first-step tag,
+      // the compare chart's cost row and the form.
       const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
       const sections = [...main.matchAll(/<section id="([^"]+)"[\s\S]*?<\/section>/g)];
-      const withPrice = sections.filter(m => /\$3,000/.test(m[0])).map(m => m[1]);
-      assert.deepEqual(withPrice, ["price", "compare", "cta"], `price shown in ${withPrice}`);
-      // Shared navigation: same order as the static pages, Get Your Price -> /#price.
+      const withPrice = sections.filter(m => /\$3,250/.test(m[0])).map(m => m[1]);
+      assert.deepEqual(withPrice, ["hero", "price", "first-step", "compare", "cta"], `price shown in ${withPrice}`);
+      // Shared navigation: same order as the static pages, Get your price -> /#price.
       assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>Aeroseal<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/faq"[^>]*>FAQ<\/a><a href="\/hvac-partners"[^>]*>HVAC Partners<\/a><\/nav>/);
       assert.ok(!/<a [^>]*aria-current="page"/.test(html), "no current page on the homepage");
       // The market switch (once Nevada is live) marks Texas as the current market.
@@ -132,7 +133,7 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
       assert.doesNotMatch(main, /aria-current/);
     }
     const menuLabels = [...mobileMenu(html).matchAll(/<a [^>]*>([^<]*(?:<!-- -->[^<]*)*)<\/a>/g)].map(m => m[1].replace(/<!-- -->/g, ""));
-    if (key !== "lv") assert.deepEqual(menuLabels, ["Get Your Price", "Aeroseal", "Duct Leakage Testing", "Results", "Pricing", "FAQ", "Home Efficiency Score", "Savings Estimate", "HVAC Partners", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
+    if (key !== "lv") assert.deepEqual(menuLabels, ["Get your price", "Aeroseal", "Duct Leakage Testing", "Results", "Pricing", "FAQ", "Home Efficiency Score", "Savings Estimate", "HVAC Partners", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
     if (key === "score") {
       assert.ok(html.includes(`<title>${PAGES.score.title}</title>`));
       for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);

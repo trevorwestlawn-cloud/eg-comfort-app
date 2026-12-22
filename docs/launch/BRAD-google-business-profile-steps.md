@@ -76,9 +76,9 @@ Click **Edit profile**. Then, one section at a time:
 
 16. From the profile, open **Edit services** (it may be under **Products/Services**). Remove any services that don't apply, then **Add custom service** for each of these:
 
-**Aeroseal duct sealing.** Price: `$3,000`. Description:
+**Aeroseal duct sealing.** Price: `$3,250`. Description:
 ```
-Aeroseal-certified technicians seal duct leaks from the inside and measure leakage before and after, with a written report. $3,000 for the first AC system, $400 for each additional system in the same home (2 systems $3,400, 3 systems $3,800). Price confirmed after photos and a 15-minute call.
+Aeroseal-certified technicians seal duct leaks from the inside and measure leakage before and after, with a written report. $3,250 for the first AC system, $500 for each additional system in the same home (2 systems $3,750, 3 systems $4,250). Price confirmed after photos and a 15-minute call.
 ```
 
 **Duct leakage testing.** Leave the price blank. Description:
@@ -107,7 +107,7 @@ Once ducts are tight, topping up attic insulation helps keep Texas heat out. We'
 
 21. Click **Add update** → **Add update** and paste:
     ```
-    Aeroseal duct sealing, priced up front: $3,000 for the first AC system, $400 for each additional system in the same home. 2 systems: $3,400. 3 systems: $3,800. Leakage testing before and after and a written report are included. See your price on our website.
+    Aeroseal duct sealing, priced up front: $3,250 for the first AC system, $500 for each additional system in the same home. 2 systems: $3,750. 3 systems: $4,250. Leakage testing before and after and a written report are included. See your price on our website.
     ```
 22. Button: **Learn more**. Link:
     ```

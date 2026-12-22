@@ -283,7 +283,7 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.equal(html.includes('<meta name="robots" content="noindex,nofollow" />'), !NV_LIVE, "noindex until Nevada is live");
   assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/las-vegas#results">Results<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
   assert.match(html, /<a href="\/">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas" aria-current="true">Nevada<\/a>/);
-  assert.ok(!html.includes('href="/#price"'), "every Get Your Price stays on /las-vegas");
+  assert.ok(!html.includes('href="/#price"'), "every Get your price stays on /las-vegas");
   for (const m of html.match(/href="tel:[^"]+"/g)) assert.equal(m, `href="tel:${PHONE_NV_TEL}"`);
   assert.equal(/<!-- OWNER-APPROVAL: Nevada contractor license number to display --><footer/.test(html), !NV_LIVE);
   assert.match(html, /<nav aria-label="Market \(menu\)" class="eg-mkt eg-mkt-menu">/, "menu switch has its own label");

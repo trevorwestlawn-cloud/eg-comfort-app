@@ -160,7 +160,7 @@ Customer-facing messages:
      ```
      Hi {{contact.first_name}},
 
-     Thanks for checking your price with EG Comfort. Aeroseal duct sealing is $3,000 for the first AC system and $400 for each additional system in the same home. That includes leakage tests before and after, and a written report.
+     Thanks for checking your price with EG Comfort. Aeroseal duct sealing is $3,250 for the first AC system and $500 for each additional system in the same home. That includes leakage tests before and after, and a written report.
 
      Next step: if you haven't sent your photos yet, just reply to this email with these 4:
 
@@ -320,7 +320,7 @@ Fees (passed through by GHL): one-time brand/campaign fees plus a small monthly 
 4. In GHL, check within 2 minutes:
    - [ ] Contact exists with your name, phone, email, ZIP.
    - [ ] Tags: `website-lead`, `sms-consent-service`, `photos-received`. **Not** `sms-consent-marketing`.
-   - [ ] Notes: form details with "Price shown: $3,400", plus the consent record; a second note listing the photo links.
+   - [ ] Notes: form details with "Price shown: $3,750", plus the consent record; a second note listing the photo links.
    - [ ] All 3 phones got the Team Alert (email + app push), twice (form, then photos).
    - [ ] Opportunity in `Aeroseal Jobs` → now in **Photos received** (it started in New lead).
    - [ ] Your own inbox got `Your Aeroseal price and next step`, then `We got your photos` (if you turned on the optional E3 email).

@@ -177,12 +177,12 @@ test("HVAC partner inquiry gets the partner tag, not the homeowner tag, and its 
   assert.equal(byPath("formspree")[0].body._subject, "New HVAC partner inquiry");
 });
 
-test("quotedPrice: $3,000 first system + $400 each additional", async () => {
+test("quotedPrice: $3,250 first system + $500 each additional", async () => {
   const { quotedPrice } = await import("../api/lead.js");
-  assert.equal(quotedPrice("1"), "$3,000");
-  assert.equal(quotedPrice("2"), "$3,400");
-  assert.equal(quotedPrice("3"), "$3,800");
-  assert.equal(quotedPrice("5+"), "$4,600+");
+  assert.equal(quotedPrice("1"), "$3,250");
+  assert.equal(quotedPrice("2"), "$3,750");
+  assert.equal(quotedPrice("3"), "$4,250");
+  assert.equal(quotedPrice("5+"), "$5,250+");
   assert.equal(quotedPrice(""), "");
   assert.equal(quotedPrice("9"), "");
 });
