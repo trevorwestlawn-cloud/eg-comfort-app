@@ -110,7 +110,7 @@ function scrollTo(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
 
-const NAV = [["Services","solutions"],["How It Works","how"],["Our Process","approach"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]];
+const NAV = [["Services","solutions"],["How It Works","how"],["Results","results"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]];
 const PRICE_PER_SYSTEM = "$3,000";
 
 // ─── Logo mark SVG (matches the uploaded logo's shield + house + EG shape) ───
@@ -557,6 +557,88 @@ function HowItWorks() {
         </div>
       </div>
       <style>{`.eg-how{display:grid;gap:48px}@media(min-width:900px){.eg-how{grid-template-columns:1fr 1fr;align-items:center}}`}</style>
+    </section>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// MEASURED RESULTS (from Aeroseal Certified Leakage Reports; no customer details)
+// ═════════════════════════════════════════════════════════════════════════════
+const RESULT_RUNS = [
+  { system: "System 1", ducts: "Supply", before: 59.35, after: 13.13, pct: 77.9 },
+  { system: "System 1", ducts: "Return", before: 57.11, after: 9.55, pct: 83.3 },
+  { system: "System 2", ducts: "Supply", before: 122.1, after: 26.27, pct: 78.5 },
+  { system: "System 2", ducts: "Return", before: 57.68, after: 26.43, pct: 54.2 },
+];
+const RESULTS_NOTE = "Results from the home of an EG Comfort owner in McKinney, TX (3,700 sq ft, two HVAC systems), sealed in one day in October 2025. Leakage measured in CFM at 25 Pa by the Aeroseal system before and after sealing, as shown on the Aeroseal Certified Leakage Reports. Results vary from home to home.";
+
+function Results() {
+  const stats = [
+    ["296 → 75", "CFM of duct leakage, whole home"],
+    ["75%", "less duct leakage"],
+    ["7.5″ → 3.8″", "all the leaks combined, as one square hole"],
+  ];
+  const cell = { padding: "12px 10px", borderBottom: `1px solid ${C.border}`, fontSize: 14 };
+  return (
+    <section id="results" style={{ background: C.surfaceAlt, padding: "96px 0" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
+        <Label>Real Results</Label>
+        <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
+          One McKinney home. Two systems.<br /><GradText>75% less duct leakage.</GradText>
+        </h2>
+        <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 620, marginBottom: 40 }}>
+          Every job ends with an Aeroseal certified leakage report, measured before and after. Here is one from an EG Comfort owner's own home.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 40 }}>
+          {stats.map(([v, l]) => (
+            <Card key={l} glow>
+              <div style={{ fontSize: "2rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>{v}</div>
+              <div style={{ color: C.muted, fontSize: 14, marginTop: 6 }}>{l}</div>
+            </Card>
+          ))}
+        </div>
+        <div className="eg-results-grid">
+          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: "8px 18px 18px", overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", color: C.text }}>
+              <caption style={{ textAlign: "left", color: C.muted, fontSize: 13, padding: "12px 10px 4px" }}>Duct leakage, CFM at 25 Pa</caption>
+              <thead>
+                <tr style={{ color: C.muted, textAlign: "left" }}>
+                  <th scope="col" style={{ ...cell, fontWeight: 600 }}>Ducts</th>
+                  <th scope="col" style={{ ...cell, fontWeight: 600, textAlign: "right" }}>Before</th>
+                  <th scope="col" style={{ ...cell, fontWeight: 600, textAlign: "right" }}>After</th>
+                  <th scope="col" style={{ ...cell, fontWeight: 600, textAlign: "right" }}>Reduction</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RESULT_RUNS.map(r => (
+                  <tr key={r.system + r.ducts}>
+                    <th scope="row" style={{ ...cell, fontWeight: 500, textAlign: "left" }}>{r.system} · {r.ducts}</th>
+                    <td style={{ ...cell, textAlign: "right", color: C.muted }}>{r.before.toFixed(1)}</td>
+                    <td style={{ ...cell, textAlign: "right" }}>{r.after.toFixed(1)}</td>
+                    <td style={{ ...cell, textAlign: "right", color: C.lime, fontWeight: 700 }}>{r.pct}%</td>
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row" style={{ ...cell, borderBottom: 0, fontWeight: 700, textAlign: "left" }}>Whole home</th>
+                  <td style={{ ...cell, borderBottom: 0, textAlign: "right", color: C.muted }}>296.2</td>
+                  <td style={{ ...cell, borderBottom: 0, textAlign: "right", fontWeight: 700 }}>75.4</td>
+                  <td style={{ ...cell, borderBottom: 0, textAlign: "right", color: C.lime, fontWeight: 800 }}>74.6%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <figure style={{ margin: 0, background: "#fff", borderRadius: 20, padding: 14, border: `1px solid ${C.border}` }}>
+            <img src="/results/mckinney-sealing-graph.webp" width={620} height={705} loading="lazy"
+              alt="Aeroseal sealing graph: System 2 supply duct leakage falling from 122.1 to 26.3 CFM over about 23 minutes of sealing"
+              style={{ width: "100%", height: "auto", display: "block" }} />
+            <figcaption style={{ color: "#334155", fontSize: 13, padding: "10px 4px 0", lineHeight: 1.5 }}>
+              The Aeroseal machine records leakage as it drops. System 2 supply ducts: 122.1 → 26.3 CFM in about 23 minutes.
+            </figcaption>
+          </figure>
+        </div>
+        <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.6, marginTop: 20, maxWidth: 820 }}>{RESULTS_NOTE}</p>
+      </div>
+      <style>{`.eg-results-grid{display:grid;gap:20px;align-items:start}@media(min-width:900px){.eg-results-grid{grid-template-columns:1.2fr 1fr}}`}</style>
     </section>
   );
 }
@@ -1242,6 +1324,7 @@ export default function EGComfortWebsite() {
         <Problem />
         <Solutions />
         <HowItWorks />
+        <Results />
         <Approach />
         <Trust />
         <ScoreTool />
