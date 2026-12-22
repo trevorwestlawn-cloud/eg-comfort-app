@@ -591,9 +591,68 @@ function Solutions() {
 // HOW AEROSEAL WORKS (click-to-load video keeps the page fast)
 // ═════════════════════════════════════════════════════════════════════════════
 const AEROSEAL_VIDEO_ID = "u_duaY-CP28"; // "Aeroseal Duct Sealing Animation", official Aeroseal channel
+const PROCESS_VIDEO_ID = "1IV73sz3Ht0"; // "Aeroseal Duct Sealing Process", official Aeroseal channel
+
+// Click-to-load YouTube player: nothing from YouTube loads until the visitor taps play.
+function VideoFacade({ id, title, label, video, location }) {
+  const [play, setPlay] = useState(false);
+  return (
+    <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 20, overflow: "hidden", border: `1px solid ${C.borderGlow}`, background: C.surface }}>
+      {play ? (
+        <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1`} title={title}
+          allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
+      ) : (
+        <button type="button" onClick={() => { track("video_play", { video, location }); setPlay(true); }} aria-label={`Play video: ${title}`}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, padding: 0, cursor: "pointer", background: C.surface }}>
+          <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width={480} height={360}
+            onError={e => { e.currentTarget.style.display = "none"; }}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+          <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(13,17,23,0.85), rgba(13,17,23,0) 55%)" }} />
+          <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 72, height: 72, borderRadius: "50%", background: C.grad, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 8px 32px rgba(0,0,0,0.4)" }}>
+            <svg viewBox="0 0 24 24" width={28} height={28} fill="#0d1117" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+          {label && <span aria-hidden="true" style={{ position: "absolute", left: 16, bottom: 14, color: C.text, fontWeight: 700, fontSize: 15 }}>{label}</span>}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// WATCH (early real-process video, right after the hero)
+// ═════════════════════════════════════════════════════════════════════════════
+function WatchBand() {
+  const points = ["No tearing out walls or ducts", "Leakage measured before and after", "Written before/after report"];
+  return (
+    <section id="watch" style={{ background: C.surface, padding: "72px 0", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }} className="eg-watch">
+        <div>
+          <VideoFacade id={PROCESS_VIDEO_ID} title="Aeroseal duct sealing process" label="Watch the sealing process" video="process" location="watch" />
+          <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Video: Aeroseal, LLC, not our crew or a customer's home. <a href={`https://www.youtube.com/watch?v=${PROCESS_VIDEO_ID}`} style={{ color: C.muted }}>Watch on YouTube</a>.</div>
+        </div>
+        <div>
+          <Label>See it done</Label>
+          <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
+            Skeptical? <GradText>Watch it done.</GradText>
+          </h2>
+          <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.7, marginBottom: 18 }}>
+            Aeroseal seals your ducts from the inside, so nothing gets torn out. And you don't have to take a video's word for it: your leakage is measured before and after, and you get the numbers in writing.
+          </p>
+          <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "grid", gap: 8 }}>
+            {points.map(t => <li key={t} style={{ color: C.text, fontSize: 15 }}><span style={{ color: C.lime, marginRight: 8 }}>✓</span>{t}</li>)}
+          </ul>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
+            <span style={{ color: C.muted, fontSize: 14 }}>{usd(PRICE_FIRST)} for your first system, {usd(PRICE_EXTRA)} each additional.</span>
+          </div>
+        </div>
+      </div>
+      <style>{`.eg-watch{display:grid;gap:32px}@media(min-width:900px){.eg-watch{grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}}`}</style>
+    </section>
+  );
+}
 
 function HowItWorks() {
-  const [play, setPlay] = useState(false);
   const steps = [
     ["Protect", "Aeroseal-certified technicians cover your vents and isolate the furnace, coil and blower so only the ductwork is sealed."],
     ["Seal", "They pressurize the ducts and inject a water-based sealant mist. It sticks only where air escapes, building up until the leaks close."],
@@ -623,19 +682,7 @@ function HowItWorks() {
           </div>
         </div>
         <div>
-          <div style={{ position: "relative", aspectRatio: "16 / 9", borderRadius: 20, overflow: "hidden", border: `1px solid ${C.borderGlow}`, background: C.surface }}>
-            {play ? (
-              <iframe src={`https://www.youtube-nocookie.com/embed/${AEROSEAL_VIDEO_ID}?autoplay=1&rel=0`} title="How Aeroseal duct sealing works"
-                allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
-            ) : (
-              <button onClick={() => setPlay(true)} aria-label="Play video: how Aeroseal duct sealing works"
-                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, padding: 0, cursor: "pointer", background: `center / cover no-repeat url(https://i.ytimg.com/vi/${AEROSEAL_VIDEO_ID}/hqdefault.jpg)` }}>
-                <span style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 72, height: 72, borderRadius: "50%", background: C.grad, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 8px 32px rgba(0,0,0,0.4)" }}>
-                  <svg viewBox="0 0 24 24" width={28} height={28} fill="#0d1117" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                </span>
-              </button>
-            )}
-          </div>
+          <VideoFacade id={AEROSEAL_VIDEO_ID} title="How Aeroseal sealant finds and seals leaks (animation)" label="How the sealant finds leaks" video="mechanism" location="how" />
           <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Video: Aeroseal, LLC. <a href={`https://www.youtube.com/watch?v=${AEROSEAL_VIDEO_ID}`} style={{ color: C.muted }}>Watch on YouTube</a>.</div>
         </div>
       </div>
@@ -1847,6 +1894,7 @@ export default function EGComfortWebsite() {
       </nav>
       <main id="main">
         <Hero />
+        <WatchBand />
         <Problem />
         <Compare />
         <Approach />
