@@ -22,7 +22,11 @@ test("zipLocation: which location serves a ZIP", () => {
   assert.deepEqual(zipLocation("89123"), { key: "NV", name: "Las Vegas Valley", text: "Las Vegas Valley serves that ZIP.", linkText: "Go to Las Vegas Valley →", href: "/las-vegas" });
   assert.deepEqual(zipLocation("10001"), { key: "other", text: "We don't serve that ZIP yet. We work in North Texas and the Las Vegas Valley." });
   for (const z of ["88901", "89149-1234", " 89002 "]) assert.equal(zipLocation(z).key, "NV", z);
-  for (const z of ["75001", "79999", "88510"]) assert.equal(zipLocation(z).key, "TX", z);
+  // Texas: only North DFW ZIPs are served; other Texas ZIPs get the call line.
+  for (const z of ["75001", "75070", "75034", "75078", "75009", "75068", "75201", "76102", "76201"]) assert.equal(zipLocation(z).key, "TX", z);
+  for (const z of ["77002", "78701", "79901", "79999", "88510"]) {
+    assert.deepEqual(zipLocation(z), { key: "TX-out", text: "That ZIP is outside our North Texas service area. Call (469) 863-6262 to check." }, z);
+  }
   for (const z of ["90210", "89201"]) assert.equal(zipLocation(z).key, "other", z);
   for (const z of ["", "8912", "abcde", null, undefined]) assert.equal(zipLocation(z), null, String(z));
 });
@@ -101,7 +105,7 @@ test("/locations: both cards, same price, ZIP helper, head", () => {
   const card = k => html.match(new RegExp(`<article class="card lcard" id="loc-${k}"[\\s\\S]*?</article>`))[0];
   const tx = card("TX"), nv = card("NV");
   assert.match(tx, /<h2 id="loc-TX-h">North Texas<\/h2>\n\s+<p class="lcard-sub">McKinney &amp; North Dallas–Fort Worth<\/p>/);
-  assert.match(nv, /<h2 id="loc-NV-h">Las Vegas Valley, Nevada<\/h2>/);
+  assert.match(nv, /<h2 id="loc-NV-h">Las Vegas Valley, Nevada<\/h2>\n\s+<p class="lcard-sub">Las Vegas, Henderson &amp; nearby<\/p>/, "both cards have a subline");
   for (const c of LOCATIONS.TX.cities) assert.ok(tx.includes(`<li>${c}</li>`), c);
   for (const c of LOCATIONS.NV.cities) assert.ok(nv.includes(`<li>${c}</li>`), c);
   assert.ok(tx.includes(`<a href="tel:${PHONE_TEL}">Call ${PHONE_DISPLAY}</a>`));
@@ -128,7 +132,7 @@ test("/locations: the inline ZIP helper is market.js's zipLocation and answers t
   const fns = script.slice(script.indexOf("var LOCATIONS"), script.indexOf("var form ="));
   const ctx = {};
   vm.runInNewContext(`${fns}\nthis.zipLocation = zipLocation;`, ctx);
-  for (const z of ["75070", "89123", "10001", "", "8912", "89149-1234", "88510"]) {
+  for (const z of ["75070", "76102", "77002", "89123", "10001", "", "8912", "89149-1234", "88510"]) {
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.zipLocation(z))), JSON.parse(JSON.stringify(zipLocation(z))), z);
   }
   assert.equal(ctx.zipLocation("75070").name, "North Texas");

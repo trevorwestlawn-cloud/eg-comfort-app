@@ -23,7 +23,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_DISPLAY, PHONE_NV_TEL, nvLicenseLine } from "../src/lib/business.js";
-import { NV_LIVE, MARKETS, MARKET_KEYS, LOCATIONS, ALL_LOCATIONS, LOCATIONS_URL, LOCATION_STORAGE_KEY, FOOTER_LOCATIONS, SAME_PRICE_LINE, showMarketLinks, nvPhoneNote, zipMarket, zipLocation } from "../src/lib/market.js";
+import { NV_LIVE, MARKETS, MARKET_KEYS, LOCATIONS, ALL_LOCATIONS, LOCATIONS_URL, LOCATION_STORAGE_KEY, FOOTER_LOCATIONS, SAME_PRICE_LINE, showMarketLinks, nvPhoneNote, zipMarket, zipTxServed, zipLocation } from "../src/lib/market.js";
 import { LOCATION_CSS, PIN_PATH, PIN_DOT, CARET_PATH } from "../src/lib/locationSelect.js";
 import { FAQS_NV } from "../src/lib/faqNv.js";
 import { SITE, ROBOTS_NOINDEX, nvAreaServed, telSchema } from "../src/lib/pages.js";
@@ -292,7 +292,7 @@ const nvTail = o => `
 const ctaBand = o => `  <section>
     <div class="wrap">
       <div class="cta-band">
-        <h2>See your price in seconds.</h2>
+        <h2>Get your price in seconds.</h2>
         <p class="muted" style="max-width:560px;margin:0 auto 24px">Tell us how many AC systems you have, send 4 photos, and we'll confirm your price on a quick call. Nobody comes to your home until you know the price. We reply within one business day.</p>
         <div class="row" style="justify-content:center">
           <a class="btn btn-p" href="/las-vegas#price">Get your price</a>
@@ -374,7 +374,7 @@ ${rows}
         <div class="label">How quoting works</div>
         <h2>You know the price before anyone visits.</h2>
         <div class="grid" style="grid-template-columns:1fr;gap:10px">
-          <div class="card"><div class="num">01</div><h3>See your price</h3><p>Tell us your ZIP and how many AC systems you have.</p></div>
+          <div class="card"><div class="num">01</div><h3>Get your price</h3><p>Tell us your ZIP and how many AC systems you have.</p></div>
           <div class="card"><div class="num">02</div><h3>Send 4 photos</h3><p>The indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them).</p></div>
           <div class="card"><div class="num">03</div><h3>A quick 15-minute call</h3><p>We go over your photos, confirm your price and answer your questions. Nobody visits until you know the price.</p></div>
         </div>
@@ -437,7 +437,7 @@ ${ctaBand(o)}
 }
 
 // ── /locations: both locations side by side, the same-price line and a ZIP helper ──
-// The ZIP helper runs zipMarket() and zipLocation() from src/lib/market.js,
+// The ZIP helper runs zipMarket(), zipTxServed() and zipLocation() from src/lib/market.js,
 // inlined as-is (no network); site.js saves a picked location.
 function locationCard(k, o) {
   const L = LOCATIONS[k];
@@ -448,7 +448,8 @@ function locationCard(k, o) {
   return `        <article class="card lcard" id="loc-${k}" data-loc-card="${k}" aria-labelledby="loc-${k}-h">
           <p class="lcard-saved" hidden>Your location</p>
           <div class="label">${k === "TX" ? "Texas" : "Nevada"}</div>
-          <h2 id="loc-${k}-h">${esc(L.title)}</h2>${k === "TX" ? `\n          <p class="lcard-sub">${esc(L.region)}</p>` : ""}
+          <h2 id="loc-${k}-h">${esc(L.title)}</h2>
+          <p class="lcard-sub">${esc(L.region)}</p>
           <ul class="lcard-cities" aria-label="Cities we serve">
 ${L.cities.map(c => `            <li>${esc(c)}</li>`).join("\n")}
           </ul>
@@ -462,7 +463,7 @@ ${L.cities.map(c => `            <li>${esc(c)}</li>`).join("\n")}
 }
 
 export function locationsPage(o = defaults()) {
-  const pick = Object.fromEntries(MARKET_KEYS.map(k => [k, { name: LOCATIONS[k].name, home: LOCATIONS[k].home }]));
+  const pick = Object.fromEntries(MARKET_KEYS.map(k => [k, { name: LOCATIONS[k].name, home: LOCATIONS[k].home, phone: o.phones[k].display }]));
   return nvHead({
     title: "Where We Work: North Texas & Las Vegas Valley | EG Comfort",
     description: "EG Comfort does Aeroseal duct sealing in North Texas (McKinney & North DFW) and the Las Vegas Valley. Same price in both. Check your ZIP.",
@@ -505,6 +506,7 @@ ${MARKET_KEYS.map(k => locationCard(k, o)).join("\n")}
 (function () {
   var LOCATIONS = ${JSON.stringify(pick)};
   ${zipMarket.toString().replace(/\n/g, "\n  ")}
+  ${zipTxServed.toString().replace(/\n/g, "\n  ")}
   ${zipLocation.toString().replace(/\n/g, "\n  ")}
   var form = document.getElementById("loc-zip-form"), input = document.getElementById("loc-zip"), out = document.getElementById("loc-zip-out");
   var show = function (zip) {
@@ -575,10 +577,21 @@ export function llms(t, o = defaults()) {
   return t.replace(LLMS_TX_INTRO + ".", LLMS_TX_INTRO + LLMS_NV_INTRO + ".") + "\n" + section;
 }
 
+// ── 404: both phone numbers (from business.js), between the 404:phones markers ──
+const PHONES_START = "<!--404:phones-->", PHONES_END = "<!--/404:phones-->";
+export function notFoundPhones(t, o = defaults()) {
+  const i = t.indexOf(PHONES_START), j = t.indexOf(PHONES_END);
+  if (i < 0 || j < i) throw new Error("404.html: 404:phones markers not found");
+  const { TX, NV } = o.phones;
+  const line = `<p class="muted" style="margin-top:20px">Call us: ${esc(LOCATIONS.TX.name)} <a href="tel:${TX.tel}">${esc(TX.display)}</a> · ${esc(LOCATIONS.NV.name)} <a href="tel:${NV.tel}">${esc(NV.display)}</a></p>`;
+  return t.slice(0, i + PHONES_START.length) + line + t.slice(j);
+}
+
 // Every generated file: { "public/…": content }.
 export function generate(o = defaults(), read = f => readFileSync(join(root, f), "utf8")) {
   const out = {};
   for (const f of Object.keys(TX_PAGES)) out[f] = applyChrome(read(f), f, o);
+  out["public/404.html"] = notFoundPhones(out["public/404.html"], o);
   out["public/las-vegas/pricing.html"] = applyChrome(nvPricingPage(o), "public/las-vegas/pricing.html", o);
   out["public/las-vegas/faq.html"] = applyChrome(nvFaqPage(o), "public/las-vegas/faq.html", o);
   out[LOC_PAGE] = applyChrome(locationsPage(o), LOC_PAGE, o);

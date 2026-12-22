@@ -195,6 +195,16 @@ test("quotedPrice: $3,250 first system + $500 each additional", async () => {
   assert.equal(quotedPrice("9"), "");
 });
 
+test("priceShown: 5+ systems are quoted on the call (from $5,250), in the lead email and the CRM note", async () => {
+  const { priceShown } = await import("../api/lead.js");
+  assert.equal(priceShown("5+"), "Quoted (from $5,250)");
+  assert.equal(priceShown("2"), "$3,750");
+  assert.equal(priceShown(""), "");
+  await handleLead({ ...LEAD, acSystems: "5+" }, { ...ENV, LEAD_EMAIL_COPY: "always" }, META);
+  assert.equal(byPath("formspree")[0].body.priceShown, "Quoted (from $5,250)");
+  assert.match(byPath("/notes?locationId=loc123")[0].body.body, /Price shown: Quoted \(from \$5,250\)/);
+});
+
 test("parseLead keeps only known AC-system answers", () => {
   assert.equal(parseLead({ ...LEAD, acSystems: "2" }).lead.acSystems, "2");
   assert.equal(parseLead({ ...LEAD, acSystems: "<script>" }).lead.acSystems, "");

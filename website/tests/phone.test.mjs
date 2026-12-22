@@ -14,7 +14,10 @@ test('every phone number on the static pages is the business number', () => {
   const phoneLike = /(?:\+1|1-)?\(?\b[2-9]\d{2}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g
   for (const file of siteFiles()) {
     // llms.txt ends with the Nevada section, which carries the Nevada number.
+    // The 404 page lists both numbers (generated from business.js); the
+    // Nevada one is checked in nevada.test.mjs.
     const text = readFileSync(file, 'utf8').replace(/google[0-9a-f]+\.html/g, '').split('\n## Nevada')[0]
+      .replace(/ · Las Vegas Valley <a href="tel:[^"]+">[^<]+<\/a>(?=<\/p><!--\/404:phones-->)/, '')
     for (const m of text.match(phoneLike) || []) {
       const d = m.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')
       assert.equal(d, currentDigits(), `${file}: unexpected number ${m}`)
