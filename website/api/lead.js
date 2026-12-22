@@ -10,7 +10,7 @@
 //   2. POST /contacts/{id}/tags        merge-add website-lead (+ consent tags)
 //   3. POST /contacts/{id}/workflow/{GHL_NOTIFY_WORKFLOW_ID}
 //                                       team alert on EVERY submission
-//   4. POST /notes?locationId=…        form details + consent record (v3)
+//   4. POST /notes?locationId=…        form details + consent record
 //   5. Email copy via Formspree        always while LEAD_EMAIL_COPY=always
 //                                       (default), otherwise only when any
 //                                       GHL step fails
@@ -20,16 +20,23 @@
 //                            contacts.write, notes.write. Mark as Sensitive.
 //   GHL_LOCATION_ID          Sub-account (location) id.
 //   GHL_NOTIFY_WORKFLOW_ID   Workflow id of "Website Lead – Team Alert".
-//   GHL_API_VERSION          Optional, default "v3".
+//   GHL_API_VERSION          Optional, default "2021-07-28".
 //   LEAD_EMAIL_COPY          "always" (default) or "fallback".
 //   FORMSPREE_ENDPOINT       Formspree endpoint (VITE_FORMSPREE_ENDPOINT is
 //                            also accepted).
 //
+//   PHOTO_TOKEN_SECRET       Optional key for the signed photo-upload token
+//                            (falls back to BLOB_READ_WRITE_TOKEN). With
+//                            neither, no token is returned and the success
+//                            screen offers only the "Email my photos" link.
+//
 // The token is never logged or returned. Logs contain outcomes + GHL
 // contact id only.
 
+import { signPhotoToken } from "./_photoToken.js";
+
 const GHL_BASE = "https://services.leadconnectorhq.com";
-const DEFAULT_VERSION = "v3";
+const DEFAULT_VERSION = "2021-07-28";
 const TIMEOUT_MS = 6000;
 const MIN_FILL_MS = 2500; // humans don't complete the form faster than this
 
@@ -144,7 +151,7 @@ function noteBody(lead, meta) {
   ].join("\n");
 }
 
-async function ghl(path, body, env) {
+export async function ghl(path, body, env) {
   const res = await fetch(GHL_BASE + path, {
     method: "POST",
     headers: {
@@ -205,25 +212,32 @@ export async function sendToGhl(lead, env, meta) {
   return { contactId, isNew: upsert.new === true, problems };
 }
 
-export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
+export const ghlConfigured = (env) => Boolean(env.GHL_TOKEN && env.GHL_LOCATION_ID);
+
+// Posts one email to the team via Formspree. `fields` becomes the email body.
+export async function postFormspree(fields, env) {
   const endpoint = env.FORMSPREE_ENDPOINT || env.VITE_FORMSPREE_ENDPOINT;
   if (!endpoint || endpoint.includes("YOUR_FORM_ID")) throw new Error("Formspree not configured");
   const res = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      _subject: subject,
-      name: lead.name, phone: lead.phone, email: lead.email, zip: lead.zip,
-      acSystems: lead.acSystems, priceShown: quotedPrice(lead.acSystems),
-      issue: lead.issue, message: lead.message, cameFrom: lead.referrer,
-      smsServiceConsent: lead.smsService ? "yes" : "no",
-      smsMarketingConsent: lead.smsMarketing ? "yes" : "no",
-      consentRecord: consentRecord(lead, meta),
-      ghlStatus: problems.length ? problems.join(" | ") : "ok",
-    }),
+    body: JSON.stringify(fields),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Formspree ${res.status}`);
+}
+
+export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
+  return postFormspree({
+    _subject: subject,
+    name: lead.name, phone: lead.phone, email: lead.email, zip: lead.zip,
+    acSystems: lead.acSystems, priceShown: quotedPrice(lead.acSystems),
+    issue: lead.issue, message: lead.message, cameFrom: lead.referrer,
+    smsServiceConsent: lead.smsService ? "yes" : "no",
+    smsMarketingConsent: lead.smsMarketing ? "yes" : "no",
+    consentRecord: consentRecord(lead, meta),
+    ghlStatus: problems.length ? problems.join(" | ") : "ok",
+  }, env);
 }
 
 export async function handleLead(body, env = process.env, reqMeta = {}) {
@@ -245,14 +259,16 @@ export async function handleLead(body, env = process.env, reqMeta = {}) {
     return { status: 200, json: { ok: true } };
   }
 
-  const ghlConfigured = Boolean(env.GHL_TOKEN && env.GHL_LOCATION_ID);
-  let problems = ghlConfigured ? [] : ["GHL not configured"];
+  const useGhl = ghlConfigured(env);
+  let problems = useGhl ? [] : ["GHL not configured"];
   let contactCreated = false;
+  let contactId = null;
 
-  if (ghlConfigured) {
+  if (useGhl) {
     try {
       const r = await sendToGhl(lead, env, meta);
       contactCreated = true;
+      contactId = r.contactId;
       problems = r.problems;
       console.log(`lead: ghl contact=${r.contactId} new=${r.isNew} problems=${problems.length}`);
       problems.forEach((p) => console.error(`lead: ghl step failed: ${p}`));
@@ -272,6 +288,17 @@ export async function handleLead(body, env = process.env, reqMeta = {}) {
       console.error(`lead: email copy failed: ${e.message}`);
       if (!contactCreated) return { status: 502, json: { ok: false, error: "unavailable" } };
     }
+  }
+  // Homeowners get a signed token for on-site photo upload (partners don't
+  // send photos). No secret configured -> no token -> mailto fallback.
+  if (lead.issue !== ISSUE_LABELS.hvacPartner) {
+    const photoToken = signPhotoToken({
+      cid: contactId,
+      fn: splitName(lead.name).firstName,
+      zip: lead.zip.slice(0, 5),
+      sys: lead.acSystems,
+    }, env);
+    if (photoToken) return { status: 200, json: { ok: true, photoToken } };
   }
   return { status: 200, json: { ok: true } };
 }
