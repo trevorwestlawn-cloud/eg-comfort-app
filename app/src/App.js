@@ -1,4 +1,8 @@
 import { useState } from "react";
+import {
+  PRICE_FIRST, PRICE_EXTRA, SYSTEM_CHOICES, sealingPrice, sealingPriceLabel, systemsLabel,
+  PHOTOS, PHOTO_OUTCOMES, estimateLoss, CASE_STUDY,
+} from "./salesModel";
 
 // ============================================================
 // CONFIG -- edit all values here
@@ -8,112 +12,35 @@ const CONFIG = {
     companyName: "Energy Guys Comfort",
     shortName: "EG Comfort",
     domain: "egcomfort.com",
-    tagline: "Fix the home, not just the HVAC",
-    sub: "Lower bills. Better comfort. Proven results.",
+    tagline: "Check the ducts before you replace anything",
+    sub: "Aeroseal® duct sealing for hot and cold rooms, high bills and dusty houses. Leakage is measured before and after.",
   },
 
-  // Source: Grayson-Collin Electric Co-op, Account 198416203, 7212 Faraday Ln, McKinney TX
-  // Current bill:  March 2026 (02/05/2026 to 03/05/2026)
-  // Prior bill:    March 2025 (02/05/2025 to 03/05/2025) -- same 28-day period one year prior
-  exampleBill: {
-    // ---- Current period (March 2026) ----
-    currentCharges:       180.13,
-    monthlyBill:          180.13,
-    usageKwhCurrent:      1057,
-    energyCharge:         144.81,    // 1,057 kWh @ $0.137
-    baseFee:              25.00,
-    cityTax:              3.53,
-    franchiseFee:         6.79,
-    avgDailyKwhCurrent:   38,
-    avgDailyCostCurrent:  6.06,
-    serviceFrom:          "02/05/2026",
-    serviceTo:            "03/05/2026",
-    serviceDays:          28,
-
-    // ---- Prior year same period (March 2025) ----
-    priorBill:            314.56,
-    usageKwhLastYear:     1982,
-    energyChargeLastYear: 271.53,    // 1,982 kWh @ $0.137
-    baseFeeLastYear:      25.00,
-    cityTaxLastYear:      6.17,
-    franchiseFeeLastYear: 11.86,
-    avgDailyKwhLastYear:  71,
-    avgDailyCostLastYear: 10.59,
-    serviceFromLastYear:  "02/05/2025",
-    serviceToLastYear:    "03/05/2025",
-
-    // ---- Year-over-year delta ----
-    kwhReduction:         925,       // 1,982 - 1,057
-    dollarSavings:        134.43,    // $314.56 - $180.13
-    reductionPercent:     46.7,
-    reductionLabel:       "47% lower kWh usage vs same month last year",
-    dollarSavingsLabel:   "$134.43 lower bill vs same month last year",
-    billImageUrl:         "",
-  },
-
-  // Package pricing scales with system count. Base prices given for
-  // 1 / 2 / 3 systems; each system beyond 3 adds `priceIncrement`.
-  packages: {
-    coreSeal: {
-      id: "coreSeal",
-      name: "EG Comfort Core Seal",
-      priceBySystem: { 1: 2250, 2: 3000, 3: 3500 },
-      priceIncrement: 500,
-      baseSystems: 3,
-      badge: "Assessment + Seal",
-      includes: [
-        "Certified Aeroseal duct sealing (all systems)",
-        "Before/after duct leakage test",
-        "Written verification report",
-        "Guarantee: if measured leakage does not exceed the 4% code threshold, we disconnect and leave at no cost",
-      ],
-      guarantee: "If your measured duct leakage does not exceed 4% (current code), we disconnect and leave at no cost.",
-      includedAddons: [],
-    },
-    performance: {
-      id: "performance",
-      name: "EG Comfort Performance",
-      priceBySystem: { 1: 3250, 2: 4000, 3: 4500 },
-      priceIncrement: 500,
-      baseSystems: 3,
-      badge: "Most Popular",
-      includes: [
-        "Everything in Core Seal (with the same 4% guarantee)",
-        "Full duct system cleaning",
-      ],
-      guarantee: "Same 4% leakage guarantee as Core Seal.",
-      includedAddons: ["ductCleaning"],
-    },
+  // One service, one price. Amounts live in salesModel.js.
+  sealing: {
+    name: "Aeroseal® Duct Sealing",
+    includes: [
+      "Aeroseal duct sealing by Aeroseal-certified technicians (all systems)",
+      "Leakage measured before and after",
+      "Written before/after leakage report",
+      "EG Comfort manages the project start to finish",
+    ],
+    priceRule: "The price only changes if the photos show a repair or cleaning is needed first (quoted separately, before any work), or the home has 5 or more systems. The price we confirm on the call is the price you pay.",
   },
 
   // The New York Times / McKinsey chart on home efficiency opportunities.
-  // Sealing ducts is ranked #1 by potential energy savings (510
-  // trillion BTUs) and is among the lowest-cost improvements on a
-  // per-million-BTU basis. We hand this to every homeowner before
-  // the assessment as independent third-party validation.
+  // A 2009 national analysis: duct sealing in general, not Aeroseal
+  // or EG Comfort specifically. Keep the date and scope in the copy.
   nytArticle: {
     title: "Home Efficiency Opportunities",
     citation: "The New York Times / McKinsey & Company",
     url: "", // TODO -- paste the NYT article URL here when confirmed
     headline: "Seal ducts: #1 improvement",
     stat: "510 trillion BTUs",
-    statLabel: "potential annual energy savings (largest of any home improvement studied)",
+    statLabel: "potential national energy savings (largest of the ten improvements charted)",
     cost: "$4.90 per million BTUs",
-    costLabel: "one of the lowest-cost improvements on the list -- cheaper than programmable thermostats, insulation, or window upgrades",
-    summary: "A McKinsey & Company study charted in the New York Times ranked ten common home efficiency improvements by their potential energy savings. Sealing ducts came in first at 510 trillion BTUs -- nearly double the next-largest opportunity -- and is one of the most cost-effective interventions on the list. The Times noted the required investment 'would be paid for by the savings over their lifetime.'",
-  },
-
-  // ---- ADD-ON PRICING ENGINE ----
-  // Simplified to duct sealing + cleaning only. Cleaning is already
-  // the Performance tier, but kept here as a standalone add-on for
-  // rep flexibility in the Order Builder.
-  addons: {
-    ductCleaning: {
-      id: "ductCleaning", label: "Duct Cleaning", poolOnly: false, perSystem: false,
-      basePrice: 650,
-      sizeMultipliers: { small: 1.0, medium: 1.15, large: 1.3 },
-      minPrice: 650, maxPrice: 1200,
-    },
+    costLabel: "national figure for duct sealing in general, 2009",
+    summary: "In a 2009 national analysis by McKinsey & Company, charted by The New York Times, sealing ducts ranked first of ten common home efficiency improvements for potential energy savings. These are national figures for duct sealing in general, not a specific product or home.",
   },
 
   // APRs are illustrative placeholders -- replace with real lender terms
@@ -130,10 +57,9 @@ const CONFIG = {
 
   disclaimers: {
     general:  "Pricing, incentives, financing terms, and offers are subject to change.",
-    savings:  "Savings and scoring examples are illustrative only. Actual results vary.",
+    savings:  "Scores and duct-loss figures are rough estimates, not a quote or a promise of savings. Actual results vary.",
     finance:  "Financing is subject to approval and actual lender terms.",
     property: "Property details may be estimated or imported and should be verified.",
-    aeroseal: "Aeroseal statistics are sourced from Aeroseal published data and refer to the Aeroseal technology platform, not EG Comfort operating history.",
   },
 
   // YouTube embed -- use /embed/ URL format, not the share or watch URL
@@ -355,329 +281,6 @@ function getEfficiencyBand(score) {
   return               { label: "Major Loss",          color: "#E05252", bg: "rgba(224,82,82,0.10)",   wasteLow: 0.40, wasteHigh: 0.55 };
 }
 
-// Waste calculation anchored to actual annual bill spend.
-// monthlyBill is passed from homeProfile (or the example bill as fallback).
-// The square footage is kept as a secondary floor so the number is never
-// unreasonably small for very low-bill homes.
-function calculateWaste(squareFeet, band, monthlyBill) {
-  var annualFromBill  = (monthlyBill || 180) * 12;
-  var annualFromSqFt  = squareFeet * 1.80; // ~$1.80/sqft/yr as a floor estimate
-  var annualCost      = Math.max(annualFromBill, annualFromSqFt);
-  return {
-    annualLow:   Math.round(annualCost * band.wasteLow),
-    annualHigh:  Math.round(annualCost * band.wasteHigh),
-    monthlyLow:  Math.round((annualCost * band.wasteLow)  / 12),
-    monthlyHigh: Math.round((annualCost * band.wasteHigh) / 12),
-  };
-}
-
-function getTopIssues(inputs) {
-  var issues = [];
-  if (inputs.airflow === "veryWeak" || inputs.airflow === "weak") issues.push("Poor airflow to one or more rooms");
-  if (inputs.comfort === "major" || inputs.comfort === "some")     issues.push("Inconsistent temperatures throughout home");
-  if (inputs.bills === "much" || inputs.bills === "slightly")       issues.push("Energy bills higher than expected");
-  if (inputs.runtime === "neverOff" || inputs.runtime === "long")   issues.push("HVAC system runs excessively long cycles");
-  if (inputs.dust === "severe" || inputs.dust === "some")           issues.push("Dust and air quality concerns");
-  if (inputs.upgrades === "none")                                    issues.push("No efficiency upgrades installed");
-  return issues.slice(0, 4);
-}
-
-function getRecommendations(inputs) {
-  var recs = [];
-  if (inputs.airflow !== "fine")   recs.push({ priority: 1, label: "Duct Sealing (Airflow)", note: "Primary driver of comfort and efficiency loss." });
-  if (inputs.dust !== "none")      recs.push({ priority: 2, label: "Duct Cleaning",          note: "Removes accumulated dust from the delivery system." });
-  if (inputs.airflow !== "fine")   recs.push({ priority: 3, label: "Boot Sealing",           note: "Seals the last few feet of the duct at each register." });
-  if (inputs.dust === "severe" || inputs.hvacAge === "10plus")
-                                   recs.push({ priority: 4, label: "Filter / Plenum Upgrade", note: "Restores airflow and improves filtration." });
-  return recs.slice(0, 4);
-}
-
-// ============================================================
-// SAVINGS & RECOMMENDATION ENGINE
-// Implements the spec: waste estimate, upgrade savings with
-// diminishing returns, score improvement, payback period.
-// All outputs are ranges -- never fake-precise single numbers.
-// ============================================================
-
-// Upgrade impact catalog -- scoped to duct services only
-// savingsLow/High = % of HVAC-related annual spend
-// scoreLow/High   = points added to efficiency score
-//
-// Calibrated against real EG Comfort customer outcomes for the duct
-// sealing + boot sealing + cleaning + filter upgrade stack.
-var UPGRADE_IMPACTS = {
-  ductSealing:  { savingsLow: 0.12, savingsHigh: 0.25, scoreLow: 6, scoreHigh: 15, label: "Duct Sealing / Airflow Correction" },
-  ductCleaning: { savingsLow: 0.02, savingsHigh: 0.05, scoreLow: 1, scoreHigh: 3,  label: "Duct Cleaning" },
-};
-
-// Map package/addon IDs to upgrade impact keys
-function getUpgradesForSelection(packageId, addons) {
-  var upgrades = [];
-  // Package-based upgrades
-  if (packageId === "coreSeal" || packageId === "performance") {
-    upgrades.push("ductSealing");
-  }
-  if (packageId === "performance") {
-    upgrades.push("ductCleaning");
-  }
-  // Active add-ons not already in package
-  if (addons.ductCleaning && upgrades.indexOf("ductCleaning") === -1) upgrades.push("ductCleaning");
-  return upgrades;
-}
-
-// HVAC share of total bill (50-65% depending on home conditions).
-// Calibrated for Texas where AC dominates summer and heating runs
-// hard in winter -- HVAC routinely accounts for over half of total
-// utility spend in single-family homes here.
-function getHvacShare(scoreInputs) {
-  var base = 0.50;
-  if (scoreInputs.runtime === "neverOff") base = 0.65;
-  if (scoreInputs.runtime === "long")     base = 0.58;
-  if (scoreInputs.airflow === "veryWeak") base = Math.min(0.65, base + 0.05);
-  if (scoreInputs.comfort === "major")    base = Math.min(0.65, base + 0.03);
-  return base;
-}
-
-// Main savings engine
-function calculateSavingsProjection(score, homeProfile, scoreInputs, packageId, addons) {
-  var elec = parseFloat(homeProfile.electricBill) || 0;
-  var gas  = parseFloat(homeProfile.gasBill)     || 0;
-  var monthlyBill = (elec + gas) > 0 ? (elec + gas) : (parseFloat(homeProfile.monthlyBill) || 180);
-  var sqft        = parseFloat(homeProfile.squareFeet)  || 2000;
-  var annualBill  = monthlyBill * 12;
-  var annualFloor = sqft * 1.80;
-  var annualTotal = Math.max(annualBill, annualFloor);
-  var hvacShare   = getHvacShare(scoreInputs);
-  var hvacAnnual  = annualTotal * hvacShare;
-
-  // Current waste range based on score band
-  var band = getEfficiencyBand(score);
-  var wasteLow  = Math.round(hvacAnnual * band.wasteLow);
-  var wasteHigh = Math.round(hvacAnnual * band.wasteHigh);
-
-  // Tier label mapped to spec
-  var tier;
-  if (score >= 90)      tier = "High Performing";
-  else if (score >= 75) tier = "Good — Room to Improve";
-  else if (score >= 60) tier = "Moderate Inefficiency";
-  else                  tier = "Significant Performance Loss";
-
-  // Plain-English explanation
-  var explanation;
-  if (score >= 90) {
-    explanation = "This home is performing well. Energy use is close to optimal for the systems in place. Minor improvements may still offer incremental gains in comfort and control.";
-  } else if (score >= 75) {
-    explanation = "This home has a solid foundation but has measurable inefficiencies. Targeted upgrades could improve comfort noticeably and reduce energy waste by an estimated " + Math.round(band.wasteLow * 100) + "% to " + Math.round(band.wasteHigh * 100) + "% of current HVAC spend.";
-  } else if (score >= 60) {
-    explanation = "This home is showing moderate signs of energy loss — likely through duct leakage, poor airflow distribution, or limited control. The estimated waste represents real dollars that improvements could recover.";
-  } else {
-    explanation = "This home has significant efficiency gaps. Duct leakage, poor airflow, and limited system control are likely costing the homeowner considerably more than necessary each month. This profile responds well to targeted upgrades.";
-  }
-
-  // Upgrade savings with diminishing returns
-  var upgrades = getUpgradesForSelection(packageId, addons);
-
-  // Diminishing returns group -- all four duct upgrades share the same
-  // delivery system, so stacking has decreasing marginal return
-  var airflowGroup = ["ductSealing", "ductCleaning"];
-
-  var savingsLowTotal  = 0;
-  var savingsHighTotal = 0;
-  var scoreLowTotal    = 0;
-  var scoreHighTotal   = 0;
-  var airflowCount     = 0;
-  var upgradeDetails   = [];
-
-  upgrades.forEach(function(uid) {
-    var u = UPGRADE_IMPACTS[uid];
-    if (!u) return;
-
-    var multiplier = 1.0;
-    // Apply diminishing returns within the duct-services group
-    if (airflowGroup.indexOf(uid) > -1) {
-      airflowCount++;
-      if (airflowCount === 2) multiplier = 0.75;
-      if (airflowCount === 3) multiplier = 0.55;
-      if (airflowCount >= 4)  multiplier = 0.35;
-    }
-
-    var sl = hvacAnnual * u.savingsLow  * multiplier;
-    var sh = hvacAnnual * u.savingsHigh * multiplier;
-    savingsLowTotal  += sl;
-    savingsHighTotal += sh;
-    scoreLowTotal    += u.scoreLow;
-    scoreHighTotal   += u.scoreHigh;
-
-    upgradeDetails.push({
-      label:       u.label,
-      savingsLow:  Math.round(sl),
-      savingsHigh: Math.round(sh),
-      scoreLow:    u.scoreLow,
-      scoreHigh:   u.scoreHigh,
-      multiplier:  multiplier,
-    });
-  });
-
-  // Cap savings at current waste (can't save more than you're wasting)
-  savingsLowTotal  = Math.min(Math.round(savingsLowTotal),  wasteHigh);
-  savingsHighTotal = Math.min(Math.round(savingsHighTotal), wasteHigh);
-
-  // Projected score (capped at 97 -- no home is perfect)
-  var projScoreLow  = Math.min(99, score + scoreLowTotal);
-  var projScoreHigh = Math.min(99, score + scoreHighTotal);
-
-  // Payback period using package subtotal
-  var pkgPrice = getBasePrice(packageId, homeProfile.systemCount || 2) + addonTotal(packageId, addons, homeProfile.systemCount || 1);
-  var paybackLow  = savingsHighTotal > 0 ? (pkgPrice / savingsHighTotal).toFixed(1) : null;
-  var paybackHigh = savingsLowTotal  > 0 ? (pkgPrice / savingsLowTotal).toFixed(1)  : null;
-
-  // Mid-point for representative monthly figure
-  var monthlyLow  = Math.round(savingsLowTotal  / 12);
-  var monthlyHigh = Math.round(savingsHighTotal / 12);
-
-  return {
-    score,
-    tier,
-    explanation,
-    wasteLow,
-    wasteHigh,
-    monthlyWasteLow:  Math.round(wasteLow  / 12),
-    monthlyWasteHigh: Math.round(wasteHigh / 12),
-    savingsLow:  savingsLowTotal,
-    savingsHigh: savingsHighTotal,
-    monthlyLow,
-    monthlyHigh,
-    projScoreLow,
-    projScoreHigh,
-    paybackLow,
-    paybackHigh,
-    upgradeDetails,
-    pkgPrice,
-    hvacShare,
-    annualTotal,
-  };
-}
-
-// ============================================================
-// DUAL-UTILITY SAVINGS ENGINE
-// Splits savings across electric and gas separately.
-// Each upgrade has electric_pct and gas_pct of its total impact.
-// ============================================================
-
-// Heating/cooling split by system type
-function getUtilitySplit(scoreInputs) {
-  var sysType = scoreInputs.systemType || "mixed";
-  // electricPct = share of HVAC energy that is electric (cooling dominant)
-  // gasPct      = share that is gas (heating dominant)
-  if (sysType === "allElectric") return { e: 0.85, g: 0.15 };
-  if (sysType === "gasFurnace")  return { e: 0.45, g: 0.55 };
-  return { e: 0.55, g: 0.45 }; // mixed / heat pump default
-}
-
-// How much of each upgrade's savings goes to electric vs gas
-var UPGRADE_UTILITY_SPLIT = {
-  ductSealing:  { e: 0.50, g: 0.50 }, // affects both equally -- leakage in both seasons
-  ductCleaning: { e: 0.55, g: 0.45 },
-};
-
-function calculateDualUtilitySavings(score, homeProfile, scoreInputs, packageId, addons) {
-  var elecMonthly = parseFloat(homeProfile.electricBill) || 0;
-  var gasMonthly  = parseFloat(homeProfile.gasBill)     || 0;
-  var bothProvided = elecMonthly > 0 && gasMonthly > 0;
-
-  // Fall back to legacy single-bill mode if needed
-  var totalMonthly = (elecMonthly + gasMonthly) > 0
-    ? (elecMonthly + gasMonthly)
-    : (parseFloat(homeProfile.monthlyBill) || 180);
-
-  var elecAnnual = elecMonthly > 0 ? elecMonthly * 12 : totalMonthly * 12 * 0.55;
-  var gasAnnual  = gasMonthly  > 0 ? gasMonthly  * 12 : totalMonthly * 12 * 0.45;
-  var sqft       = parseFloat(homeProfile.squareFeet) || 2000;
-
-  // Apply sqft floors
-  var floorTotal = sqft * 1.80;
-  if ((elecAnnual + gasAnnual) < floorTotal) {
-    var ratio = floorTotal / (elecAnnual + gasAnnual || 1);
-    elecAnnual = Math.round(elecAnnual * ratio);
-    gasAnnual  = Math.round(gasAnnual  * ratio);
-  }
-
-  var hvacShare  = getHvacShare(scoreInputs);
-  var split      = getUtilitySplit(scoreInputs);
-  var hvacElec   = Math.round(elecAnnual * hvacShare * split.e + gasAnnual * hvacShare * (1 - split.g));
-  var hvacGas    = Math.round(gasAnnual  * hvacShare * split.g + elecAnnual * hvacShare * (1 - split.e));
-  // Simpler and more accurate: just apply hvacShare to each utility
-  hvacElec = Math.round(elecAnnual * hvacShare);
-  hvacGas  = Math.round(gasAnnual  * hvacShare);
-
-  var band = getEfficiencyBand(score);
-
-  // Waste by utility
-  var elecWasteLow  = Math.round(hvacElec * band.wasteLow);
-  var elecWasteHigh = Math.round(hvacElec * band.wasteHigh);
-  var gasWasteLow   = Math.round(hvacGas  * band.wasteLow);
-  var gasWasteHigh  = Math.round(hvacGas  * band.wasteHigh);
-
-  // Upgrade savings split by utility
-  var upgrades = getUpgradesForSelection(packageId, addons);
-  var airflowCount = 0;
-  var airflowGroup = ["ductSealing", "ductCleaning"];
-
-  var elecSavLow = 0; var elecSavHigh = 0;
-  var gasSavLow  = 0; var gasSavHigh  = 0;
-  var scoreLow   = 0; var scoreHigh   = 0;
-
-  upgrades.forEach(function(uid) {
-    var u  = UPGRADE_IMPACTS[uid];
-    var us = UPGRADE_UTILITY_SPLIT[uid] || { e: 0.5, g: 0.5 };
-    if (!u) return;
-    var mult = 1.0;
-    if (airflowGroup.indexOf(uid) > -1) {
-      airflowCount++;
-      if (airflowCount === 2) mult = 0.75;
-      if (airflowCount === 3) mult = 0.55;
-      if (airflowCount >= 4)  mult = 0.35;
-    }
-    var hvacTotal = hvacElec + hvacGas;
-    var sl = hvacTotal * u.savingsLow  * mult;
-    var sh = hvacTotal * u.savingsHigh * mult;
-    elecSavLow  += sl * us.e;
-    elecSavHigh += sh * us.e;
-    gasSavLow   += sl * us.g;
-    gasSavHigh  += sh * us.g;
-    scoreLow  += u.scoreLow;
-    scoreHigh += u.scoreHigh;
-  });
-
-  // Cap at waste
-  elecSavLow  = Math.min(Math.round(elecSavLow),  elecWasteHigh);
-  elecSavHigh = Math.min(Math.round(elecSavHigh), elecWasteHigh);
-  gasSavLow   = Math.min(Math.round(gasSavLow),   gasWasteHigh);
-  gasSavHigh  = Math.min(Math.round(gasSavHigh),  gasWasteHigh);
-
-  var combLow  = elecSavLow  + gasSavLow;
-  var combHigh = elecSavHigh + gasSavHigh;
-  var projScoreLow  = Math.min(99, score + scoreLow);
-  var projScoreHigh = Math.min(99, score + scoreHigh);
-  var pkgCost = getBasePrice(packageId, homeProfile.systemCount || 2) + addonTotal(packageId, addons, homeProfile.systemCount || 1);
-  var paybackLow  = combHigh > 0 ? (pkgCost / combHigh).toFixed(1) : null;
-  var paybackHigh = combLow  > 0 ? (pkgCost / combLow).toFixed(1)  : null;
-
-  return {
-    elecAnnual, gasAnnual, hvacElec, hvacGas,
-    elecWasteLow, elecWasteHigh, gasWasteLow, gasWasteHigh,
-    elecSavLow, elecSavHigh,
-    gasSavLow,  gasSavHigh,
-    combLow, combHigh,
-    monthlyLow:  Math.round(combLow  / 12),
-    monthlyHigh: Math.round(combHigh / 12),
-    projScoreLow, projScoreHigh, scoreLow, scoreHigh,
-    paybackLow, paybackHigh, pkgCost,
-    bothProvided,
-    hvacShare,
-  };
-}
-
 // Live recommendation engine -- builds cards dynamically from scoreInputs
 function buildLiveRecommendations(scoreInputs, homeProfile) {
   var si = scoreInputs;
@@ -708,11 +311,11 @@ function buildLiveRecommendations(scoreInputs, homeProfile) {
     if (si.airflow === "veryWeak") {
       ductWhy = "Severely weak airflow is a strong indicator of significant duct leakage. Sealing could materially improve delivery to affected rooms.";
     } else if (era.era === "A" || era.era === "B") {
-      ductWhy = "Homes from this era commonly have duct systems built before modern leakage standards. Sealing is one of the highest-return improvements available at this age.";
+      ductWhy = "Homes from this era commonly have duct systems built before modern leakage standards. Leakage is measured before and after sealing, so you see the actual change.";
     } else if (era.era === "C") {
       ductWhy = "Homes built between 1990 and 2005 still regularly show duct leakage that contributes to comfort issues and higher bills. The symptoms you have described support this as a priority.";
     } else if (era.era === "E" || era.era === "F") {
-      ductWhy = "Even in newer homes, duct routing and connection quality can vary. Your reported symptoms suggest a verification test is worth doing before assuming the system is tight.";
+      ductWhy = "Even in newer homes, duct routing and connection quality can vary. The photos help show whether sealing is a fit, and leakage is measured before and after on sealing day.";
     } else {
       ductWhy = si.comfort !== "fine"
         ? "Uneven temperatures and comfort complaints are common signs that conditioned air is escaping before reaching rooms."
@@ -724,7 +327,7 @@ function buildLiveRecommendations(scoreInputs, homeProfile) {
       what: "Seals leaks inside the duct system from the inside using a pressurized sealant mist — no demolition required.",
       why: ductWhy,
       impact: { comfort: "High", control: "Moderate", electric: hasElec ? "High" : "Moderate", gas: hasGas ? "High" : "Moderate" },
-      detail: "Duct sealing addresses the delivery system rather than the equipment. When leaks are sealed, more of the heated or cooled air you pay to produce actually reaches the rooms — reducing waste in both heating and cooling seasons.",
+      detail: "Duct sealing addresses the delivery system rather than the equipment. When leaks are sealed, more of the heated or cooled air you pay for reaches the rooms.",
     });
   }
 
@@ -741,20 +344,19 @@ function buildLiveRecommendations(scoreInputs, homeProfile) {
       id: "ductCleaning", priority: 2,
       confidence: cleanWeight >= 4 ? "Strong Match" : "Likely Helpful", weight: cleanWeight,
       name: "Duct Cleaning",
-      what: "Removes accumulated dust, allergens, and construction debris from the entire duct system before it's re-sealed and re-verified.",
+      what: "Removes accumulated dust, allergens, and construction debris from the duct system before it is sealed.",
       why: si.dust === "severe"
-        ? "Heavy dust accumulation in the ducts reduces airflow, pushes allergens back into the home, and provides a poor surface for sealing to bond to. Cleaning first makes every downstream improvement more effective."
-        : "Cleaning the interior of the duct system removes years of accumulated debris and restores full cross-sectional airflow. It is also a prerequisite for the sealing process to bond properly.",
+        ? "Heavy dust can build up in the ducts, so cleaning first lets the sealed system start fresh."
+        : "Optional prep for dusty systems or homes with pets. The photos show whether it is worth doing before sealing.",
       impact: { comfort: "Moderate", control: "Low", electric: "Moderate", gas: "Moderate" },
-      detail: "Duct cleaning uses high-pressure air and mechanical agitation to lift dust, pet dander, construction debris, and biological growth from the interior of the duct system. In homes with pets, recent renovations, or ducts that have never been serviced, this is often the single most immediately noticeable improvement in air quality.",
+      detail: "Duct cleaning uses high-pressure air and mechanical agitation to lift dust, pet dander, construction debris, and biological growth from the interior of the duct system.",
     });
   }
 
   // Attach cost info to each rec so the card can display it
   recs.forEach(function(r) {
-    if (r.cost) return;
-    if (r.id === "ductSealing")  { r.cost = "Included";      r.costNote = "Bundled in every EG Comfort package."; }
-    if (r.id === "ductCleaning") { r.cost = "$650 – $1,200"; r.costNote = "Scales with home size (small / medium / large). Included in the Performance package."; }
+    if (r.id === "ductSealing")  { r.cost = sealingPriceLabel(homeProfile.systemCount); r.costNote = "For " + systemsLabel(homeProfile.systemCount) + ". Before/after testing and written report included."; }
+    if (r.id === "ductCleaning") { r.cost = "Quoted separately"; r.costNote = "Only if the photos show it's needed. Quoted before any work."; }
   });
 
   // Sort by weight descending
@@ -818,9 +420,9 @@ function getLiveExplanation(score, scoreInputs, homeProfile) {
   } else if (issues.length === 0) {
     symptomLine = "Continue filling in the comfort and bill questions to generate a personalized efficiency assessment.";
   } else if (issues.length === 1) {
-    symptomLine = "Your answers suggest the home may have " + issues[0] + ". Targeted improvements in this area could help recover some of the estimated waste.";
+    symptomLine = "Your answers suggest the home may have " + issues[0] + ". Your photos will help show whether the ducts are part of it.";
   } else {
-    symptomLine = "Your answers suggest the home is likely losing efficiency through " + issues.slice(0, 2).join(" and ") + ". These issues tend to compound each other and typically respond well to the improvements shown below.";
+    symptomLine = "Your answers suggest the home is likely losing efficiency through " + issues.slice(0, 2).join(" and ") + ". These are patterns we often see with leaky ducts. Your photos will help show whether sealing is a fit.";
   }
 
   return hasEraLine ? (eraLine + " " + symptomLine) : symptomLine;
@@ -846,161 +448,30 @@ function calculatePayment(subtotal, months, apr) {
   return { monthly: mo, totalPaid: total, financeCharge: Math.round((total - subtotal) * 100) / 100 };
 }
 
-function calculateSavingsScenarios(monthlyBill) {
-  return [
-    { label: "Conservative", pct: "15%", mo: Math.round(monthlyBill * 0.15 * 100) / 100 },
-    { label: "Moderate",     pct: "25%", mo: Math.round(monthlyBill * 0.25 * 100) / 100 },
-    { label: "Strong",       pct: "35%", mo: Math.round(monthlyBill * 0.35 * 100) / 100 },
-  ];
-}
-
-// Engine-driven payoff scenarios. Pulls the actual annual savings range
-// produced by the savings/score engine for the customer's selected
-// package + add-ons (which is itself calibrated against real EG Comfort
-// customer outcomes). Returns three points in that range so the close /
-// summary screens can show conservative / expected / strong payoffs
-// that genuinely reflect the additions made to the system.
-function buildEngineScenarios(savingsLowAnnual, savingsHighAnnual) {
-  if (!(savingsLowAnnual > 0) || !(savingsHighAnnual > 0)) return [];
-  var mid = Math.round((savingsLowAnnual + savingsHighAnnual) / 2);
-  return [
-    { label: "Conservative", note: "low end of projected range",  annual: savingsLowAnnual,  mo: Math.round(savingsLowAnnual / 12) },
-    { label: "Expected",     note: "midpoint of projected range", annual: mid,                mo: Math.round(mid / 12) },
-    { label: "Strong",       note: "high end of projected range", annual: savingsHighAnnual, mo: Math.round(savingsHighAnnual / 12) },
-  ];
-}
-
-// Returns combined monthly bill from homeProfile -- always use this instead of homeProfile.monthlyBill
-function getCombinedBill(homeProfile) {
-  var elec = parseFloat(homeProfile.electricBill) || 0;
-  var gas  = parseFloat(homeProfile.gasBill)      || 0;
-  if (elec + gas > 0) return elec + gas;
-  return parseFloat(homeProfile.monthlyBill) || CONFIG.exampleBill.monthlyBill;
-}
-
-function payoffMonths(total, monthly) {
-  if (!monthly || monthly <= 0) return null;
-  return Math.round(total / monthly);
-}
-function payoffYears(months) {
-  if (months === null) return null;
-  return (months / 12).toFixed(1);
-}
-
-// ============================================================
-// PACKAGE / ADDON HELPERS
-// ============================================================
-// System-count-based package pricing. Falls back to 2 systems when
-// no count is supplied (typical single-family default). For homes
-// beyond the explicitly-priced tier (usually 3 systems), extrapolates
-// with priceIncrement per additional system.
-function getPackagePrice(pkgOrId, systems) {
-  var pkg = typeof pkgOrId === "string" ? CONFIG.packages[pkgOrId] : pkgOrId;
-  if (!pkg) return 0;
-  var n = parseInt(systems, 10) || 2;
-  var table = pkg.priceBySystem || {};
-  if (table[n] != null) return table[n];
-  var baseN = pkg.baseSystems || 3;
-  var basePrice = table[baseN] != null ? table[baseN] : (pkg.price || 0);
-  if (n > baseN) return basePrice + (n - baseN) * (pkg.priceIncrement || 500);
-  // Below the smallest tier: return the smallest defined price
-  var keys = Object.keys(table).map(function(k) { return parseInt(k, 10); }).sort(function(a, b) { return a - b; });
-  if (keys.length > 0) return table[keys[0]];
-  return pkg.price || 0;
-}
-
-function getBasePrice(pid, systems) { return getPackagePrice(pid, systems); }
-function getIncluded(pid)  { return CONFIG.packages[pid] ? CONFIG.packages[pid].includedAddons : []; }
-function addonIncluded(pid, aid) { return getIncluded(pid).indexOf(aid) > -1; }
-function visibleAddons(hasPool) { return Object.values(CONFIG.addons).filter(function(a) { return !a.poolOnly || hasPool; }); }
-
-// homeSize: "small" | "medium" | "large" -- derived from squareFeet
-function getHomeSize(sqft) {
-  if (!sqft || sqft < 2000) return "small";
-  if (sqft < 3500) return "medium";
-  return "large";
-}
-
 // Estimated Texas year-round average residential utility bills.
-// Based on typical TX residential rates ($0.13-$0.14/kWh electric,
-// ~$1.20/CCF gas) and average usage scaled to home size.
-// Pool adds ~$70/month averaged across the year (heavy summer load).
-// Used for placeholder/helper text only -- actual bills should be
-// entered when known.
+// Helper text only -- the duct-loss estimate uses entered bills.
 function estimateTexasBills(sqft, hasPool) {
   var s = parseFloat(sqft) || 2000;
-  var electric;
-  if (s < 1500)      electric = 120;
-  else if (s < 2500) electric = 160;
-  else if (s < 3500) electric = 210;
-  else if (s < 4500) electric = 260;
-  else               electric = 320;
-  if (hasPool) electric += 70;
-
-  var gas;
-  if (s < 1500)      gas = 50;
-  else if (s < 2500) gas = 70;
-  else if (s < 3500) gas = 90;
-  else if (s < 4500) gas = 110;
-  else               gas = 135;
-
-  return { electric: electric, gas: gas };
+  var electric = s < 1500 ? 120 : s < 2500 ? 160 : s < 3500 ? 210 : s < 4500 ? 260 : 320;
+  var gas      = s < 1500 ? 50  : s < 2500 ? 70  : s < 3500 ? 90  : s < 4500 ? 110 : 135;
+  return { electric: hasPool ? electric + 70 : electric, gas: gas };
 }
-
-// Full pricing engine -- calculates each addon dynamically from homeProfile + addonConfig
-// addonConfig is the per-addon object from the addonConfigs state (thermostatType, pumpType etc)
-function calculateAddonPrice(aid, homeProfile, addonConfigs) {
-  var a = CONFIG.addons[aid];
-  if (!a) return 0;
-  var sys  = homeProfile.systemCount || 1;
-  var sqft = homeProfile.squareFeet || 2000;
-  var cfg  = addonConfigs || {};
-
-  if (aid === "ductCleaning") {
-    var size = getHomeSize(sqft);
-    var mult = a.sizeMultipliers[size] || 1.0;
-    var raw  = Math.round(a.basePrice * mult);
-    return Math.max(a.minPrice, Math.min(a.maxPrice, raw));
-  }
-
-  return 0;
-}
-
-// Legacy simple price used in package total when addonConfigs not available
-function addonPrice(aid, sys) {
-  var a = CONFIG.addons[aid];
-  if (!a) return 0;
-  if (aid === "ductCleaning") return a.basePrice || 650;
-  return 0;
-}
-
-function addonTotal(pid, addons, sys) {
-  return Object.entries(addons)
-    .filter(function(e) { return e[1] && !addonIncluded(pid, e[0]); })
-    .reduce(function(s, e) { return s + addonPrice(e[0], sys); }, 0);
-}
-function subtotalPrice(pid, addons, sys) { return getBasePrice(pid, sys) + addonTotal(pid, addons, sys); }
 
 // ============================================================
 // FREE-FORM ORDER ENGINE
-// Supports multiple packages, systems, and add-ons in any order.
 // orderItems = array of { id, type, label, unitPrice, qty, note }
 // ============================================================
 
-// Catalog of everything a rep can add to an order (duct-focused)
+// Catalog of everything a rep can add to an order
 var ORDER_CATALOG = [
-  // Packages
-  { id: "pkg_coreSeal",    type: "package", label: "Core Seal Package (2-system default)",     unitPrice: 3000, category: "Packages",  defaultQty: 1, note: "1sys $2,250 / 2sys $3,000 / 3sys $3,500 / +$500 per additional" },
-  { id: "pkg_performance", type: "package", label: "Performance Package (2-system default)",   unitPrice: 4000, category: "Packages",  defaultQty: 1, note: "Core Seal + cleaning. 1sys $3,250 / 2sys $4,000 / 3sys $4,500 / +$500" },
-  // Duct Services (add-on)
-  { id: "ao_ductClean",    type: "addon",   label: "Duct Cleaning",                  unitPrice: 799,  category: "Add-Ons",   defaultQty: 1, note: "Adjust qty for multiple systems" },
-  // Service
-  { id: "svc_inspection",  type: "service", label: "Duct Performance Inspection",    unitPrice: 0,    category: "Services",  defaultQty: 1, note: "Included with all packages" },
-  { id: "svc_verify",      type: "service", label: "Post-Seal Verification Report",  unitPrice: 149,  category: "Services",  defaultQty: 1, note: "Written before/after leakage report" },
-  { id: "svc_custom",      type: "custom",  label: "Custom Line Item",               unitPrice: 0,    category: "Custom",    defaultQty: 1, note: "Enter description and price" },
+  { id: "seal_first",      type: "service", label: "Aeroseal Duct Sealing: first system", unitPrice: PRICE_FIRST, category: "Sealing", defaultQty: 1, note: "Add once per home. Before/after testing and written report included." },
+  { id: "seal_extra",      type: "service", label: "Aeroseal Duct Sealing: additional system", unitPrice: PRICE_EXTRA, category: "Sealing", defaultQty: 1, note: "Same home. Set the quantity to the number of extra systems." },
+  { id: "ao_ductClean",    type: "addon",   label: "Duct Cleaning",            unitPrice: 0, category: "Add-Ons", defaultQty: 1, note: "Before sealing. Enter the price quoted after photo review." },
+  { id: "ao_insulation",   type: "addon",   label: "Attic Insulation Upgrade", unitPrice: 0, category: "Add-Ons", defaultQty: 1, note: "After sealing. Enter the price quoted after photo review." },
+  { id: "svc_custom",      type: "custom",  label: "Custom Line Item",         unitPrice: 0, category: "Custom",  defaultQty: 1, note: "Enter description and price" },
 ];
 
-var ORDER_CATEGORIES = ["Packages", "Add-Ons", "Services", "Custom"];
+var ORDER_CATEGORIES = ["Sealing", "Add-Ons", "Custom"];
 
 function orderTotal(orderItems) {
   return orderItems.reduce(function(s, item) { return s + (item.unitPrice * item.qty); }, 0);
@@ -1396,11 +867,11 @@ function CoverScreen({ onNext }) {
         })}
       </div>
 
-      {/* The 4% guarantee -- the assessment-first hook */}
+      {/* Price first */}
       <div style={{ background: T.accentLight, border: "1.5px solid " + T.accent + "55", borderRadius: T.radius, padding: "20px 22px", marginBottom: 14 }}>
-        <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>The 4% Guarantee</div>
+        <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>One clear price</div>
         <p style={{ fontFamily: T.sans, fontSize: 15, color: T.textPrimary, lineHeight: 1.6, margin: 0, fontWeight: 500 }}>
-          We test your duct system on-site. Current code allows up to <strong>4% leakage</strong> — if yours measures at or under that, we disconnect and leave at no cost. In our experience, most homes measure far above.
+          Aeroseal duct sealing is <strong>{fmt(PRICE_FIRST)} for the first AC system</strong> and <strong>{fmt(PRICE_EXTRA)} for each additional system</strong> in the same home, with leakage measured before and after. You see your price and send photos before anyone visits.
         </p>
       </div>
 
@@ -1427,14 +898,11 @@ function CoverScreen({ onNext }) {
           )}
 
           <p style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.65, margin: "0 0 10px" }}>{CONFIG.nytArticle.summary}</p>
-          {CONFIG.nytArticle.url
-            ? <a href={CONFIG.nytArticle.url} target="_blank" rel="noreferrer" style={{ fontFamily: T.sans, fontSize: 13, fontWeight: 700, color: T.accent, textDecoration: "none" }}>Read the article →</a>
-            : <div style={{ fontFamily: T.sans, fontSize: 11, color: T.textMuted, fontStyle: "italic" }}>Set CONFIG.nytArticle.url to enable the "Read the article →" link.</div>
-          }
+          {CONFIG.nytArticle.url && <a href={CONFIG.nytArticle.url} target="_blank" rel="noreferrer" style={{ fontFamily: T.sans, fontSize: 13, fontWeight: 700, color: T.accent, textDecoration: "none" }}>Read the article →</a>}
         </div>
       )}
 
-      <RepNote say="Lead with the assessment and the 4% guarantee. Hand them the NYT article as an independent third-party reference." phrase="Independent reporting -- not our marketing. Take a look at what the Times says about duct leakage." ask="Would it be worth 30 minutes to know exactly where your ducts test?" />
+      <RepNote say="Lead with the price, then the photos. This call is about 15 minutes." phrase="You know the price before anyone comes to your home." ask="What made you start looking at your ducts?" />
     </Wrap>
   );
 }
@@ -1544,7 +1012,7 @@ function PropertyPrefillScreen({ homeProfile, setHomeProfile }) {
             <input
               type="text"
               value={homeProfile.address || ""}
-              placeholder="e.g. 1234 Maple Dr, Orlando FL"
+              placeholder="e.g. 1234 Maple Dr, McKinney TX"
               onChange={function(e) { setHomeProfile(function(p) { return Object.assign({}, p, { address: e.target.value }); }); }}
               style={{ flex: 1, border: "1px solid " + T.border, borderRadius: T.radiusSm, padding: "13px 14px", fontFamily: T.sans, fontSize: 15, color: T.dark, background: T.surface, outline: "none" }}
             />
@@ -1574,7 +1042,7 @@ function PropertyPrefillScreen({ homeProfile, setHomeProfile }) {
         <div style={{ marginBottom: 18 }}>
           <label style={{ display: "block", fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 7 }}>Number of HVAC Systems</label>
           <select value={homeProfile.systemCount || 1} onChange={function(e) { setHomeProfile(function(p) { return Object.assign({}, p, { systemCount: parseInt(e.target.value) }); }); }} style={{ width: "100%", border: "1px solid " + T.border, borderRadius: T.radiusSm, padding: "13px 14px", fontFamily: T.sans, fontSize: 15, color: T.dark, background: T.surface, outline: "none" }}>
-            {[1,2,3,4].map(function(n) { return <option key={n} value={n}>{n} System{n > 1 ? "s" : ""}</option>; })}
+            {SYSTEM_CHOICES.map(function(n) { return <option key={n} value={n}>{systemsLabel(n)}</option>; })}
           </select>
         </div>
         <div style={{ marginBottom: 18 }}>
@@ -1597,14 +1065,14 @@ function PropertyPrefillScreen({ homeProfile, setHomeProfile }) {
 // SCREEN 3 -- Home Performance Advisor (Full Rebuild)
 // 5-section single-column live advisor experience
 // ============================================================
-function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHomeProfile, selectedPackageId, setSelectedPackageId, addons }) {
+function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHomeProfile }) {
 
   // Live calculations -- all update on every keystroke / button press
   var score     = calculateEfficiencyScore(scoreInputs);
   var band      = getEfficiencyBand(score);
   var subScores = calculateSubScores(scoreInputs);
   var recs      = buildLiveRecommendations(scoreInputs, homeProfile);
-  var dual      = calculateDualUtilitySavings(score, homeProfile, scoreInputs, selectedPackageId, addons);
+  var loss      = estimateLoss(homeProfile.electricBill, homeProfile.gasBill, score);
   var explanation = getLiveExplanation(score, scoreInputs, homeProfile);
   var homeEra   = getHomeEra(homeProfile.yearBuilt || 0);
   var billEst   = estimateTexasBills(homeProfile.squareFeet, homeProfile.hasPool);
@@ -1686,25 +1154,6 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
     return <span style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: c.color, background: c.bg, padding: "3px 10px", borderRadius: 99, textTransform: "uppercase", letterSpacing: "0.07em" }}>{conf}</span>;
   }
 
-  // Savings bar row
-  function SavingsBar(label, low, high, annualTotal, color) {
-    var pct = annualTotal > 0 ? Math.min(100, Math.round((high / annualTotal) * 100)) : 0;
-    return (
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-          <span style={{ fontFamily: T.sans, fontSize: 13, fontWeight: 700, color: T.textPrimary }}>{label}</span>
-          <span style={{ fontFamily: T.sans, fontSize: 15, fontWeight: 800, color: color }}>{low > 0 ? fmt(low) + " -- " + fmt(high) + "/yr" : "Enter bill above"}</span>
-        </div>
-        <div style={{ height: 10, background: T.surfaceBorder, borderRadius: 99, overflow: "hidden" }}>
-          <div style={{ width: pct + "%", height: "100%", background: color, borderRadius: 99, transition: "width 0.5s ease" }} />
-        </div>
-        {annualTotal > 0 && <div style={{ fontFamily: T.sans, fontSize: 11, color: T.textMuted, marginTop: 4 }}>Projected {pct}% of annual HVAC-related spend</div>}
-      </div>
-    );
-  }
-
-  var pkgs = Object.values(CONFIG.packages);
-
   return (
     <div style={{ overflowY: "auto", flex: 1 }}>
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "32px 24px 60px", boxSizing: "border-box" }}>
@@ -1716,7 +1165,7 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
             <span style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, letterSpacing: "0.12em", textTransform: "uppercase" }}>Home Performance Advisor</span>
           </div>
           <h2 style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 800, color: T.textPrimary, margin: "0 0 8px", letterSpacing: "-0.3px" }}>Your Home Efficiency Assessment</h2>
-          <p style={{ fontFamily: T.sans, fontSize: 15, color: T.textSec, margin: 0, lineHeight: 1.55 }}>Fill in the details below. Your score, recommendations, and savings update live as you go.</p>
+          <p style={{ fontFamily: T.sans, fontSize: 15, color: T.textSec, margin: 0, lineHeight: 1.55 }}>Fill in the details below. Your score and recommendations update live as you go.</p>
         </div>
 
         {/* ════════════════════════════════════════
@@ -1735,8 +1184,8 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
             <div style={{ marginBottom: 18 }}>
               <label style={{ display: "block", fontFamily: T.sans, fontSize: 12, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Number of HVAC Systems</label>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {[1,2,3,4].map(function(n) {
-                  return Pill(n + " System" + (n > 1 ? "s" : ""), (homeProfile.systemCount || 1) === n, function() { setHP("systemCount", n); });
+                {SYSTEM_CHOICES.map(function(n) {
+                  return Pill(systemsLabel(n), (homeProfile.systemCount || 1) === n, function() { setHP("systemCount", n); });
                 })}
               </div>
             </div>
@@ -1753,10 +1202,10 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
           {/* Utility bills */}
           <div style={{ background: T.surface, border: "1px solid " + T.border, borderRadius: T.radius, padding: "22px", marginBottom: 14, boxShadow: T.shadow }}>
             <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.textPrimary, marginBottom: 6 }}>Monthly Utility Bills</div>
-            <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, marginBottom: 18, lineHeight: 1.5 }}>Enter your average monthly bills. Both are used to calculate heating and cooling savings separately.</div>
+            <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, marginBottom: 18, lineHeight: 1.5 }}>Enter your average monthly bills. The rough duct-loss estimate uses only the bills you enter.</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 20px" }}>
-              {NumInput("Electric Bill ($)", "electricBill", "Estimated $" + billEst.electric + "/mo (TX avg)", "Texas year-round avg for this home: $" + billEst.electric + "/mo. Affects cooling savings.")}
-              {NumInput("Gas Bill ($)", "gasBill", "Estimated $" + billEst.gas + "/mo (TX avg)", "Texas year-round avg for this home: $" + billEst.gas + "/mo. Affects heating savings.")}
+              {NumInput("Electric Bill ($)", "electricBill", "Estimated $" + billEst.electric + "/mo (TX avg)", "Texas year-round avg for this home: $" + billEst.electric + "/mo.")}
+              {NumInput("Gas Bill ($)", "gasBill", "Estimated $" + billEst.gas + "/mo (TX avg)", "Texas year-round avg for this home: $" + billEst.gas + "/mo.")}
             </div>
           </div>
 
@@ -1770,7 +1219,6 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
                   return Pill(o.l, (scoreInputs.systemType || "mixed") === o.v, function() { setVal("systemType", o.v); });
                 })}
               </div>
-              <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, marginTop: 6 }}>Affects how savings are split between electric and gas</div>
             </div>
             <div style={{ marginBottom: 8 }}>
               <label style={{ display: "block", fontFamily: T.sans, fontSize: 12, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>HVAC System Age</label>
@@ -1787,7 +1235,7 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
             <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.textPrimary, marginBottom: 18 }}>Comfort & Performance Symptoms</div>
             {[
               { key: "comfort",     label: "Temperature comfort",           helper: "Hot/cold rooms increase airflow and control recommendations", options: [{ v: "fine", l: "Comfortable" }, { v: "some", l: "Some issues" }, { v: "major", l: "Major issues" }] },
-              { key: "airflow",     label: "Airflow to rooms",              helper: "Weak airflow is a strong duct leakage indicator", options: [{ v: "fine", l: "Good" }, { v: "weak", l: "Weak in some" }, { v: "veryWeak", l: "Very weak" }] },
+              { key: "airflow",     label: "Airflow to rooms",              helper: "Weak airflow can be a sign of duct leakage", options: [{ v: "fine", l: "Good" }, { v: "weak", l: "Weak in some" }, { v: "veryWeak", l: "Very weak" }] },
               { key: "bills",       label: "Bills vs. expectations",        helper: "", options: [{ v: "normal", l: "About normal" }, { v: "slightly", l: "Slightly high" }, { v: "much", l: "Much higher" }] },
               { key: "runtime",     label: "HVAC runtime",                  helper: "Long cycles often mean the system is compensating for losses", options: [{ v: "normal", l: "Normal" }, { v: "long", l: "Runs long" }, { v: "neverOff", l: "Almost never off" }] },
               { key: "dust",        label: "Dust levels",                   helper: "Severe dust often indicates leaky return ducts", options: [{ v: "none", l: "Minimal" }, { v: "some", l: "Some" }, { v: "severe", l: "Severe" }] },
@@ -1917,7 +1365,7 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
                     <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.7, margin: 0 }}>{rec.detail}</p>
                     {rec.id === "ductSealing" && (
                       <div style={{ marginTop: 14 }}>
-                        <AerosealModule packageId="coreSeal" context="rec" />
+                        <AerosealModule />
                       </div>
                     )}
                   </div>
@@ -1928,201 +1376,35 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
         </div>
 
         {/* ════════════════════════════════════════
-            SECTION 4: PROJECTED SAVINGS
+            SECTION 4: ROUGH DUCT-LOSS ESTIMATE
         ════════════════════════════════════════ */}
         <div style={{ marginBottom: 40 }}>
-          <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Section 4 — Projected Savings Summary</div>
-          <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, marginBottom: 20, lineHeight: 1.55 }}>Includes projected heating and cooling savings based on your current utility inputs and selected improvements.</p>
-
-          {/* Utility baseline grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
-            {[
-              { label: "Annual Electric Spend",       val: dual.elecAnnual  > 0 ? fmt(dual.elecAnnual)  : "--", sub: "Based on your monthly electric bill", color: "#2F80ED" },
-              { label: "Annual Gas Spend",             val: dual.gasAnnual   > 0 ? fmt(dual.gasAnnual)   : "--", sub: "Based on your monthly gas bill",      color: "#F5A623" },
-              { label: "HVAC-Related Electric",        val: dual.hvacElec    > 0 ? fmt(dual.hvacElec)    : "--", sub: Math.round(dual.hvacShare * 100) + "% of electric attributed to HVAC", color: "#2F80ED" },
-              { label: "HVAC-Related Gas",             val: dual.hvacGas     > 0 ? fmt(dual.hvacGas)     : "--", sub: Math.round(dual.hvacShare * 100) + "% of gas attributed to HVAC",     color: "#F5A623" },
-            ].map(function(s) {
-              return (
-                <div key={s.label} style={{ background: T.surface, border: "1px solid " + T.border, borderRadius: T.radiusSm, padding: "14px 16px", boxShadow: T.shadow }}>
-                  <div style={{ fontFamily: T.sans, fontSize: 10, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{s.label}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 22, fontWeight: 800, color: s.color }}>{s.val}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 11, color: T.textMuted, marginTop: 3 }}>{s.sub}</div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Savings bars */}
-          <div style={{ background: T.surface, border: "1px solid " + T.border, borderRadius: T.radius, padding: "22px", marginBottom: 14, boxShadow: T.shadow }}>
-            {SavingsBar("Projected Electric Savings", dual.elecSavLow, dual.elecSavHigh, dual.hvacElec, "#2F80ED")}
-            {SavingsBar("Projected Gas Savings",      dual.gasSavLow,  dual.gasSavHigh,  dual.hvacGas,  "#F5A623")}
-          </div>
-
-          {/* Combined savings card */}
+          <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 16 }}>Section 4 — What Leaky Ducts May Be Costing</div>
           <div style={{ background: "#1C2B22", borderRadius: T.radius, padding: "22px 24px" }}>
-            <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Projected Combined Savings</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 18 }}>
-              <div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.45)", marginBottom: 4 }}>Annual Savings</div>
-                <div style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 800, color: "#27D17F" }}>
-                  {dual.combLow > 0 ? fmt(dual.combLow) + " -- " + fmt(dual.combHigh) : "Enter bills above"}
-                </div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 3 }}>per year</div>
-              </div>
-              <div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.45)", marginBottom: 4 }}>Monthly Equivalent</div>
-                <div style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 800, color: "#27D17F" }}>
-                  {dual.monthlyLow > 0 ? fmt(dual.monthlyLow) + " -- " + fmt(dual.monthlyHigh) : "--"}
-                </div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 3 }}>per month</div>
-              </div>
+            <div style={{ fontFamily: T.sans, fontSize: 12, color: "rgba(255,255,255,0.6)", marginBottom: 6 }}>Rough estimate per year</div>
+            <div style={{ fontFamily: T.sans, fontSize: 28, fontWeight: 800, color: "#27D17F", marginBottom: 12 }}>
+              {loss ? fmt(loss.low) + " – " + fmt(loss.high) : "Enter a bill above"}
             </div>
-            <div style={{ paddingTop: 16, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.45)", marginBottom: 4 }}>Score Improvement</div>
-                <div style={{ fontFamily: T.sans, fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
-                  {dual.scoreLow > 0 ? "+" + dual.scoreLow + " to +" + dual.scoreHigh + " pts" : "--"}
-                </div>
-              </div>
-              <div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.45)", marginBottom: 8 }}>Estimated Payback (engine-projected savings applied to investment)</div>
-                {dual.pkgCost > 0 && dual.combLow > 0
-                  ? buildEngineScenarios(dual.combLow, dual.combHigh).map(function(s) {
-                      var mo = payoffMonths(dual.pkgCost, s.mo);
-                      var yr = payoffYears(mo);
-                      return (
-                        <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, fontFamily: T.sans, fontSize: 14, color: "#FFFFFF" }}>
-                          <span style={{ color: "rgba(255,255,255,0.7)" }}>{s.label} — {fmt(s.annual)}/yr ({fmt(s.mo)}/mo)</span>
-                          <span style={{ fontWeight: 700, color: "#27D17F" }}>{yr} yrs</span>
-                        </div>
-                      );
-                    })
-                  : <div style={{ fontFamily: T.sans, fontSize: 14, color: "rgba(255,255,255,0.5)" }}>Enter bills above to estimate payback</div>
-                }
-              </div>
+            <div style={{ fontFamily: T.sans, fontSize: 13, color: "rgba(255,255,255,0.75)", lineHeight: 1.6 }}>
+              Not a quote or a promise of savings. We assume about half of the bills you entered goes to heating and cooling. ENERGY STAR says sealing and insulating ducts can improve heating and cooling efficiency by as much as 20%; this estimate never goes above that.
             </div>
           </div>
         </div>
 
-        {/* ════════════════════════════════════════
-            SECTION 5: PACKAGE PATHS
-        ════════════════════════════════════════ */}
-        <div style={{ marginBottom: 40 }}>
-          <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Section 5 — Recommended Package Paths</div>
-          <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, marginBottom: 20, lineHeight: 1.55 }}>Based on everything above, here are the package options best suited to this home. Select one to see it reflected throughout the presentation.</p>
-
-          {pkgs.map(function(pkg) {
-            var isSelected = selectedPackageId === pkg.id;
-            var isMid      = pkg.id === "performance";
-            var pkgAddons  = {};
-            // Calculate dual savings for this specific package
-            var pkgDual = calculateDualUtilitySavings(score, homeProfile, scoreInputs, pkg.id, pkgAddons);
-            var includesAeroseal = true; // all packages include duct sealing
-
-            // Dynamic pricing scales with system count
-            var pkgSystemPrice = getPackagePrice(pkg, homeProfile.systemCount || 2);
-
-            // Dynamic "why it fits" based on score inputs
-            var whyFit;
-            if (pkg.id === "coreSeal") {
-              whyFit = "The assessment-first entry point: we test your duct leakage on-site. If it doesn't exceed the 4% code threshold, we walk away at no cost. If it does (as it does in most homes we test), we seal it and give you a written before/after report.";
-            } else if (pkg.id === "performance") {
-              whyFit = "Core Seal + full duct cleaning for an additional $1,000. Best fit when there's visible dust in the system, pets, recent renovations, or the ducts have never been serviced -- cleaning also helps the sealant bond better.";
-            } else {
-              whyFit = "The complete duct restoration: everything in Performance, plus boot sealing at every register and a 4-inch filter/plenum upgrade. Best when the goal is a full one-visit overhaul of the delivery system.";
-            }
-
-            return (
-              <div key={pkg.id} onClick={function() { setSelectedPackageId(pkg.id); }} style={{
-                background: isSelected ? T.accentLight : T.surface,
-                border: "2px solid " + (isSelected ? T.accent : isMid ? T.border : T.border),
-                borderRadius: T.radius,
-                padding: "22px",
-                marginBottom: 14,
-                cursor: "pointer",
-                boxShadow: isSelected ? T.shadowGlow : T.shadow,
-                transition: "all 0.2s",
-              }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12, gap: 10 }}>
-                  <div>
-                    {pkg.badge && <div style={{ marginBottom: 6 }}><Bdg variant={isMid ? "grad" : isSelected ? "accent" : "muted"}>{pkg.badge}</Bdg></div>}
-                    <div style={{ fontFamily: T.sans, fontSize: 17, fontWeight: 800, color: T.textPrimary }}>{pkg.name}</div>
-                  </div>
-                  <div style={{ textAlign: "right", flexShrink: 0 }}>
-                    <div style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 800, color: isSelected ? T.accent : T.textPrimary }}>{fmt(pkgSystemPrice)}</div>
-                    <div style={{ fontFamily: T.sans, fontSize: 10, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em" }}>for {homeProfile.systemCount || 2} system{(homeProfile.systemCount || 2) > 1 ? "s" : ""}</div>
-                    {isSelected && <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "0.07em", marginTop: 3 }}>Selected</div>}
-                  </div>
-                </div>
-
-                {/* Why it fits */}
-                <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.6, marginBottom: 14, padding: "10px 12px", background: "rgba(0,0,0,0.04)", borderRadius: T.radiusSm }}>
-                  <strong style={{ color: T.textPrimary }}>Why it fits: </strong>{whyFit}
-                </div>
-
-                {/* Included items */}
-                <div style={{ marginBottom: 16 }}>
-                  {pkg.includes.map(function(item) {
-                    return <div key={item} style={{ display: "flex", gap: 8, marginBottom: 6, fontFamily: T.sans, fontSize: 13, color: T.textSec }}><span style={{ color: T.accent, flexShrink: 0, fontWeight: 700 }}>+</span>{item}</div>;
-                  })}
-                </div>
-
-                {/* Projected numbers */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: pkgDual.combLow > 0 ? 14 : 0 }}>
-                  {pkgDual.elecSavLow > 0 && (
-                    <div style={{ background: "rgba(47,128,237,0.08)", borderRadius: T.radiusSm, padding: "10px 12px" }}>
-                      <div style={{ fontFamily: T.sans, fontSize: 10, color: "#2F80ED", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>Electric</div>
-                      <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.textPrimary }}>{fmt(pkgDual.elecSavLow)} -- {fmt(pkgDual.elecSavHigh)}/yr</div>
-                    </div>
-                  )}
-                  {pkgDual.gasSavLow > 0 && (
-                    <div style={{ background: "rgba(245,166,35,0.08)", borderRadius: T.radiusSm, padding: "10px 12px" }}>
-                      <div style={{ fontFamily: T.sans, fontSize: 10, color: "#F5A623", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>Gas</div>
-                      <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.textPrimary }}>{fmt(pkgDual.gasSavLow)} -- {fmt(pkgDual.gasSavHigh)}/yr</div>
-                    </div>
-                  )}
-                  {pkgDual.combLow > 0 && (
-                    <div style={{ background: T.positiveD, borderRadius: T.radiusSm, padding: "10px 12px" }}>
-                      <div style={{ fontFamily: T.sans, fontSize: 10, color: T.accent, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>Combined</div>
-                      <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.accent }}>{fmt(pkgDual.combLow)} -- {fmt(pkgDual.combHigh)}/yr</div>
-                    </div>
-                  )}
-                </div>
-
-                {(function() {
-                  if (!(pkgDual.combLow > 0) || !(pkgSystemPrice > 0)) return null;
-                  var scenarios = buildEngineScenarios(pkgDual.combLow, pkgDual.combHigh);
-                  if (scenarios.length === 0) return null;
-                  var expected = scenarios[1]; // midpoint
-                  var mo = payoffMonths(pkgSystemPrice, expected.mo);
-                  var yr = payoffYears(mo);
-                  return (
-                    <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted }}>
-                      Score: +{pkgDual.scoreLow} to +{pkgDual.scoreHigh} pts &nbsp;|&nbsp; Expected payoff: ~{yr} yrs &nbsp;|&nbsp; Based on {fmt(pkgDual.combLow)}–{fmt(pkgDual.combHigh)}/yr projected savings
-                    </div>
-                  );
-                })()}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* ── Sales bridge ── */}
-        <div style={{ background: "#1C2B22", borderRadius: T.radius, padding: "28px 24px", marginBottom: 28 }}>
-          <p style={{ fontFamily: T.sans, fontSize: 19, color: "#FFFFFF", lineHeight: 1.6, margin: "0 0 14px", fontWeight: 700 }}>
-            Most homes we test are losing between $1,500 and $4,500 per year due to issues like these.
-          </p>
-          <p style={{ fontFamily: T.sans, fontSize: 15, color: "rgba(255,255,255,0.75)", lineHeight: 1.6, margin: "0 0 18px" }}>The next step is a Home Efficiency Test, where we show you exactly where the losses are happening and what can be done about them.</p>
-          <button style={{ border: "none", borderRadius: T.radiusSm, padding: "16px 32px", fontFamily: T.sans, fontSize: 16, fontWeight: 700, cursor: "pointer", background: T.grad, color: T.white, boxShadow: "0 4px 16px rgba(39,209,127,0.35)", width: "100%" }}>
-            Book Home Efficiency Test
-          </button>
+        {/* ── Next step ── */}
+        <div style={{ background: T.accentLight, border: "1.5px solid " + T.accent + "55", borderRadius: T.radius, padding: "22px 24px", marginBottom: 28 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
+            <span style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: T.textPrimary }}>{CONFIG.sealing.name}, {systemsLabel(homeProfile.systemCount)}</span>
+            <span style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 800, color: T.accent }}>{sealingPriceLabel(homeProfile.systemCount)}</span>
+          </div>
+          <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.6, margin: 0 }}>Next, we go over your photos together and confirm the price. Leakage is measured before and after on sealing day.</p>
         </div>
 
         <Disc lines={[
-          "Savings estimates are directional ranges based on homeowner inputs and typical performance gains. Actual results depend on utility rates, weather, usage, equipment condition, and installation quality.",
+          CONFIG.disclaimers.savings,
           CONFIG.disclaimers.general,
         ]} />
-        <RepNote say="Walk through each section with the homeowner. Everything updates live." phrase="This tells us where the home is losing the most -- and what it may be costing every month." ask="Does any of this match what you have been experiencing?" />
+        <RepNote say="Walk through each section with the homeowner. Everything updates live." phrase="This is a rough picture from your answers. The real numbers come from the test on sealing day." ask="Does any of this match what you have been experiencing?" />
       </div>
     </div>
   );
@@ -2134,26 +1416,26 @@ function EfficiencyScoreScreen({ scoreInputs, setScoreInputs, homeProfile, setHo
 function TechnologyIntroScreen() {
   return (
     <Wrap>
-      <SecTitle children="What Duct Sealing Actually Does" sub="Most HVAC service treats the equipment. Duct sealing fixes the delivery system." />
+      <SecTitle children="What Duct Sealing Actually Does" sub="Your equipment makes the air. Your ducts deliver it. Sealing fixes the delivery." />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 28 }}>
         <div style={{ background: "#FFF5F5", border: "1px solid #EEDADA", borderRadius: T.radius, padding: "22px" }}>
           <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.red, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 12 }}>Before -- Leaking System</div>
-          {["Up to 20-40% of conditioned air escapes before reaching rooms","Dust and allergens pulled in from unconditioned spaces","System runs longer, consuming more energy, wearing out faster"].map(function(t) {
+          {["In a typical house, about 20-30% of the air moving through the ducts is lost (ENERGY STAR)","Dust and allergens pulled in from unconditioned spaces","System may run longer to keep up, using more energy"].map(function(t) {
             return <div key={t} style={{ display: "flex", gap: 8, marginBottom: 9, fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.55 }}><span style={{ color: "#C05050", flexShrink: 0 }}>x</span>{t}</div>;
           })}
         </div>
         <div style={{ background: T.accentLight, border: "1px solid " + T.accent + "44", borderRadius: T.radius, padding: "22px" }}>
           <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 12 }}>After -- Sealed System</div>
-          {["More conditioned air reaches the rooms it was paid to reach","Reduced pathways for dust and allergen intrusion","System runs fewer cycles, with less strain and wear"].map(function(t) {
+          {["More conditioned air reaches the rooms it was paid to reach","Reduced pathways for dust and allergen intrusion","The system may not have to run as long to keep up"].map(function(t) {
             return <div key={t} style={{ display: "flex", gap: 8, marginBottom: 9, fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.55 }}><span style={{ color: T.accent, flexShrink: 0, fontWeight: 700 }}>+</span>{t}</div>;
           })}
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 24 }}>
         {[
-          ["1", "Test and Pressurize",   "We seal off the system and measure exactly how much air is escaping before touching anything."],
-          ["2", "Seal from the Inside",  "Pressurized sealant particles flow through the ducts and bind to leak edges -- no demolition required."],
-          ["3", "Verify Before/After",   "We measure again after sealing. You see the exact improvement in black and white."],
+          ["1", "Protect",  "Aeroseal-certified technicians cover your vents and isolate the furnace, coil and blower, then measure how much the ducts leak."],
+          ["2", "Seal",     "They pressurize the ducts and inject a water-based sealant mist. It sticks where air escapes, building up until the leaks close."],
+          ["3", "Prove",    "They re-test, and you get a written before/after report."],
         ].map(function(s) {
           return (
             <div key={s[0]} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
@@ -2164,281 +1446,76 @@ function TechnologyIntroScreen() {
         })}
       </div>
       {CONFIG.videos.length > 0 && <VideoCard video={CONFIG.videos[0]} />}
-      <RepNote say="The equipment on the roof or in the closet can be perfectly fine. The problem is what happens after the air leaves the unit." phrase="You're paying to condition air that never makes it to the room." ask="Have you ever had anyone look at the duct system itself, not just the unit?" />
+      <RepNote say="The equipment on the roof or in the closet can be perfectly fine. The problem is what happens after the air leaves the unit." phrase="You're paying to condition air that never makes it to the room." ask="Has anyone ever looked at the ducts themselves?" />
     </Wrap>
   );
 }
 
 // ============================================================
-// SCREEN 5 -- Real Example (Bill Data)
-// Shows actual side-by-side comparison: March 2025 vs March 2026
+// SCREEN 5 -- Our own home: measured leakage + observed bills
 // ============================================================
-// ============================================================
-// REAL DATA DISPLAY MODULE
-// Default: insight summary + simple bar chart
-// Expanded: full monthly table + raw bill detail
-// ============================================================
-function RealDataModule() {
-  var b    = CONFIG.exampleBill;
-  var sd   = useState(false);    var showDetail  = sd[0];  var setShowDetail  = sd[1];
-  var stab = useState("elec");   var activeTab   = stab[0]; var setActiveTab  = stab[1];
-
-  // ELECTRIC -- kWh monthly history (before = 2025, after = 2026)
-  var monthlyHistory = [
-    { month: "Mar", before: 1982, after: 1057, highlight: true },
-    { month: "Feb", before: 2565, after: 1630 },
-    { month: "Jan", before: 1697, after: 1531 },
-    { month: "Dec", before: 1511, after: 0 },
-    { month: "Nov", before: 1784, after: 0 },
-    { month: "Oct", before: 2737, after: 0 },
-    { month: "Sep", before: 3931, after: 0 },
-    { month: "Aug", before: 3046, after: 0 },
-    { month: "Jul", before: 2261, after: 0 },
-    { month: "Jun", before: 2247, after: 0 },
-    { month: "May", before: 1917, after: 0 },
-    { month: "Apr", before: 1816, after: 0 },
-  ];
-
-  // GAS -- CCF monthly history from Atmos Energy (before = 2024/25, after = 2025/26)
-  // Aligned by billing month for direct year-over-year comparison
-  var gasHistory = [
-    { month: "Mar", before: 226, after: 181, highlight: true },  // Mar25 vs Mar26
-    { month: "Feb", before: 462, after: 269 },                   // Feb25 vs Feb26
-    { month: "Jan", before: 538, after: 431 },                   // Jan25 vs Jan26
-    { month: "Dec", before: 347, after: 372 },                   // Dec24 vs Dec25
-    { month: "Nov", before: 209, after: 182 },                   // Nov24 vs Nov25
-    { month: "Oct", before: 127, after: 99  },                   // Oct24 vs Oct25
-    { month: "Sep", before: 69,  after: 85  },                   // Sep24 vs Sep25
-    { month: "Aug", before: 53,  after: 31  },                   // Aug24 vs Aug25
-    { month: "Jul", before: 46,  after: 40  },                   // Jul24 vs Jul25
-    { month: "Jun", before: 66,  after: 35  },                   // Jun24 vs Jun25
-    { month: "May", before: 0,   after: 111 },                   // no 2024 prior
-    { month: "Apr", before: 170, after: 0   },                   // Apr25 no 2026 yet
-  ];
-
-  // Active dataset based on tab
-  var activeHistory = activeTab === "elec" ? monthlyHistory : gasHistory;
-  var activeUnit    = activeTab === "elec" ? "kWh" : "CCF";
-  var activeLabel   = activeTab === "elec" ? "Electric (kWh)" : "Gas (CCF)";
-
-  var comparable = activeHistory.filter(function(m) { return m.before > 0 && m.after > 0; });
-  // Show top 3 months for bar chart (strongest reductions first)
-  var chartMonths = comparable.slice().sort(function(a, b) {
-    return ((a.before - a.after) / a.before) - ((b.before - b.after) / b.before);
-  }).reverse().slice(0, 3);
-
-  function pctDrop(m) { return Math.round(((m.before - m.after) / m.before) * 100); }
-
-  // Gas insight text
-  var gasInsight = "After sealing, winter gas usage dropped between 15% and 42% depending on the month. January 2025 used 538 CCF -- January 2026 used 431 CCF, a 20% reduction during the coldest billing period.";
-  var elecInsight = "After sealing, winter electricity usage dropped between 20% and 47% depending on the month -- with the strongest reductions during the heaviest-use periods.";
-
+function BeforeAfterMonths({ rows, unit }) {
+  var max = Math.max.apply(null, rows.map(function(r) { return Math.max(r[1], r[2]); }));
   return (
     <div>
-      {/* ── TAB SWITCHER ── */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        {[{ id: "elec", label: "⚡ Electric" }, { id: "gas", label: "🔥 Gas (Atmos)" }].map(function(t) {
-          var sel = activeTab === t.id;
-          return (
-            <button key={t.id} onClick={function() { setActiveTab(t.id); }} style={{
-              flex: 1, padding: "11px", borderRadius: T.radiusSm, fontFamily: T.sans,
-              fontSize: 14, fontWeight: sel ? 700 : 500,
-              border: "2px solid " + (sel ? T.accent : T.border),
-              background: sel ? T.accentLight : T.surface,
-              color: sel ? T.accent : T.textSec, cursor: "pointer",
-            }}>{t.label}</button>
-          );
+      <div style={{ display: "flex", gap: 18, marginBottom: 12, fontFamily: T.sans, fontSize: 12, color: T.textSec }}>
+        {[["Before", "#9A9690"], ["After", T.accent]].map(function(l) {
+          return <span key={l[0]}><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, background: l[1], marginRight: 6 }} />{l[0]}</span>;
         })}
       </div>
-
-      {/* ── INSIGHT SUMMARY CARD ── */}
-      <div style={{ background: "#1C2B22", borderRadius: T.radius, padding: "22px 24px", marginBottom: 16 }}>
-        <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>
-          Real Home Performance Example
-        </div>
-        <p style={{ fontFamily: T.sans, fontSize: 15, color: "#FFFFFF", lineHeight: 1.65, margin: "0 0 16px", fontWeight: 500 }}>
-          {activeTab === "elec"
-            ? <span>After sealing, winter electricity usage dropped between <strong style={{ color: "#27D17F" }}>20% and 47%</strong> depending on the month -- with the strongest reductions during the heaviest-use periods.</span>
-            : <span>After sealing, winter gas usage dropped between <strong style={{ color: "#27D17F" }}>15% and 42%</strong> depending on the month. The heating season showed consistent year-over-year reductions in CCF consumption.</span>
-          }
-        </p>
-        {activeTab === "elec" ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {[
-              { label: "Bill savings",    val: fmtD(b.dollarSavings) + "/mo",          sub: "same month, one year apart" },
-              { label: "Usage reduction", val: b.reductionPercent + "%",                sub: "fewer kWh that month" },
-              { label: "Daily cost",      val: fmtD(b.avgDailyCostLastYear) + " to " + fmtD(b.avgDailyCostCurrent), sub: "before vs after" },
-            ].map(function(s) {
-              return (
-                <div key={s.label} style={{ flex: "1 1 110px", background: "rgba(255,255,255,0.07)", borderRadius: T.radiusSm, padding: "12px 14px" }}>
-                  <div style={{ fontFamily: T.sans, fontSize: 10, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{s.label}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: "#27D17F" }}>{s.val}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 3 }}>{s.sub}</div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {[
-              { label: "Jan reduction",  val: "20%",    sub: "538 to 431 CCF" },
-              { label: "Feb reduction",  val: "42%",    sub: "462 to 269 CCF" },
-              { label: "Mar reduction",  val: "20%",    sub: "226 to 181 CCF" },
-            ].map(function(s) {
-              return (
-                <div key={s.label} style={{ flex: "1 1 110px", background: "rgba(255,255,255,0.07)", borderRadius: T.radiusSm, padding: "12px 14px" }}>
-                  <div style={{ fontFamily: T.sans, fontSize: 10, color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{s.label}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: "#27D17F" }}>{s.val}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 3 }}>{s.sub}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* ── BAR CHART: top 3 comparable months ── */}
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ fontFamily: T.sans, fontSize: 12, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 16 }}>
-          Monthly {activeUnit} Comparison -- Before vs After
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {chartMonths.map(function(m) {
-            var drop = pctDrop(m);
-            var beforePct = 100;
-            var afterPct  = Math.round((m.after / m.before) * 100);
-            return (
-              <div key={m.month}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                  <span style={{ fontFamily: T.sans, fontSize: 13, fontWeight: 700, color: T.textPrimary }}>{m.month}</span>
-                  <span style={{ fontFamily: T.sans, fontSize: 13, fontWeight: 700, color: T.accent }}>-{drop}%</span>
-                </div>
-                <div style={{ marginBottom: 4 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 44, fontFamily: T.sans, fontSize: 11, color: T.textMuted, textAlign: "right", flexShrink: 0 }}>Before</div>
-                    <div style={{ flex: 1, background: T.surfaceHigh, borderRadius: 4, height: 22, overflow: "hidden" }}>
-                      <div style={{ width: beforePct + "%", height: "100%", background: "#E05252", borderRadius: 4, display: "flex", alignItems: "center", paddingLeft: 8 }}>
-                        <span style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 600, color: T.white }}>{m.before.toLocaleString()} {activeUnit}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 44, fontFamily: T.sans, fontSize: 11, color: T.textMuted, textAlign: "right", flexShrink: 0 }}>After</div>
-                    <div style={{ flex: 1, background: T.surfaceHigh, borderRadius: 4, height: 22, overflow: "hidden" }}>
-                      <div style={{ width: afterPct + "%", height: "100%", background: T.accent, borderRadius: 4, display: "flex", alignItems: "center", paddingLeft: 8 }}>
-                        <span style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 600, color: T.white }}>{m.after.toLocaleString()} {activeUnit}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      {/* ── EXPAND BUTTON ── */}
-      <button
-        onClick={function() { setShowDetail(function(v) { return !v; }); }}
-        style={{
-          width: "100%", background: T.surface, border: "1.5px solid " + T.border,
-          borderRadius: T.radiusSm, padding: "12px", fontFamily: T.sans, fontSize: 14,
-          fontWeight: 600, color: T.textSec, cursor: "pointer", marginBottom: showDetail ? 14 : 0,
-          display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-        }}
-      >
-        <span>{showDetail ? "Hide" : "View Actual Utility Data"}</span>
-        <span style={{ fontSize: 16 }}>{showDetail ? "^" : "v"}</span>
-      </button>
-
-      {/* ── SECONDARY VIEW: full data table ── */}
-      {showDetail && (
-        <div>
-          <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
-            Raw Utility Data for Transparency
-          </div>
-
-          {/* Side-by-side bill detail */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
-            {[
-              {
-                label: "March 2025 -- Before", period: b.serviceFromLastYear + " to " + b.serviceToLastYear,
-                total: b.priorBill, kwh: b.usageKwhLastYear, energy: b.energyChargeLastYear,
-                base: b.baseFeeLastYear, tax: b.cityTaxLastYear, franchise: b.franchiseFeeLastYear,
-                dailyKwh: b.avgDailyKwhLastYear, dailyCost: b.avgDailyCostLastYear, isAfter: false,
-              },
-              {
-                label: "March 2026 -- After", period: b.serviceFrom + " to " + b.serviceTo,
-                total: b.monthlyBill, kwh: b.usageKwhCurrent, energy: b.energyCharge,
-                base: b.baseFee, tax: b.cityTax, franchise: b.franchiseFee,
-                dailyKwh: b.avgDailyKwhCurrent, dailyCost: b.avgDailyCostCurrent, isAfter: true,
-              },
-            ].map(function(col) {
-              return (
-                <div key={col.label} style={{ background: col.isAfter ? T.accentLight : "#FFF5F5", border: "1px solid " + (col.isAfter ? T.accent + "44" : "#EEDADA"), borderRadius: T.radius, padding: "16px" }}>
-                  <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: col.isAfter ? T.accent : T.red, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>{col.label}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, marginBottom: 10 }}>{col.period}</div>
-                  <div style={{ fontFamily: T.sans, fontSize: 28, fontWeight: 800, color: col.isAfter ? T.accent : T.red, marginBottom: 12 }}>{fmtD(col.total)}</div>
-                  {[
-                    ["Energy (" + col.kwh.toLocaleString() + " kWh)", fmtD(col.energy)],
-                    ["Base Fee",  fmtD(col.base)],
-                    ["City Tax",  fmtD(col.tax)],
-                    ["Franchise", fmtD(col.franchise)],
-                    ["Daily kWh", col.dailyKwh],
-                    ["Daily Cost",fmtD(col.dailyCost)],
-                  ].map(function(r) {
-                    return (
-                      <div key={r[0]} style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontFamily: T.sans, fontSize: 12 }}>
-                        <span style={{ color: T.textMuted }}>{r[0]}</span>
-                        <span style={{ fontWeight: 600, color: T.textPrimary }}>{r[1]}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Full monthly history table */}
-          <Card style={{ marginBottom: 0 }}>
-            <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>
-              12-Month Usage History ({activeUnit})
+      {rows.map(function(r) {
+        return (
+          <div key={r[0]} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 7 }}>
+            <div style={{ width: 32, fontFamily: T.sans, fontSize: 12, fontWeight: 700, color: T.textSec }}>{r[0]}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ width: (r[1] / max) * 100 + "%", height: 8, background: "#9A9690", borderRadius: 3, marginBottom: 2 }} />
+              <div style={{ width: (r[2] / max) * 100 + "%", height: 8, background: T.accent, borderRadius: 3 }} />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 0 }}>
-              {["Month", "2025 kWh", "2026 kWh", "Change"].map(function(h) {
-                return <div key={h} style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.06em", padding: "6px 8px", borderBottom: "2px solid " + T.border }}>{h}</div>;
-              })}
-              {activeHistory.map(function(m) {
-                var drop = m.after > 0 ? pctDrop(m) : null;
-                var rowBg = m.highlight ? T.accentLight : "transparent";
-                return [
-                  <div key={m.month + "m"} style={{ background: rowBg, fontFamily: T.sans, fontSize: 13, fontWeight: m.highlight ? 700 : 400, color: T.textPrimary, padding: "8px 8px", borderBottom: "1px solid " + T.border }}>{m.month}</div>,
-                  <div key={m.month + "b"} style={{ background: rowBg, fontFamily: T.sans, fontSize: 13, color: T.textSec, padding: "8px 8px", borderBottom: "1px solid " + T.border }}>{m.before > 0 ? m.before.toLocaleString() : "--"}</div>,
-                  <div key={m.month + "a"} style={{ background: rowBg, fontFamily: T.sans, fontSize: 13, color: m.after > 0 ? T.accent : T.textMuted, fontWeight: m.after > 0 ? 600 : 400, padding: "8px 8px", borderBottom: "1px solid " + T.border }}>{m.after > 0 ? m.after.toLocaleString() : "--"}</div>,
-                  <div key={m.month + "d"} style={{ background: rowBg, fontFamily: T.sans, fontSize: 13, color: drop !== null ? T.accent : T.textMuted, fontWeight: drop !== null ? 700 : 400, padding: "8px 8px", borderBottom: "1px solid " + T.border }}>{drop !== null ? "-" + drop + "%" : "--"}</div>,
-                ];
-              })}
-            </div>
-          </Card>
-        </div>
-      )}
+            <div style={{ width: 130, textAlign: "right", fontFamily: T.sans, fontSize: 12, color: T.textSec }}>{r[1].toLocaleString()} → {r[2].toLocaleString()} {unit}</div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function RealExampleScreen() {
-  var b = CONFIG.exampleBill;
+  var st = useState("gas"); var tab = st[0]; var setTab = st[1];
+  var tiles = [
+    [CASE_STUDY.leakPct, "less duct leakage (measured): " + CASE_STUDY.leakBefore + " → " + CASE_STUDY.leakAfter + " CFM at 25 Pa, Aeroseal certified reports"],
+    ["~10% less gas per day", "observed over the 12 billing months after sealing, about $580 a year at the December 2026 rate"],
+    ["1,783 kWh less", "electricity, Jan–Nov (observed). Not credited to sealing"],
+  ];
   return (
     <Wrap>
       <SecTitle
-        children="Real Home Performance Data"
-        sub="Actual utility data from a real homeowner -- before and after efficiency improvements."
+        children="We Had Our Own Home Sealed First"
+        sub="A 3,700 sq ft McKinney home with two HVAC systems. The leakage is measured; the bills are what we observed."
       />
-      <RealDataModule />
-      <Disc lines={["These are real bills from one homeowner. Results do not represent guaranteed outcomes. Actual savings vary by home, usage, weather, and system."]} />
-      <RepNote say="Lead with the insight, not the data table. Let them ask to see more." phrase="Same home. Same month. Same utility. $134 less." ask="Does that kind of difference matter to your household?" />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
+        {tiles.map(function(t) {
+          return (
+            <Card key={t[0]} style={{ flex: "1 1 200px" }}>
+              <div style={{ fontFamily: T.sans, fontSize: 22, fontWeight: 800, color: T.accent, marginBottom: 5 }}>{t[0]}</div>
+              <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.5 }}>{t[1]}</div>
+            </Card>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+        {[["gas", "Gas (every billing month)"], ["elec", "Electricity (Jan–Nov)"]].map(function(t) {
+          var sel = tab === t[0];
+          return (
+            <button key={t[0]} onClick={function() { setTab(t[0]); }} style={{
+              flex: 1, padding: "11px", borderRadius: T.radiusSm, fontFamily: T.sans, fontSize: 14, fontWeight: sel ? 700 : 500,
+              border: "2px solid " + (sel ? T.accent : T.border), background: sel ? T.accentLight : T.surface, color: sel ? T.accent : T.textSec, cursor: "pointer",
+            }}>{t[1]}</button>
+          );
+        })}
+      </div>
+      <Card><BeforeAfterMonths rows={CASE_STUDY[tab]} unit={tab === "gas" ? "CCF" : "kWh"} /></Card>
+      <p style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.65, margin: "16px 0 0" }}>{CASE_STUDY.note}</p>
+      <RepNote say="Always say this is our own home. Lead with the measured leakage, not the bills, and point out the months that went up." phrase="We sealed our own home before we offered this to anyone: 75% less duct leakage, measured." ask="Would you want to see that same before/after report for your ducts?" />
     </Wrap>
   );
 }
@@ -2461,11 +1538,11 @@ function HomeSnapshotScreen({ homeProfile, setHomeProfile }) {
   }
   function insight() {
     var pts = homeProfile.painPoints || [];
-    if (pts.indexOf("dustAllergies")  > -1) return "Dust issues often point to leaky return ducts pulling in attic or crawlspace air.";
-    if (pts.indexOf("unevenTemp")     > -1) return "Uneven temps usually mean airflow imbalances -- rooms starved or oversupplied.";
-    if (pts.indexOf("highBills")      > -1) return "High bills often mean the system works harder than it should to compensate for air loss.";
-    if (pts.indexOf("runsConstantly") > -1) return "Non-stop runtime often means the system is fighting leakage it cannot overcome.";
-    return "Select a frustration above to see what it usually means.";
+    if (pts.indexOf("dustAllergies")  > -1) return "Dust can come from leaky return ducts pulling in attic air.";
+    if (pts.indexOf("unevenTemp")     > -1) return "Uneven temperatures can mean air is leaking out before it reaches some rooms.";
+    if (pts.indexOf("highBills")      > -1) return "High bills can mean the system is working harder to make up for lost air.";
+    if (pts.indexOf("runsConstantly") > -1) return "Long run times can mean the system is making up for air it loses through leaks.";
+    return "Select a frustration above to see what it can mean.";
   }
 
   var elec     = parseFloat(homeProfile.electricBill) || 0;
@@ -2523,7 +1600,7 @@ function HomeSnapshotScreen({ homeProfile, setHomeProfile }) {
       {(homeProfile.painPoints || []).length > 0 && (
         <Card style={{ background: T.accentLight, border: "1px solid " + T.accent + "33", marginBottom: 0 }}>
           <p style={{ fontFamily: T.sans, fontSize: 14, color: T.accent, margin: 0, lineHeight: 1.7 }}>
-            <strong>What this usually means: </strong>{insight()}
+            <strong>What this can mean: </strong>{insight()}
           </p>
         </Card>
       )}
@@ -2539,21 +1616,21 @@ function HomeSnapshotScreen({ homeProfile, setHomeProfile }) {
 function ProblemScreen() {
   return (
     <Wrap>
-      <SecTitle children="Where the Air Is Going" sub="Most homes lose 20-40% of conditioned air before it reaches the rooms." />
+      <SecTitle children="Where the Air Is Going" sub="ENERGY STAR estimates that in a typical house, about 20-30% of the air moving through the ducts is lost to leaks, holes and poorly connected ducts." />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 28 }}>
         {[
           ["Air Escaping the Ducts",  "Leaks throughout the duct network let conditioned air escape into unconditioned spaces before it reaches the rooms."],
           ["Hot and Cold Spots",      "Pressure imbalances leave some rooms oversupplied and others starved -- no matter what the thermostat says."],
           ["Overworked Equipment",    "The system keeps running to compensate, adding wear and driving up runtime and costs."],
-          ["Whole-Home Inefficiency", "Most HVAC service addresses the unit -- not the leaking delivery system behind the walls."],
+          ["Whole-Home Inefficiency", "Many leaks are hidden behind walls and under insulation, so they are easy to miss."],
         ].map(function(b) {
           return <Card key={b[0]}><div style={{ fontFamily: T.font, fontSize: 17, fontWeight: 700, color: T.dark, marginBottom: 8 }}>{b[0]}</div><div style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.6 }}>{b[1]}</div></Card>;
         })}
       </div>
       <div style={{ background: T.dark, borderRadius: T.radius, padding: "24px 28px" }}>
-        <div style={{ fontFamily: T.sans, fontSize: 18, color: T.white, lineHeight: 1.4 }}>Regular HVAC maintenance keeps the equipment running -- it does not fix where the air is actually going.</div>
+        <div style={{ fontFamily: T.sans, fontSize: 18, color: T.white, lineHeight: 1.4 }}>A new system on leaky ducts loses air the same way the old one did.</div>
       </div>
-      <RepNote say="Use 20-30% as a range. Keep it conversational." phrase="Imagine paying to heat or cool air that never reaches the room." ask="Has anyone ever looked at the duct system itself, not just the unit?" />
+      <RepNote say="Quote 20-30% as ENERGY STAR's figure for a typical house, not as this home's number. Don't knock their HVAC company." phrase="Imagine paying to heat or cool air that never reaches the room." ask="Has anyone ever looked at the duct system itself, not just the unit?" />
     </Wrap>
   );
 }
@@ -2585,7 +1662,7 @@ function ImpactScreen({ homeProfile }) {
           );
         })}
       </div>
-      <RepNote say="Connect their specific pain points to the leakage story." phrase="All of these usually trace back to one root cause." ask="Which of these feels most like this home right now?" />
+      <RepNote say="Connect their specific pain points to the leakage story." phrase="Leaky ducts can play a part in all of these. The test shows how much yours leak." ask="Which of these feels most like this home right now?" />
     </Wrap>
   );
 }
@@ -2595,23 +1672,13 @@ function ImpactScreen({ homeProfile }) {
 // ============================================================
 // ============================================================
 // AEROSEAL EDUCATION MODULE
-// Conditionally rendered whenever Aeroseal duct sealing is
-// part of the selected package or recommendation.
 // All copy is governed by the approved fact base -- no banned phrases.
 // ============================================================
 
-// All 3 EG Comfort packages include Aeroseal duct sealing
-function packageIncludesAeroseal(packageId) {
-  return packageId === "coreSeal" || packageId === "performance";
-}
-
-function AerosealModule({ packageId, context }) {
-  // context: "solution" | "package" | "faq"
+function AerosealModule() {
   var s1 = useState(false); var expanded   = s1[0]; var setExpanded   = s1[1];
   var s2 = useState(false); var showTech   = s2[0]; var setShowTech   = s2[1];
   var s3 = useState(null);  var openFaq    = s3[0]; var setOpenFaq    = s3[1];
-
-  if (!packageIncludesAeroseal(packageId)) return null;
 
   var faqs = [
     {
@@ -2739,7 +1806,7 @@ function AerosealModule({ packageId, context }) {
 
           {/* Compliance note */}
           <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid " + T.border, fontFamily: T.sans, fontSize: 11, color: T.textMuted, lineHeight: 1.6 }}>
-            Aeroseal technology is a separate company from EG Comfort. Safety descriptions above are sourced from Aeroseal published materials. Actual installation conditions vary. Discuss any specific sensitivities with your installation team prior to service.
+            Aeroseal is a separate company from EG Comfort. Safety descriptions above are sourced from Aeroseal published materials. Actual installation conditions vary. Discuss any specific sensitivities with your installation team prior to service.
           </div>
         </div>
       )}
@@ -2750,13 +1817,13 @@ function AerosealModule({ packageId, context }) {
 function SolutionScreen() {
   return (
     <Wrap>
-      <SecTitle children="EG Comfort Core Seal" sub="We seal the system from the inside -- no demolition, no guesswork." />
+      <SecTitle children="How It Works With Us" sub="You know the price before anyone comes to your home." />
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 26 }}>
         {[
-          ["1","Diagnose",           "We measure actual airflow and locate leakage points throughout the duct network."],
-          ["2","Aeroseal Sealing",   "Pressurized sealant particles find and seal leaks from inside -- no wall openings needed."],
-          ["3","Airflow Balance",    "We balance the system so each room receives the right amount of conditioned air."],
-          ["4","Verify Performance", "Before-and-after measurements show exactly how much leakage was reduced."],
+          ["1","Your price",     fmt(PRICE_FIRST) + " for the first AC system, " + fmt(PRICE_EXTRA) + " for each additional system in the same home."],
+          ["2","Your photos",    "A few photos show whether your ducts are ready to seal, or need cleaning or a repair first."],
+          ["3","15-minute call", "We go over the photos by phone or video and confirm the price."],
+          ["4","Sealing day",    "Aeroseal-certified technicians measure, seal from the inside and re-test. Most homes are done in one day, and you get a written before/after report."],
         ].map(function(s) {
           return (
             <div key={s[0]} style={{ display: "flex", gap: 16, alignItems: "flex-start", padding: "16px 18px", background: T.surface, borderRadius: T.radius, border: "1px solid " + T.border, boxShadow: T.shadow }}>
@@ -2770,276 +1837,82 @@ function SolutionScreen() {
         })}
       </div>
       <Card style={{ background: T.positiveD, border: "1px solid " + T.accent + "33", marginBottom: 0 }}>
-        <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8, fontWeight: 700 }}>Technology Note</div>
-        <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, margin: 0, lineHeight: 1.65 }}>EG Comfort uses Aeroseal technology, invented in 1997. EG Comfort is a licensed installer applying this technology independently. Aeroseal's published track record belongs to Aeroseal. EG Comfort is a separate company. Actual results vary.</p>
+        <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8, fontWeight: 700 }}>Who Does the Work</div>
+        <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, margin: 0, lineHeight: 1.65 }}>Aeroseal-certified technicians perform the sealing. EG Comfort manages your project, and you work with us, and pay us, start to finish. Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If your photos show damage, a licensed HVAC contractor (yours, or one we refer) repairs it before sealing.</p>
       </Card>
-      <AerosealModule packageId="coreSeal" context="solution" />
-      <RepNote say="Explain that we pressurize the system and let the sealant find the leaks from the inside." phrase="We seal it from the inside -- no tearing open walls or ceilings." ask="Does that process make sense?" />
+      <AerosealModule />
+      <RepNote say="Walk the four steps. Be clear that Aeroseal-certified technicians do the sealing and we manage the job." phrase="It is sealed from the inside, without tearing anything out." ask="Does that process make sense?" />
     </Wrap>
   );
 }
 
 // ============================================================
-// SCREEN 10 -- Packages
+// SCREEN 10 -- Your Price (price + photo review)
 // ============================================================
-function PackagesScreen({ selectedPackageId, setSelectedPackageId, homeProfile, setHomeProfile }) {
-  var pkgs = Object.values(CONFIG.packages);
-  var sysCount = (homeProfile && homeProfile.systemCount) || 2;
+function PriceScreen({ homeProfile, setHomeProfile }) {
+  var sysCount = homeProfile.systemCount || 1;
+  var photos   = homeProfile.photos || {};
+  var outcome  = PHOTO_OUTCOMES.find(function(o) { return o.id === homeProfile.photoOutcome; });
 
-  function setSystemCount(n) {
-    if (setHomeProfile) {
-      setHomeProfile(function(p) { return Object.assign({}, p, { systemCount: n }); });
-    }
+  function setHP(patch) { setHomeProfile(function(p) { return Object.assign({}, p, patch); }); }
+  function togglePhoto(id) {
+    setHomeProfile(function(p) {
+      var cur = p.photos || {};
+      return Object.assign({}, p, { photos: Object.assign({}, cur, { [id]: !cur[id] }) });
+    });
   }
-
-  return (
-    <Wrap>
-      <SecTitle children="Choose the Right Package" sub="All packages include the 4% guarantee — if we don't measure leakage over the code threshold, we disconnect and leave at no cost." />
-
-      {/* System count selector -- source of truth, prices update live */}
-      <div style={{ background: T.surface, border: "1.5px solid " + T.border, borderRadius: T.radius, padding: "20px 22px", marginBottom: 24, boxShadow: T.shadow }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
-          <div>
-            <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 5 }}>How many HVAC systems does this home have?</div>
-            <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.5 }}>Prices below update as you change this. Includes the AC + furnace / heat pump / air handler at each location.</div>
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            {[1, 2, 3, 4].map(function(n) {
-              var sel = sysCount === n;
-              return (
-                <button
-                  key={n}
-                  onClick={function() { setSystemCount(n); }}
-                  style={{
-                    minWidth: 62, padding: "14px 8px",
-                    borderRadius: T.radiusSm,
-                    border: "2px solid " + (sel ? T.accent : T.border),
-                    background: sel ? T.accent : T.surface,
-                    color: sel ? T.white : T.textSec,
-                    fontFamily: T.sans, fontSize: 20, fontWeight: 800,
-                    cursor: "pointer",
-                    transition: "all 0.15s",
-                    boxShadow: sel ? "0 3px 12px rgba(27,158,107,0.28)" : "none",
-                  }}
-                >{n === 4 ? "4+" : n}</button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 16, alignItems: "start" }}>
-        {pkgs.map(function(pkg) {
-          var sel = selectedPackageId === pkg.id;
-          var isMid = pkg.id === "performance";
-          var pkgSystemPrice = getPackagePrice(pkg, sysCount);
-          // Build-up breakdown: base + each additional system delta
-          var breakdown = [];
-          for (var i = 1; i <= sysCount; i++) {
-            var priceAtI  = getPackagePrice(pkg, i);
-            var priceAtIminus = i === 1 ? 0 : getPackagePrice(pkg, i - 1);
-            var delta = priceAtI - priceAtIminus;
-            breakdown.push({ n: i, delta: delta, running: priceAtI });
-          }
-          return (
-            <div key={pkg.id} onClick={function() { setSelectedPackageId(pkg.id); }} style={{ background: isMid ? "#1E2832" : T.surface, border: "2px solid " + (sel ? T.positive : isMid ? T.accentMid : T.surfaceBorder), borderRadius: T.radius, padding: isMid ? "32px 24px" : "26px 22px", cursor: "pointer", transition: "all 0.18s", boxShadow: isMid ? "0 8px 32px rgba(39,209,127,0.12), 0 2px 12px rgba(0,0,0,0.4)" : sel ? T.shadowGlow : T.shadow, transform: isMid ? "scale(1.03)" : "scale(1)" }}>
-              {pkg.badge && <div style={{ marginBottom: 14 }}><Bdg variant={isMid ? "gold" : "muted"}>{pkg.badge}</Bdg></div>}
-              <div style={{ fontFamily: T.sans, fontSize: 11, color: isMid ? "rgba(255,255,255,0.55)" : T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{pkg.name}</div>
-              <div style={{ fontFamily: T.font, fontSize: 38, fontWeight: 800, color: isMid ? T.white : sel ? T.positive : T.textPrimary, marginBottom: 4, transition: "color 0.2s" }}>{fmt(pkgSystemPrice)}</div>
-              <div style={{ fontFamily: T.sans, fontSize: 11, color: isMid ? "rgba(255,255,255,0.5)" : T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 14 }}>for {sysCount} system{sysCount > 1 ? "s" : ""}</div>
-
-              {/* Price build-up */}
-              <div style={{ background: isMid ? "rgba(255,255,255,0.04)" : T.surfaceHigh, borderRadius: T.radiusSm, padding: "10px 12px", marginBottom: 16 }}>
-                <div style={{ fontFamily: T.sans, fontSize: 10, fontWeight: 700, color: isMid ? "rgba(255,255,255,0.5)" : T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>How this price is built</div>
-                {breakdown.map(function(b) {
-                  return (
-                    <div key={b.n} style={{ display: "flex", justifyContent: "space-between", fontFamily: T.sans, fontSize: 12, marginBottom: 3, color: isMid ? "rgba(255,255,255,0.75)" : T.textSec }}>
-                      <span>{b.n === 1 ? "1st system (base)" : b.n + (b.n === 2 ? "nd" : b.n === 3 ? "rd" : "th") + " system"}</span>
-                      <span style={{ fontWeight: 600, color: isMid ? T.white : T.textPrimary }}>{b.n === 1 ? fmt(b.delta) : "+ " + fmt(b.delta)}</span>
-                    </div>
-                  );
-                })}
-                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: T.sans, fontSize: 13, fontWeight: 700, marginTop: 6, paddingTop: 6, borderTop: "1px solid " + (isMid ? "rgba(255,255,255,0.08)" : T.border), color: isMid ? T.white : T.textPrimary }}>
-                  <span>Total</span>
-                  <span>{fmt(pkgSystemPrice)}</span>
-                </div>
-              </div>
-
-              <div style={{ borderTop: "1px solid " + T.surfaceBorder, paddingTop: 14 }}>
-                {pkg.includes.map(function(item) {
-                  return <div key={item} style={{ display: "flex", alignItems: "flex-start", gap: 7, marginBottom: 9 }}><span style={{ color: isMid ? T.accentMid : T.accent, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>+</span><span style={{ fontFamily: T.sans, fontSize: 12, color: isMid ? "rgba(255,255,255,0.75)" : T.textSec, lineHeight: 1.5 }}>{item}</span></div>;
-                })}
-              </div>
-              {sel && <div style={{ marginTop: 16, background: T.positiveD, borderRadius: T.radiusSm, padding: "9px", textAlign: "center", fontFamily: T.sans, fontSize: 12, fontWeight: 700, color: T.positive }}>Selected</div>}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Systems-count pricing reference */}
-      <div style={{ marginTop: 22, background: T.surfaceHigh, border: "1px solid " + T.border, borderRadius: T.radius, padding: "16px 20px" }}>
-        <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Pricing Reference (varies by system count)</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, fontFamily: T.sans, fontSize: 12 }}>
-          <div style={{ fontWeight: 700, color: T.textPrimary }}>&nbsp;</div>
-          <div style={{ fontWeight: 700, color: T.textSec, textAlign: "center" }}>Core Seal</div>
-          <div style={{ fontWeight: 700, color: T.textSec, textAlign: "center" }}>Performance</div>
-          {[1, 2, 3, 4].map(function(n) { return [
-            <div key={"l"+n} style={{ color: T.textSec }}>{n} system{n > 1 ? "s" : ""}</div>,
-            <div key={"c"+n} style={{ textAlign: "center", color: T.textPrimary }}>{fmt(getPackagePrice("coreSeal", n))}</div>,
-            <div key={"p"+n} style={{ textAlign: "center", color: T.textPrimary }}>{fmt(getPackagePrice("performance", n))}</div>,
-          ]; })}
-        </div>
-        <div style={{ fontFamily: T.sans, fontSize: 11, color: T.textMuted, marginTop: 10 }}>Each system beyond 3 adds $500.</div>
-      </div>
-
-      <AerosealModule packageId={selectedPackageId} context="package" />
-      <RepNote say="Lead with the assessment and the 4% guarantee. The price is upfront, the risk is on us." phrase="If your ducts test tighter than 4% -- current code -- we walk away, no charge. In our experience that's rare." ask="Does the assessment-first approach feel fair?" />
-    </Wrap>
-  );
-}
-
-// ============================================================
-// SCREEN 11 -- Add-Ons (Guided Configuration + Pricing Engine)
-// ============================================================
-function AddonsScreen({ selectedPackageId, addons, setAddons, homeProfile, addonConfigs, setAddonConfigs, scoreInputs }) {
-  var visible = visibleAddons(homeProfile.hasPool);
-  var sys  = homeProfile.systemCount || 1;
-  var sqft = homeProfile.squareFeet || 2000;
-  var homeSize = getHomeSize(sqft);
-
-  // Live score + savings projection that updates as add-ons are toggled
-  var si              = scoreInputs || {};
-  var currentScore    = calculateEfficiencyScore(si);
-  var emptyAddons     = { ductCleaning: false };
-  var pkgOnly         = calculateDualUtilitySavings(currentScore, homeProfile, si, selectedPackageId, emptyAddons);
-  var withSelections  = calculateDualUtilitySavings(currentScore, homeProfile, si, selectedPackageId, addons);
-  var addonCount      = Object.keys(addons).filter(function(k) { return addons[k] && !addonIncluded(selectedPackageId, k); }).length;
-
-  function toggle(id) { setAddons(function(p) { return Object.assign({}, p, { [id]: !p[id] }); }); }
-  function setCfg(key, val) { setAddonConfigs(function(p) { return Object.assign({}, p, { [key]: val }); }); }
-
-  function selBtn(label, active, onClick) {
+  function choice(key, sel, label, onClick) {
     return (
-      <button key={label} onClick={onClick} style={{
-        padding: "9px 16px", borderRadius: T.radiusSm, fontFamily: T.sans, fontSize: 14,
-        fontWeight: active ? 700 : 400,
-        border: "1.5px solid " + (active ? T.accent : T.border),
-        background: active ? T.accentLight : T.surface,
-        color: active ? T.accent : T.textSec, cursor: "pointer",
+      <button key={key} type="button" aria-pressed={sel} onClick={onClick} style={{
+        padding: "12px 16px", borderRadius: T.radiusSm, border: "2px solid " + (sel ? T.accent : T.border),
+        background: sel ? T.accentLight : T.surface, color: sel ? T.accent : T.textSec,
+        fontFamily: T.sans, fontSize: 14, fontWeight: sel ? 700 : 500, cursor: "pointer", textAlign: "left",
       }}>{label}</button>
     );
   }
-
-  function ConfigRow({ label, children }) {
-    return (
-      <div style={{ marginTop: 10 }}>
-        <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>{label}</div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{children}</div>
-      </div>
-    );
-  }
-
-  // Score band & color for the live indicator (uses projected score with current selections)
-  var liveProjected = withSelections.projScoreLow > 0 ? Math.round((withSelections.projScoreLow + withSelections.projScoreHigh) / 2) : currentScore;
-  var liveBand      = getEfficiencyBand(liveProjected);
-  var pkgOnlyMid    = pkgOnly.projScoreLow > 0 ? Math.round((pkgOnly.projScoreLow + pkgOnly.projScoreHigh) / 2) : currentScore;
-  var addonBoost    = liveProjected - pkgOnlyMid;
+  var heading = { fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.textPrimary, marginBottom: 12 };
 
   return (
     <Wrap>
-      <SecTitle children="System Configuration" sub="Configure each add-on for this home. Price updates automatically." />
+      <SecTitle children="Your Price" sub="Set by how many AC systems you have. Before/after testing and the written report are included." />
 
-      {/* ── LIVE SCORE + SAVINGS PROJECTION ── updates as add-ons are toggled ── */}
-      <div style={{ background: "#1C2B22", borderRadius: T.radius, padding: "20px 22px", marginBottom: 22, boxShadow: T.shadowMd }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.1em" }}>Live Score & Savings</div>
-          {addonCount > 0 && <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: "#27D17F", background: "rgba(39,209,127,0.15)", padding: "3px 10px", borderRadius: 99 }}>{addonCount} add-on{addonCount > 1 ? "s" : ""} selected</div>}
+      <Card style={{ marginBottom: 16 }}>
+        <div style={heading}>How many AC systems does this home have?</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+          {SYSTEM_CHOICES.map(function(n) {
+            return choice(n, sysCount === n, n === 5 ? "5+" : String(n), function() { setHP({ systemCount: n }); });
+          })}
         </div>
-
-        {/* Score progression -- current → projected */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 14 }}>
-          <div style={{ textAlign: "center", flex: 1 }}>
-            <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 4 }}>Current</div>
-            <div style={{ fontFamily: T.sans, fontSize: 28, fontWeight: 800, color: "#FFFFFF", lineHeight: 1 }}>{currentScore}</div>
-          </div>
-          <div style={{ flex: 2, position: "relative", height: 14, background: "rgba(255,255,255,0.1)", borderRadius: 99, overflow: "hidden" }}>
-            <div style={{ position: "absolute", left: currentScore + "%", width: Math.max(0, liveProjected - currentScore) + "%", height: "100%", background: "linear-gradient(90deg, " + liveBand.color + "55, " + liveBand.color + ")", borderRadius: 99, transition: "all 0.4s ease" }} />
-            <div style={{ position: "absolute", left: 0, width: currentScore + "%", height: "100%", background: "rgba(255,255,255,0.2)", borderRadius: 99 }} />
-          </div>
-          <div style={{ textAlign: "center", flex: 1 }}>
-            <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.5)", marginBottom: 4 }}>Projected</div>
-            <div style={{ fontFamily: T.sans, fontSize: 28, fontWeight: 800, color: liveBand.color, lineHeight: 1, transition: "color 0.3s" }}>{liveProjected}</div>
-          </div>
+        <div style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec }}>{CONFIG.sealing.name}, {systemsLabel(sysCount)}</div>
+        <div style={{ fontFamily: T.sans, fontSize: 42, fontWeight: 800, color: T.accent, lineHeight: 1.2 }}>{sealingPriceLabel(sysCount)}</div>
+        <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textMuted, marginBottom: 16 }}>
+          {fmt(PRICE_FIRST)} first system{sysCount > 1 ? " + " + (sysCount - 1) + " × " + fmt(PRICE_EXTRA) + " additional" : ""}
         </div>
-
-        {/* Savings + improvement breakdown */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-          <div>
-            <div style={{ fontFamily: T.sans, fontSize: 10, color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Score Improvement</div>
-            <div style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>+{withSelections.scoreLow} to +{withSelections.scoreHigh} pts</div>
-            {addonBoost > 0 && <div style={{ fontFamily: T.sans, fontSize: 11, color: "#27D17F", marginTop: 2 }}>+{addonBoost} from add-ons</div>}
-          </div>
-          <div>
-            <div style={{ fontFamily: T.sans, fontSize: 10, color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Annual Savings</div>
-            <div style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: "#27D17F" }}>{withSelections.combLow > 0 ? fmt(withSelections.combLow) + " – " + fmt(withSelections.combHigh) : "Enter bills"}</div>
-          </div>
-          <div>
-            <div style={{ fontFamily: T.sans, fontSize: 10, color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>Monthly Savings</div>
-            <div style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, color: "#27D17F" }}>{withSelections.monthlyLow > 0 ? fmt(withSelections.monthlyLow) + " – " + fmt(withSelections.monthlyHigh) : "--"}</div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        {visible.map(function(addon) {
-          var inc    = addonIncluded(selectedPackageId, addon.id);
-          var active = addons[addon.id] && !inc;
-          var price  = calculateAddonPrice(addon.id, homeProfile, addonConfigs);
-          var a      = CONFIG.addons[addon.id];
-
-          return (
-            <div key={addon.id} style={{
-              background: inc ? "#F5F5F3" : T.white,
-              border: "2px solid " + (active ? T.accent : (inc ? T.border : T.border)),
-              borderRadius: T.radius, padding: "18px",
-              opacity: inc ? 0.72 : 1,
-              boxShadow: active ? T.shadowMd : T.shadow,
-              transition: "all 0.18s",
-            }}>
-              {/* Header row */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: inc ? 0 : 10 }}>
-                <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: inc ? T.muted : T.dark }}>{addon.label}</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {inc
-                    ? <Bdg variant="muted">Included</Bdg>
-                    : <div style={{ fontFamily: T.font, fontSize: 20, fontWeight: 700, color: active ? T.accent : T.mid }}>{fmt(price)}</div>
-                  }
-                  {!inc && (
-                    <div onClick={function() { toggle(addon.id); }} style={{
-                      width: 26, height: 26, borderRadius: "50%",
-                      border: "2px solid " + (active ? T.accent : T.border),
-                      background: active ? T.accent : "transparent",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      color: T.white, fontSize: 14, cursor: "pointer", flexShrink: 0,
-                    }}>{active ? "+" : ""}</div>
-                  )}
-                </div>
-              </div>
-
-              {/* Configurator rows -- only show when active */}
-              {active && addon.id === "ductCleaning" && (
-                <div style={{ borderTop: "1px solid " + T.border, paddingTop: 10, marginTop: 4 }}>
-                  <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textMuted, marginBottom: 4 }}>
-                    Home size detected: <strong style={{ color: T.dark }}>{homeSize}</strong> ({sqft.toLocaleString()} sq ft) -- {fmt(a.basePrice)} base x {a.sizeMultipliers[homeSize]}
-                  </div>
-                </div>
-              )}
-
-            </div>
-          );
+        {CONFIG.sealing.includes.map(function(item) {
+          return <div key={item} style={{ display: "flex", gap: 8, marginBottom: 7, fontFamily: T.sans, fontSize: 14, color: T.textSec }}><span style={{ color: T.accent, fontWeight: 700 }}>+</span>{item}</div>;
         })}
-      </div>
-      <RepNote say="Walk through each add-on. Expand the config options when the homeowner shows interest." phrase="The price is built from the actual specs for this home -- nothing padded in." ask="Does anything here stand out as a priority for this property?" />
+        <p style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.6, margin: "14px 0 0", paddingTop: 14, borderTop: "1px solid " + T.border }}>{CONFIG.sealing.priceRule}</p>
+      </Card>
+
+      <Card>
+        <div style={heading}>Photo review: which photos do we have?</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 8, marginBottom: 20 }}>
+          {PHOTOS.map(function(p) {
+            return choice(p.id, !!photos[p.id], (photos[p.id] ? "✓ " : "") + p.label, function() { togglePhoto(p.id); });
+          })}
+        </div>
+        <div style={heading}>What do the photos show?</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {PHOTO_OUTCOMES.map(function(o) {
+            var sel = homeProfile.photoOutcome === o.id;
+            return choice(o.id, sel, o.label, function() { setHP({ photoOutcome: sel ? null : o.id }); });
+          })}
+        </div>
+        {outcome && <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, lineHeight: 1.6, margin: "14px 0 0" }}>{outcome.note}</p>}
+      </Card>
+
+      <AerosealModule />
+      <RepNote say="Go through the photos together, then confirm the price. If something is missing, ask them to send it. Never ask anyone to climb into an attic." phrase="The price we confirm on this call is the price you pay." ask="Does that price make sense for your home?" />
     </Wrap>
   );
 }
@@ -3047,16 +1920,10 @@ function AddonsScreen({ selectedPackageId, addons, setAddons, homeProfile, addon
 // ============================================================
 // SCREEN 12 -- Financing (Decision Screen)
 // ============================================================
-function FinancingScreen({ subtotal, selectedTermId, setSelectedTermId, homeProfile, scoreInputs, selectedPackageId, addons }) {
+function FinancingScreen({ subtotal, selectedTermId, setSelectedTermId }) {
   var opt    = CONFIG.financeOptions.find(function(o) { return o.id === selectedTermId; }) || CONFIG.financeOptions[0];
   var result = calculatePayment(subtotal, opt.months, opt.apr);
   var isCash = opt.months === 0;
-  var bill   = getCombinedBill(homeProfile);
-  // Engine-projected savings from current package + add-on selections
-  var si    = scoreInputs || {};
-  var score = calculateEfficiencyScore(si);
-  var proj  = calculateSavingsProjection(score, homeProfile, si, selectedPackageId, addons || {});
-  var svs   = buildEngineScenarios(proj.savingsLow, proj.savingsHigh);
 
   return (
     <Wrap>
@@ -3102,35 +1969,7 @@ function FinancingScreen({ subtotal, selectedTermId, setSelectedTermId, homeProf
         </div>
       </div>
 
-      {/* Payoff -- engine-projected savings from selected upgrades */}
-      <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>
-        Savings Payoff Based on Your Selections
-      </div>
-      <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textMuted, marginBottom: 14 }}>
-        {svs.length > 0
-          ? <span>Engine projects <strong style={{ color: T.dark }}>{fmt(proj.savingsLow)} – {fmt(proj.savingsHigh)}/yr</strong> in savings from the package + add-ons currently selected (calibrated to real EG Comfort customer outcomes). Below: how those savings pay off the {fmt(result.totalPaid)} total cost.</span>
-          : <span>Add a package and any add-ons to see projected savings and payoff timeline here.</span>
-        }
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 8 }}>
-        {svs.map(function(s) {
-          var mo = payoffMonths(result.totalPaid, s.mo);
-          var yr = payoffYears(mo);
-          return (
-            <div key={s.label} style={{ flex: "1 1 140px", background: T.surface, border: "1px solid " + T.border, borderRadius: T.radius, padding: "16px 14px", boxShadow: T.shadow, textAlign: "center" }}>
-              <div style={{ fontFamily: T.sans, fontSize: 10, color: T.muted, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>{s.label}</div>
-              <div style={{ fontFamily: T.font, fontSize: 20, fontWeight: 700, color: T.accent, lineHeight: 1.1 }}>{fmt(s.annual)}<span style={{ fontSize: 11, fontWeight: 400 }}>/yr</span></div>
-              <div style={{ fontFamily: T.sans, fontSize: 10, color: T.muted, marginBottom: 8 }}>{fmt(s.mo)}/mo • {s.note}</div>
-              <div style={{ borderTop: "1px solid " + T.border, paddingTop: 8 }} />
-              <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, marginTop: 6 }}>
-                {mo !== null ? <span>{mo} mo<br /><strong style={{ color: T.dark }}>{yr} yrs to offset</strong></span> : "N/A"}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <Disc lines={[CONFIG.disclaimers.general, CONFIG.disclaimers.savings, CONFIG.disclaimers.finance, "Illustrative payoff timeline if savings were applied toward the investment."]} />
+      <Disc lines={[CONFIG.disclaimers.general, CONFIG.disclaimers.finance]} />
       <RepNote say="Lead with choice and control. Let them compare total cost vs monthly payment." phrase="Cash or short terms cost the least overall. Longer terms give you a lower monthly." ask="What matters more right now -- keeping monthly low or minimizing total cost?" />
     </Wrap>
   );
@@ -3142,13 +1981,13 @@ function FinancingScreen({ subtotal, selectedTermId, setSelectedTermId, homeProf
 function ProofScreen() {
   return (
     <Wrap>
-      <SecTitle children="Why Trust the Technology" sub="The process EG Comfort uses is powered by Aeroseal -- a platform with a published track record." />
+      <SecTitle children="Why Trust the Technology" sub="You don't have to take our word for it. Every job is measured before and after." />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 16, marginBottom: 24 }}>
         {[
-          ["1997",     "Technology Invented",  "Aeroseal technology first developed -- per Aeroseal"],
-          ["300K+",    "Homes Sealed",         "Per Aeroseal published figures"],
-          ["8-15%",    "Avg. Utility Savings", "Aeroseal reported average range"],
-          ["Licensed", "EG Comfort Status",    "Certified Aeroseal installer"],
+          [CASE_STUDY.leakPct, "Less Duct Leakage", "Measured in our own home, from Aeroseal certified reports"],
+          ["Up to 20%", "Efficiency Improvement", "ENERGY STAR, for sealing and insulating ducts (heating and cooling)"],
+          ["Every job", "Before/After Report",  "Leakage measured before and after, in writing"],
+          ["Certified", "Technicians",          "Aeroseal-certified technicians perform the sealing"],
         ].map(function(f) {
           return (
             <Card key={f[1]} style={{ textAlign: "center", padding: "24px 18px" }}>
@@ -3161,9 +2000,9 @@ function ProofScreen() {
       </div>
       <div style={{ background: T.surfaceHigh, border: "1px solid #E8D9A0", borderRadius: T.radius, padding: "18px 22px" }}>
         <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.warn, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 7 }}>Compliance Note</div>
-        <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, margin: 0, lineHeight: 1.65 }}>{CONFIG.disclaimers.aeroseal} EG Comfort is a licensed installer. Actual results vary by home.</p>
+        <p style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec, margin: 0, lineHeight: 1.65 }}>EG Comfort sells and manages the project; Aeroseal-certified technicians perform the sealing. The leakage result is from one home, our own. Actual results vary by home.</p>
       </div>
-      <RepNote say="Use Aeroseal's track record for the technology, not as EG Comfort's history." phrase="The process we use is powered by Aeroseal -- they invented it in 1997." ask="Does knowing the underlying technology has that track record give you more confidence?" />
+      <RepNote say="Lead with the measurement. Don't promise a savings amount." phrase="We measure instead of promising a number." ask="Does seeing a before/after report on your own ducts help?" />
     </Wrap>
   );
 }
@@ -3171,31 +2010,24 @@ function ProofScreen() {
 // ============================================================
 // SCREEN 14 -- Close
 // ============================================================
-function CloseScreen({ selectedPackageId, addons, homeProfile, subtotal, selectedTermId, addonConfigs, orderItems, scoreInputs }) {
-  var pkg    = CONFIG.packages[selectedPackageId];
+function CloseScreen({ homeProfile, subtotal, selectedTermId, orderItems, scoreInputs }) {
   var sys    = homeProfile.systemCount || 1;
   var opt    = CONFIG.financeOptions.find(function(o) { return o.id === selectedTermId; }) || CONFIG.financeOptions[0];
   var result = calculatePayment(subtotal, opt.months, opt.apr);
   var isCash = opt.months === 0;
-  var bill   = getCombinedBill(homeProfile);
-  var activeAddons = visibleAddons(homeProfile.hasPool).filter(function(a) { return addons[a.id] && !addonIncluded(selectedPackageId, a.id); });
   var hasOrderItems = orderItems && orderItems.length > 0;
-  // Recalculate savings projection using same engine as diagnostic screen
-  var si    = scoreInputs || {};
-  var score = calculateEfficiencyScore(si);
-  var proj  = calculateSavingsProjection(score, homeProfile, si, selectedPackageId, addons);
-  // Engine-driven payoff scenarios (uses actual projected savings from
-  // selected package + add-ons, not generic % of bill)
-  var sv = buildEngineScenarios(proj.savingsLow, proj.savingsHigh);
-  var billDisplay = getCombinedBill(homeProfile);
-  var hasProj = proj.upgradeDetails.length > 0;
+  var si      = scoreInputs || {};
+  var score   = calculateEfficiencyScore(si);
+  var loss    = estimateLoss(homeProfile.electricBill, homeProfile.gasBill, score);
+  var outcome = PHOTO_OUTCOMES.find(function(o) { return o.id === homeProfile.photoOutcome; });
+  var photosIn = PHOTOS.filter(function(p) { return (homeProfile.photos || {})[p.id]; });
 
   // Order push state -- tracks the call to /api/order
   var sStatus = useState({ phase: "idle", message: "", estimateUrl: null });
   var pushStatus    = sStatus[0];
   var setPushStatus = sStatus[1];
 
-  // Build line items for HCP order from either order builder OR package + add-ons
+  // Build line items for HCP order from the order builder, or the standard sealing price
   function buildLineItems() {
     if (hasOrderItems) {
       return orderItems.map(function(it) {
@@ -3207,33 +2039,21 @@ function CloseScreen({ selectedPackageId, addons, homeProfile, subtotal, selecte
         };
       });
     }
-    var items = [];
-    if (pkg) {
-      items.push({
-        label:     pkg.name + " (" + sys + " system" + (sys > 1 ? "s" : "") + ")",
-        unitPrice: getPackagePrice(pkg, sys),
-        qty:       1,
-        note:      "Includes: " + pkg.includes.join("; "),
-      });
-    }
-    activeAddons.forEach(function(a) {
-      items.push({
-        label:     a.label,
-        unitPrice: calculateAddonPrice(a.id, homeProfile, addonConfigs),
-        qty:       1,
-        note:      "",
-      });
-    });
-    return items;
+    return [{
+      label:     CONFIG.sealing.name + " (" + systemsLabel(sys) + ")",
+      unitPrice: sealingPrice(sys),
+      qty:       1,
+      note:      "Includes: " + CONFIG.sealing.includes.join("; "),
+    }];
   }
 
   function buildOrderNotes() {
     var lines = [];
     lines.push("Efficiency Score: " + score + "/100 (" + getEfficiencyBand(score).label + ")");
-    if (proj.savingsLow > 0) {
-      lines.push("Projected Annual Savings: " + fmt(proj.savingsLow) + " - " + fmt(proj.savingsHigh));
-      lines.push("Projected Score After: " + proj.projScoreLow + "-" + proj.projScoreHigh + "/100");
-    }
+    if (loss) lines.push("Rough duct-loss estimate: " + fmt(loss.low) + " - " + fmt(loss.high) + "/yr (not a savings promise)");
+    lines.push("AC systems: " + (sys >= 5 ? "5+ (confirm final price)" : sys));
+    lines.push("Photos received: " + (photosIn.length ? photosIn.map(function(p) { return p.label; }).join("; ") : "none yet"));
+    lines.push("Photo review: " + (outcome ? outcome.label + ". " + outcome.note : "not done"));
     lines.push("Payment Option: " + opt.label + (opt.apr > 0 ? " @ " + fmtPct(opt.apr) + " APR" : ""));
     lines.push("Subtotal: " + fmt(subtotal) + " | Total: " + fmt(result.totalPaid));
     if (!isCash) lines.push("Estimated Monthly: " + fmtD(result.monthly));
@@ -3248,6 +2068,11 @@ function CloseScreen({ selectedPackageId, addons, homeProfile, subtotal, selecte
     var lastName  = (homeProfile.customerLastName  || "").trim();
     if (!firstName && !lastName) {
       setPushStatus({ phase: "error", message: "Please enter customer first/last name on the property screen before sending to Housecall Pro.", estimateUrl: null });
+      return;
+    }
+    var unpriced = (orderItems || []).filter(function(it) { return !(it.unitPrice > 0); });
+    if (unpriced.length > 0) {
+      setPushStatus({ phase: "error", message: "Enter a price on the Order screen for: " + unpriced.map(function(it) { return it.customLabel || it.label; }).join(", ") + ".", estimateUrl: null });
       return;
     }
     setPushStatus({ phase: "sending", message: "Creating estimate in Housecall Pro...", estimateUrl: null });
@@ -3312,110 +2137,24 @@ function CloseScreen({ selectedPackageId, addons, homeProfile, subtotal, selecte
         </div>
       )}
 
-      {/* PACKAGE view -- shown when no order builder items */}
+      {/* Standard price -- shown when no order builder items */}
       {!hasOrderItems && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 22 }}>
-          <Card>
-            <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Package</div>
-            <div style={{ fontFamily: T.font, fontSize: 20, fontWeight: 700, color: T.dark, marginBottom: 3 }}>{pkg ? pkg.name : ""}</div>
-            <div style={{ fontFamily: T.font, fontSize: 24, fontWeight: 700, color: T.accent, marginBottom: 4 }}>{fmt(pkg ? getPackagePrice(pkg, sys) : 0)}</div>
-            <div style={{ fontFamily: T.sans, fontSize: 11, color: T.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 14 }}>for {sys} system{sys > 1 ? "s" : ""}</div>
-            <div style={{ paddingTop: 14, borderTop: "1px solid " + T.border }}>
-              {pkg && pkg.includes.map(function(item) {
-                return <div key={item} style={{ display: "flex", gap: 7, marginBottom: 7, fontFamily: T.sans, fontSize: 12, color: T.mid }}><span style={{ color: T.accent, flexShrink: 0 }}>+</span>{item}</div>;
-              })}
-            </div>
-          </Card>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {activeAddons.length > 0 && (
-              <Card>
-                <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Add-Ons</div>
-                {activeAddons.map(function(a) {
-                  return <div key={a.id} style={{ display: "flex", justifyContent: "space-between", marginBottom: 7, fontFamily: T.sans, fontSize: 13 }}><span style={{ color: T.mid }}>{a.label}</span><span style={{ fontWeight: 700, color: T.dark }}>{fmt(calculateAddonPrice(a.id, homeProfile, addonConfigs))}</span></div>;
-                })}
-              </Card>
-            )}
+        <Card style={{ marginBottom: 22 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+            <span style={{ fontFamily: T.sans, fontSize: 17, fontWeight: 700, color: T.dark }}>{CONFIG.sealing.name}, {systemsLabel(sys)}</span>
+            <span style={{ fontFamily: T.sans, fontSize: 26, fontWeight: 800, color: T.accent }}>{sealingPriceLabel(sys)}</span>
           </div>
-        </div>
+          {CONFIG.sealing.includes.map(function(item) {
+            return <div key={item} style={{ display: "flex", gap: 7, marginBottom: 7, fontFamily: T.sans, fontSize: 13, color: T.mid }}><span style={{ color: T.accent, flexShrink: 0 }}>+</span>{item}</div>;
+          })}
+        </Card>
       )}
 
-      {/* ── EFFICIENCY SAVINGS PROJECTION ── same numbers as diagnostic ── */}
-      {hasProj && (
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ fontFamily: T.sans, fontSize: 12, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 12 }}>
-            Home Efficiency Projection
-          </div>
-
-          {/* Score + improvement */}
-          <div style={{ background: "#1C2B22", borderRadius: T.radius, padding: "20px 22px", marginBottom: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16, paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-              <div>
-                <div style={{ fontFamily: T.sans, fontSize: 12, color: "rgba(255,255,255,0.5)", marginBottom: 4 }}>Current Score</div>
-                <div style={{ fontFamily: T.sans, fontSize: 28, fontWeight: 800, color: "#FFFFFF" }}>{score}<span style={{ fontSize: 14, fontWeight: 400, color: "rgba(255,255,255,0.4)", marginLeft: 4 }}>/100</span></div>
-              </div>
-              <div style={{ textAlign: "center", padding: "0 16px" }}>
-                <div style={{ fontFamily: T.sans, fontSize: 22, fontWeight: 700, color: "#27D17F" }}>+{proj.projScoreLow - score} to +{proj.projScoreHigh - score}</div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.45)" }}>score improvement</div>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontFamily: T.sans, fontSize: 12, color: "rgba(255,255,255,0.5)", marginBottom: 4 }}>Projected Score</div>
-                <div style={{ fontFamily: T.sans, fontSize: 28, fontWeight: 800, color: "#27D17F" }}>{proj.projScoreLow}–{proj.projScoreHigh}<span style={{ fontSize: 14, fontWeight: 400, color: "rgba(255,255,255,0.4)", marginLeft: 4 }}>/100</span></div>
-              </div>
-            </div>
-
-            {/* Savings figures */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
-              <div>
-                <div style={{ fontFamily: T.sans, fontSize: 12, color: "rgba(255,255,255,0.5)", marginBottom: 4 }}>Est. Annual Savings</div>
-                <div style={{ fontFamily: T.sans, fontSize: 22, fontWeight: 800, color: "#FFFFFF" }}>{fmt(proj.savingsLow)} – {fmt(proj.savingsHigh)}</div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>per year</div>
-              </div>
-              <div>
-                <div style={{ fontFamily: T.sans, fontSize: 12, color: "rgba(255,255,255,0.5)", marginBottom: 4 }}>Est. Monthly Savings</div>
-                <div style={{ fontFamily: T.sans, fontSize: 22, fontWeight: 800, color: "#FFFFFF" }}>{fmt(proj.monthlyLow)} – {fmt(proj.monthlyHigh)}</div>
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>per month</div>
-              </div>
-            </div>
-
-            {/* Payback -- engine-projected savings from selected upgrades applied to total cost */}
-            {result.totalPaid > 0 && sv.length > 0 && (
-              <div style={{ paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-                <div style={{ fontFamily: T.sans, fontSize: 12, color: "rgba(255,255,255,0.5)", marginBottom: 8 }}>Estimated Payoff (engine-projected savings from your selections, applied to total cost of {fmt(result.totalPaid)})</div>
-                {sv.map(function(s) {
-                  var mo = payoffMonths(result.totalPaid, s.mo);
-                  var yr = payoffYears(mo);
-                  return (
-                    <div key={s.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, fontFamily: T.sans, fontSize: 14, color: "#FFFFFF" }}>
-                      <span style={{ color: "rgba(255,255,255,0.7)" }}>{s.label} — {fmt(s.annual)}/yr ({fmt(s.mo)}/mo)</span>
-                      <span style={{ fontWeight: 700, color: "#27D17F" }}>{yr} yrs</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Per-upgrade breakdown */}
-          {proj.upgradeDetails.length > 0 && (
-            <Card style={{ marginBottom: 0 }}>
-              <div style={{ fontFamily: T.sans, fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Savings Breakdown by Upgrade</div>
-              {proj.upgradeDetails.map(function(u) {
-                return (
-                  <div key={u.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 9, marginBottom: 9, borderBottom: "1px solid " + T.border }}>
-                    <div style={{ fontFamily: T.sans, fontSize: 14, color: T.textSec }}>{u.label}{u.multiplier < 1 ? " *" : ""}</div>
-                    <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.accent }}>{fmt(u.savingsLow)} – {fmt(u.savingsHigh)}/yr</div>
-                  </div>
-                );
-              })}
-              {proj.upgradeDetails.some(function(u) { return u.multiplier < 1; }) && (
-                <div style={{ fontFamily: T.sans, fontSize: 11, color: T.textMuted }}>
-                  * Diminishing returns applied on overlapping upgrades to avoid overstating savings.
-                </div>
-              )}
-            </Card>
-          )}
-        </div>
-      )}
+      {/* Photo review outcome */}
+      <Card style={{ marginBottom: 20 }}>
+        <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.textPrimary, marginBottom: 6 }}>Photo review: {outcome ? outcome.label : "not done yet"}</div>
+        <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec, lineHeight: 1.6 }}>{outcome ? outcome.note : "The price is confirmed once we have gone over the photos."}</div>
+      </Card>
 
       {/* Payment summary -- always shown */}
       <div style={{ background: T.surface, border: "1px solid " + T.border, borderRadius: T.radius, padding: "18px", boxShadow: T.shadow, marginBottom: 14 }}>
@@ -3455,7 +2194,7 @@ function CloseScreen({ selectedPackageId, addons, homeProfile, subtotal, selecte
           <div style={{ fontFamily: T.sans, fontSize: 13, color: T.textSec }}>{pushStatus.message}</div>
         </div>
       )}
-      <Disc lines={[CONFIG.disclaimers.general, CONFIG.disclaimers.savings, CONFIG.disclaimers.finance]} />
+      <Disc lines={[CONFIG.disclaimers.general, CONFIG.disclaimers.finance]} />
       <RepNote say="Keep the close simple. Ask for the decision directly." phrase="Is there anything you need to feel good about moving forward?" ask="Is it more the investment, or more about timing?" />
     </Wrap>
   );
@@ -3464,10 +2203,9 @@ function CloseScreen({ selectedPackageId, addons, homeProfile, subtotal, selecte
 // ============================================================
 // ORDER BUILDER SCREEN
 // Free-form order: rep can add anything in any order, any qty.
-// Customers can buy whatever they want from us.
 // ============================================================
 function OrderBuilderScreen({ orderItems, setOrderItems, selectedTermId }) {
-  var s1 = useState("Packages"); var activeCategory = s1[0]; var setActiveCategory = s1[1];
+  var s1 = useState("Sealing"); var activeCategory = s1[0]; var setActiveCategory = s1[1];
   var s2 = useState(null);       var editKey        = s2[0]; var setEditKey        = s2[1];
 
   var total = orderTotal(orderItems);
@@ -3513,7 +2251,7 @@ function OrderBuilderScreen({ orderItems, setOrderItems, selectedTermId }) {
 
   return (
     <Wrap>
-      <SecTitle children="Build the Order" sub="Add whatever the customer wants -- any combination, any order, any quantity." />
+      <SecTitle children="Build the Order" sub="Only needed when the job has more than sealing. Leave this empty to use the standard price." />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
 
@@ -3545,7 +2283,7 @@ function OrderBuilderScreen({ orderItems, setOrderItems, selectedTermId }) {
                     <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 600, color: T.textPrimary, marginBottom: 2 }}>{entry.label}</div>
                     {entry.note && <div style={{ fontFamily: T.sans, fontSize: 12, color: T.textMuted }}>{entry.note}</div>}
                     <div style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.accent, marginTop: 4 }}>
-                      {entry.unitPrice > 0 ? fmt(entry.unitPrice) : "Custom price"}
+                      {entry.unitPrice > 0 ? fmt(entry.unitPrice) : "Quoted separately"}
                     </div>
                   </div>
                   <button onClick={function() { addItem(entry); }} style={{
@@ -3611,7 +2349,7 @@ function OrderBuilderScreen({ orderItems, setOrderItems, selectedTermId }) {
                             <span style={{ fontFamily: T.sans, fontSize: 13, color: T.textMuted }}>each</span>
                           </div>
                         ) : (
-                          <span style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.accent }}>{fmt(item.unitPrice)}</span>
+                          <span style={{ fontFamily: T.sans, fontSize: 14, fontWeight: 700, color: T.accent }}>{item.unitPrice > 0 ? fmt(item.unitPrice) : "Enter price"}</span>
                         )}
 
                         {/* Qty controls */}
@@ -3663,8 +2401,8 @@ function OrderBuilderScreen({ orderItems, setOrderItems, selectedTermId }) {
       </div>
 
       <RepNote
-        say="Build the order with the customer -- they can add anything. Adjust quantities for multi-system homes."
-        phrase="You can add as many systems or upgrades as you want -- we build the order together."
+        say="Skip this for a sealing-only job. Otherwise add the first system once, set the quantity on additional systems, and enter the quoted price for cleaning or insulation."
+        phrase="Anything beyond sealing is quoted separately, before any work."
         ask="Is there anything else you want to include while we are here?"
       />
     </Wrap>
@@ -3676,7 +2414,7 @@ function OrderBuilderScreen({ orderItems, setOrderItems, selectedTermId }) {
 // ============================================================
 export default function App() {
   var s1 = useState({
-    squareFeet: 3700, yearBuilt: 2003, monthlyBill: 180.13,
+    squareFeet: 3700, yearBuilt: 2003,
     electricBill: "", gasBill: "",
     systemCount: 2, hasPool: true,
     address: "", city: "", state: "TX", zip: "",
@@ -3684,6 +2422,7 @@ export default function App() {
     customerEmail: "", customerPhone: "",
     hcpCustomerId: null,
     painPoints: [],
+    photos: {}, photoOutcome: null,
   });
   var homeProfile = s1[0]; var setHomeProfile = s1[1];
 
@@ -3694,16 +2433,6 @@ export default function App() {
     hvacAge: "5to10", systemType: "mixed", floors: "1",
   });
   var scoreInputs = s2[0]; var setScoreInputs = s2[1];
-
-  var s3 = useState("performance");
-  var selectedPackageId = s3[0]; var setSelectedPackageId = s3[1];
-
-  var s4 = useState({ ductCleaning: false });
-  var addons = s4[0]; var setAddons = s4[1];
-
-  // addonConfigs: per-addon configuration inputs used by the pricing engine
-  var s4b = useState({});
-  var addonConfigs = s4b[0]; var setAddonConfigs = s4b[1];
 
   var s5 = useState("cash");
   var selectedTermId = s5[0]; var setSelectedTermId = s5[1];
@@ -3717,24 +2446,24 @@ export default function App() {
 
   var sub   = orderItems.length > 0
     ? orderTotal(orderItems)
-    : subtotalPrice(selectedPackageId, addons, homeProfile.systemCount || 1);
+    : sealingPrice(homeProfile.systemCount);
   var opt   = CONFIG.financeOptions.find(function(o) { return o.id === selectedTermId; }) || CONFIG.financeOptions[0];
 
   var screens = [
     { label: "Welcome",    c: <CoverScreen onNext={function() { setCurrentScreen(1); }} /> },
     { label: "Property",   c: <PropertyPrefillScreen homeProfile={homeProfile} setHomeProfile={setHomeProfile} /> },
-    { label: "Diagnostic", c: <EfficiencyScoreScreen scoreInputs={scoreInputs} setScoreInputs={setScoreInputs} homeProfile={homeProfile} setHomeProfile={setHomeProfile} selectedPackageId={selectedPackageId} setSelectedPackageId={setSelectedPackageId} addons={addons} /> },
+    { label: "Diagnostic", c: <EfficiencyScoreScreen scoreInputs={scoreInputs} setScoreInputs={setScoreInputs} homeProfile={homeProfile} setHomeProfile={setHomeProfile} /> },
     { label: "Technology", c: <TechnologyIntroScreen /> },
     { label: "Example",    c: <RealExampleScreen /> },
     { label: "Your Home",  c: <HomeSnapshotScreen homeProfile={homeProfile} setHomeProfile={setHomeProfile} /> },
     { label: "Problem",    c: <ProblemScreen /> },
     { label: "Impact",     c: <ImpactScreen homeProfile={homeProfile} /> },
     { label: "Solution",   c: <SolutionScreen /> },
-    { label: "Packages",   c: <PackagesScreen selectedPackageId={selectedPackageId} setSelectedPackageId={setSelectedPackageId} homeProfile={homeProfile} setHomeProfile={setHomeProfile} /> },
+    { label: "Your Price", c: <PriceScreen homeProfile={homeProfile} setHomeProfile={setHomeProfile} /> },
     { label: "Order",      c: <OrderBuilderScreen orderItems={orderItems} setOrderItems={setOrderItems} selectedTermId={selectedTermId} /> },
-    { label: "Financing",  c: <FinancingScreen subtotal={sub} selectedTermId={selectedTermId} setSelectedTermId={setSelectedTermId} homeProfile={homeProfile} scoreInputs={scoreInputs} selectedPackageId={selectedPackageId} addons={addons} /> },
+    { label: "Financing",  c: <FinancingScreen subtotal={sub} selectedTermId={selectedTermId} setSelectedTermId={setSelectedTermId} /> },
     { label: "Proof",      c: <ProofScreen /> },
-    { label: "Summary",    c: <CloseScreen selectedPackageId={selectedPackageId} addons={addons} homeProfile={homeProfile} subtotal={sub} selectedTermId={selectedTermId} addonConfigs={addonConfigs} orderItems={orderItems} scoreInputs={scoreInputs} /> },
+    { label: "Summary",    c: <CloseScreen homeProfile={homeProfile} subtotal={sub} selectedTermId={selectedTermId} orderItems={orderItems} scoreInputs={scoreInputs} /> },
   ];
 
   var showFooter = currentScreen !== 0;
