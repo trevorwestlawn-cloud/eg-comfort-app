@@ -1,14 +1,19 @@
-// Bakes the rendered homepage HTML into dist/index.html so search engines
-// see the full page content without running JavaScript.
+// Bakes the rendered React pages into static HTML so search engines see the
+// full content without running JavaScript: dist/index.html (homepage) and
+// dist/home-efficiency-score.html (Vercel's cleanUrls serves it at
+// /home-efficiency-score). Both start from the built index.html.
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { PAGES, pageHead } from '../src/lib/pages.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const { render } = await import(`${root}dist-ssr/entry-server.js`)
-const file = `${root}dist/index.html`
-const html = readFileSync(file, 'utf8')
+const template = readFileSync(`${root}dist/index.html`, 'utf8')
 const marker = '<div id="root"></div>'
-if (!html.includes(marker)) throw new Error('prerender: #root marker not found')
-writeFileSync(file, html.replace(marker, `<div id="root">${render()}</div>`))
+if (!template.includes(marker)) throw new Error('prerender: #root marker not found')
+for (const [key, page] of Object.entries(PAGES)) {
+  const html = pageHead(template, key).replace(marker, `<div id="root">${render(key)}</div>`)
+  writeFileSync(`${root}dist/${page.file}`, html)
+  console.log(`prerender: wrote dist/${page.file}`)
+}
 rmSync(`${root}dist-ssr`, { recursive: true, force: true })
-console.log('prerender: wrote dist/index.html')

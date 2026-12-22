@@ -42,6 +42,18 @@
       f.allowFullscreen = true;
       v.innerHTML = "";
       v.appendChild(f);
+      f.focus();
     });
   });
+})();
+
+// Open a <details> question when the URL points at it (e.g. /faq#warranty).
+(function () {
+  var open = function () {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var d = id && document.getElementById(id);
+    if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); }
+  };
+  open();
+  window.addEventListener("hashchange", open);
 })();
