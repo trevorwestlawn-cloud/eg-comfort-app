@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>EG Comfort homepage V2 prototype (Aeroseal duct sealing)</title>
+<!-- V2 PROTOTYPE. Standalone: opens from disk, no build, no server, no network calls
+     except Google Fonts and YouTube thumbnails. The form below does not submit.
+     Site links point at https://egcomfort.com so they work from a file:// URL. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--surface:#161c27;--alt:#1a2235;--border:rgba(255,255,255,.08);--glow:rgba(56,189,248,.25);
+  --grad:linear-gradient(135deg,#0ea5e9 0%,#38bdf8 40%,#84cc16 100%);--gradText:linear-gradient(135deg,#38bdf8 0%,#a3e635 100%);
+  --sky:#38bdf8;--lime:#84cc16;--limeL:#a3e635;--text:#f8fafc;--muted:#94a3b8;--faint:#8291a7;--bad:#f87171;--part:#f59e0b;
+  --head:72px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+[id]{scroll-margin-top:80px}
+:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+a{color:var(--sky)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.grad-text{background:var(--gradText);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.h2{font-size:clamp(1.7rem,3.2vw,2.4rem);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-bottom:14px}
+.lead{color:var(--muted);font-size:1.03rem;line-height:1.7;max-width:640px;margin-bottom:28px}
+.small{font-size:12px;color:var(--faint);line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--grad);color:#0d1117;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:14px 28px;cursor:pointer;text-decoration:none;font-family:inherit;box-shadow:0 4px 24px rgba(56,189,248,.25);white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn-ghost{display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--text);font-weight:600;font-size:15px;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:13px 26px;text-decoration:none;white-space:nowrap}
+.btn-ghost:hover{border-color:rgba(56,189,248,.45);color:var(--sky)}
+.arrow-link{display:inline-block;color:var(--sky);font-size:15px;font-weight:600;text-decoration:none;padding:6px 0}
+section{padding:72px 0}
+@media(max-width:719px){section:not(#hero){padding:48px 0}}
+.proto-flag{background:#f59e0b;color:#0d1117;font-size:12.5px;font-weight:700;text-align:center;padding:6px 12px}
+
+/* Header */
+header{position:sticky;top:0;z-index:100;background:rgba(13,17,23,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.head{max-width:1100px;margin:0 auto;padding:0 24px;height:var(--head);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{color:var(--text);font-weight:700;text-decoration:none;font-size:18px;display:flex;align-items:center;gap:12px;line-height:1.15;white-space:nowrap}
+.brand img{width:44px;height:44px;border-radius:11px;border:1px solid rgba(56,189,248,.2);display:block;background:#0a1628}
+.brand small{display:block;color:var(--sky);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.nav{display:flex;gap:20px}
+.nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:12px 2px}
+.nav a:hover{color:var(--text)}
+.hrow{display:flex;gap:10px;align-items:center}
+.hbtn{display:inline-flex;align-items:center;border-radius:12px;padding:9px 16px;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+@media(max-width:1023px){.nav{display:none}}
+@media(max-width:560px){.hide-sm{display:none!important}}
+@media(max-width:379px){.head{padding:0 16px;gap:10px}.brand{font-size:16px;gap:9px}.brand img{width:38px;height:38px}.hbtn{padding:9px 12px;font-size:13px}}
+
+/* Hero */
+#hero{position:relative;overflow:hidden;padding:72px 0 64px;background:radial-gradient(ellipse 60% 50% at 70% 30%,rgba(14,165,233,.12) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 20% 80%,rgba(132,204,22,.08) 0%,transparent 50%),var(--bg)}
+.hero-grid{display:grid;gap:0}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);border-radius:999px;padding:6px 14px;margin-bottom:28px;width:fit-content}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.pill span{font-size:12px;font-weight:600;color:var(--sky);letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(2.2rem,4.4vw,3.5rem);font-weight:800;line-height:1.06;letter-spacing:-.03em;max-width:680px;margin-bottom:22px}
+.hero-p{font-size:1.1rem;color:var(--muted);line-height:1.75;max-width:540px;margin-bottom:32px}
+.hero-p strong{color:var(--text);font-weight:600}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.trust-row{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:36px}
+.trust-row div{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.trust-row b{color:var(--lime)}
+.proof-strip{display:block;background:rgba(132,204,22,.1);border:1px solid rgba(132,204,22,.45);border-radius:14px;padding:13px 15px;margin-bottom:24px;text-decoration:none;color:var(--text);font-size:14.5px;line-height:1.45;box-shadow:0 0 24px rgba(132,204,22,.12)}
+.proof-strip strong{color:var(--limeL)}
+.proof-strip span{color:var(--sky);font-weight:600;white-space:nowrap}
+.marquee{position:relative;background:linear-gradient(160deg,rgba(22,28,39,.95),rgba(26,34,53,.95));border:1.5px solid rgba(132,204,22,.55);border-radius:22px;padding:28px 28px 22px;box-shadow:0 0 0 6px rgba(132,204,22,.06),0 0 70px rgba(56,189,248,.18),0 0 40px rgba(132,204,22,.12)}
+.marquee h3{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--limeL);margin-bottom:16px}
+.marquee ul{list-style:none;display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.marquee li{display:flex;gap:12px;align-items:center;font-size:1.3rem;font-weight:800;line-height:1.2}
+.marquee li:first-child{font-size:1.75rem}
+.marquee li:first-child strong{background:var(--gradText);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.marquee li::before{content:"";flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(132,204,22,.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3e635' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat;border:1px solid rgba(132,204,22,.4)}
+.marquee .see{display:inline-flex;font-size:16px;font-weight:700;color:var(--sky);text-decoration:none;padding:4px 0}
+.marquee .small{margin-top:12px}
+@media(max-width:899px){.marquee,.trust-row{display:none}}
+@media(min-width:900px){.proof-strip{display:none}.hero-grid{grid-template-columns:1fr 420px;column-gap:64px;align-items:center}}
+
+/* Video band */
+#watch{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.two{display:grid;gap:32px}
+@media(min-width:900px){.two{grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}}
+.video{position:relative;display:block;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid var(--glow);background:var(--surface)}
+.video img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.video::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(13,17,23,.85),rgba(13,17,23,0) 55%)}
+.video .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 32px rgba(0,0,0,.4);z-index:1}
+.video .vlabel{position:absolute;left:16px;bottom:14px;color:var(--text);font-weight:700;font-size:15px;z-index:1}
+.paths{display:grid;gap:16px;margin-top:8px}
+@media(min-width:900px){.paths{grid-template-columns:1fr 1.15fr 1fr;align-items:stretch}}
+.path{background:var(--surface);border:1px solid var(--border,rgba(148,163,184,.14));border-radius:18px;padding:24px 22px;display:flex;flex-direction:column}
+.path .tag{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:10px}
+.path h3{font-size:1.35rem;line-height:1.25;margin-bottom:10px}
+.path p{color:var(--muted);font-size:15px;line-height:1.65}
+.path.pick{border:1.5px solid rgba(132,204,22,.6);background:linear-gradient(160deg,rgba(132,204,22,.10),rgba(56,189,248,.06));box-shadow:0 0 48px rgba(132,204,22,.12)}
+.path.pick .tag{color:var(--limeL)}
+.path .btn{margin-top:auto;align-self:flex-start}
+.path .spacer{height:18px}
+.firststep{max-width:760px}
+.guarantee{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(135deg,rgba(132,204,22,.12),rgba(56,189,248,.08));border:1.5px solid rgba(132,204,22,.5);border-radius:16px;padding:18px 20px;margin:4px 0 24px}
+.guarantee p{font-size:15.5px;line-height:1.6;color:var(--text)}
+.guarantee strong{color:var(--limeL);font-size:1.12rem;display:block;margin-bottom:2px}
+
+/* Quick price */
+.quick{background:var(--surface);border:1px solid var(--glow);border-radius:20px;padding:24px;box-shadow:0 0 48px rgba(56,189,248,.06);display:grid;gap:20px}
+@media(min-width:900px){.quick{grid-template-columns:1fr 1.2fr;gap:40px;align-items:center;padding:28px 32px}}
+fieldset{border:0}
+legend,.flabel{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;min-width:52px;min-height:44px;padding:10px 14px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:700;background:var(--alt);color:var(--muted);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips label:has(input:checked){background:rgba(56,189,248,.14);color:var(--text);border-color:var(--sky)}
+.chips label:has(input:focus-visible){outline:2px solid var(--sky);outline-offset:2px}
+.qprice{font-size:clamp(1.4rem,5vw,2rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.qprice span{color:var(--lime)}
+.qrow{display:grid;gap:12px;margin-top:14px}
+@media(min-width:480px){.qrow{grid-template-columns:1fr auto}}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;padding:12px 14px;background:var(--alt);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:16px}
+input:focus,select:focus,textarea:focus{border-color:var(--sky);outline:none}
+.err{font-size:13px;color:#fca5a5;margin-top:6px}
+
+/* Icon cards: shared by Problem and Trust */
+#problem,#trust{background:var(--alt)}
+.icon-grid{display:grid;gap:12px}
+@media(min-width:640px){.icon-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1100px){.icon-grid.four{grid-template-columns:repeat(4,1fr)}}
+.icon-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:22px 22px 20px;transition:border-color .2s}
+.icon-card:hover{border-color:rgba(56,189,248,.3)}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);margin-bottom:14px}
+.icon svg{width:26px;height:26px;fill:none;stroke:var(--sky);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-card h3{font-size:1.3rem;font-weight:700;line-height:1.25;letter-spacing:-.01em;margin-bottom:8px}
+.icon-card p{color:var(--muted);font-size:14.5px;line-height:1.6}
+
+/* Compare chart */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:8px;overflow:hidden}
+table.chart{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+.chart th,.chart td{padding:16px 18px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--border)}
+.chart thead th{font-size:15px;font-weight:700;color:var(--text);vertical-align:bottom}
+.chart tbody th{text-align:left;font-weight:600;color:var(--text);width:32%}
+.chart tbody tr:last-child th,.chart tbody tr:last-child td{border-bottom:0}
+.chart .ours{background:linear-gradient(180deg,rgba(14,165,233,.12),rgba(132,204,22,.08));border-left:1.5px solid rgba(56,189,248,.45);border-right:1.5px solid rgba(56,189,248,.45)}
+.chart thead .ours{border-top:1.5px solid rgba(56,189,248,.45);border-radius:14px 14px 0 0;color:var(--text)}
+.chart tbody tr:last-child .ours{border-bottom:1.5px solid rgba(56,189,248,.45);border-radius:0 0 14px 14px}
+.chart thead .ours small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--limeL);font-weight:700;margin-bottom:4px}
+.mark{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+.mark .sym{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:16px;line-height:1}
+.yes .sym{background:rgba(132,204,22,.16);color:var(--limeL);border:1px solid rgba(132,204,22,.45)}
+.part .sym{background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.4)}
+.no .sym{background:rgba(248,113,113,.1);color:#fca5a5;border:1px solid rgba(248,113,113,.3)}
+.mark .txt{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35;max-width:170px}
+.yes .txt{color:var(--text)}
+.mark sup{color:var(--sky);font-weight:700}
+.cost{font-size:1.05rem;font-weight:800;color:var(--text);letter-spacing:-.01em;line-height:1.25}
+.cost small{display:block;font-size:12px;font-weight:500;color:var(--faint);letter-spacing:0}
+.ours .cost{color:var(--lime)}
+.chart-foot{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:22px}
+.promise{display:flex;gap:10px;align-items:center;font-size:1.05rem;font-weight:700;color:var(--text)}
+.promise b{color:var(--lime)}
+.notes{margin-top:18px;display:grid;gap:6px;max-width:900px}
+/* Stacked on phones: one card per row, Aeroseal first and emphasised */
+@media(max-width:719px){
+  .chart-card{padding:0;background:none;border:0;overflow:visible}
+  .chart thead{display:none}
+  .chart,.chart tbody{display:block}
+  .chart tbody tr{display:grid;grid-template-columns:1fr;background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:12px;overflow:hidden}
+  .chart caption{display:block;padding:0 2px 12px!important;caption-side:top}
+  .chart tbody th{display:block;order:-2;width:auto;padding:14px 16px 10px;font-size:1.05rem;border-bottom:1px solid var(--border)}
+  .chart tbody td{display:grid;grid-template-columns:minmax(76px,34%) 1fr;align-items:center;gap:12px;text-align:left;padding:11px 16px;border-bottom:1px solid var(--border)}
+  .chart tbody td::before{content:attr(data-col);font-size:13.5px;font-weight:600;color:var(--muted);line-height:1.3}
+  .chart tbody td.ours{order:-1;border:0;border-bottom:1px solid rgba(56,189,248,.3);border-radius:0!important}
+  .chart tbody td.ours::before{color:var(--text);font-weight:700}
+  .chart tbody tr td:last-child{border-bottom:0}
+  .mark{flex-direction:row-reverse;justify-self:end;gap:8px}
+  .mark .txt{text-align:right;max-width:none}
+  .cost{text-align:right;justify-self:end}
+}
+
+/* How it works */
+#how{background:var(--alt)}
+.steps{list-style:none;display:flex;flex-direction:column;gap:16px}
+.steps li{display:flex;gap:14px}
+.steps .n{font-family:monospace;font-size:12px;color:var(--sky);padding-top:3px}
+.steps .t{font-weight:700;margin-bottom:3px}
+.steps p{color:var(--muted);font-size:14px;line-height:1.6}
+
+/* Case study */
+.cs-grid{display:grid;gap:28px;align-items:start}
+.cs-grid>*{min-width:0}
+@media(min-width:900px){.cs-grid{grid-template-columns:1fr 1fr;gap:48px}}
+.barcard{background:var(--surface);border:1px solid var(--glow);border-radius:16px;padding:18px 20px;margin-bottom:12px}
+.bars{display:grid;grid-template-columns:48px 1fr;gap:6px 10px;align-items:center;font-size:12px;color:var(--faint)}
+.bar{height:14px;border-radius:0 4px 4px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.tile .big{font-size:1.3rem;font-weight:800;line-height:1.15}
+.tile .sm{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.45}
+blockquote{margin:0 0 18px;padding:4px 0 4px 18px;border-left:3px solid var(--lime)}
+blockquote p{font-size:1.05rem;line-height:1.6;margin-bottom:6px}
+blockquote footer{color:var(--muted);font-size:13px}
+
+/* Quiz teaser */
+#score{padding:56px 0}
+.quiz{display:grid;gap:22px;align-items:center;border-radius:22px;border:1.5px solid rgba(56,189,248,.45);background:linear-gradient(135deg,rgba(14,165,233,.14) 0%,rgba(132,204,22,.08) 100%);padding:28px;box-shadow:0 0 60px rgba(56,189,248,.12)}
+@media(min-width:760px){.quiz{grid-template-columns:auto 1fr auto;gap:28px;padding:32px 36px}}
+.gauge{width:84px;height:84px;border-radius:20px;background:rgba(13,17,23,.6);border:1px solid rgba(56,189,248,.35);display:flex;align-items:center;justify-content:center}
+.quiz h2{font-size:clamp(1.45rem,2.6vw,1.9rem);font-weight:800;line-height:1.2;letter-spacing:-.02em;margin-bottom:8px}
+.quiz p{color:var(--muted);font-size:15.5px;line-height:1.6}
+.quiz .btn{font-size:16px;padding:16px 30px}
+
+/* FAQ */
+#faq{background:var(--alt)}
+details{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:8px}
+details[open]{border-color:var(--glow)}
+summary{cursor:pointer;list-style:none;padding:20px 24px;display:flex;justify-content:space-between;gap:16px;font-weight:600;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--faint);font-size:18px;transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg);color:var(--sky)}
+details p{color:var(--muted);font-size:14px;line-height:1.75;padding:0 24px 20px}
+
+/* CTA + form */
+#cta{background:var(--bg)}
+.cta-grid{display:grid;gap:28px;align-items:start}
+@media(min-width:900px){.cta-grid{grid-template-columns:1fr 1fr;gap:64px}}
+.checks{display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.checks div{display:flex;gap:10px;font-size:14px;color:var(--muted)}
+.checks b{color:var(--lime);font-size:12px}
+form.lead{background:var(--surface);border:1px solid var(--glow);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 48px rgba(56,189,248,.06)}
+.form2{display:grid;gap:16px}
+@media(min-width:520px){.form2{grid-template-columns:1fr 1fr}}
+.opt{font-weight:400;color:var(--faint)}
+.mock-done{background:rgba(132,204,22,.08);border:1px solid rgba(132,204,22,.3);border-radius:14px;padding:18px;font-size:14.5px;color:var(--muted)}
+.mock-done strong{color:var(--text);display:block;font-size:16px;margin-bottom:4px}
+
+/* Footer */
+footer.site{background:rgba(7,10,15,.98);border-top:1px solid var(--border);padding:48px 0 36px}
+footer.site .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:36px;margin-bottom:32px}
+footer.site p,footer.site a{color:var(--faint);font-size:13px;line-height:1.7;text-decoration:none}
+footer.site a{display:block;padding:3px 0}
+footer.site a:hover{color:var(--muted)}
+footer.site .ft{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="proto-flag">V2 prototype, not live. The form below doesn't send anything.</div>
+
+<header>
+  <div class="head">
+    <a class="brand" href="https://egcomfort.com/" aria-label="EG Comfort home">
+      <img src="data:image/webp;base64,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" width="44" height="44" alt="">
+      <span>EG Comfort<small>Energy Guys</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://egcomfort.com/aeroseal-duct-sealing-dallas">Aeroseal</a>
+      <a href="https://egcomfort.com/results">Results</a>
+      <a href="https://egcomfort.com/pricing">Pricing</a>
+      <a href="https://egcomfort.com/faq">FAQ</a>
+      <a href="https://egcomfort.com/hvac-partners">HVAC Partners</a>
+    </nav>
+    <div class="hrow">
+      <a class="hbtn hide-sm" href="tel:+14698636262" style="border:1px solid rgba(255,255,255,.12);color:var(--text)">(469) 863-6262</a>
+      <a class="hbtn" href="#price" style="background:var(--grad);color:#0d1117">Get Your Price</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- HERO -->
+<section id="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="pill"><i></i><span>Aeroseal® duct sealing · McKinney &amp; North Dallas–Fort Worth</span></div>
+      <h1>Hot or cold rooms? High bills? Dusty house?<br><span class="grad-text">Your leaky ducts are losing the air you pay for.</span></h1>
+
+      <a class="proof-strip" href="https://egcomfort.com/results">Marquee case study: <strong>75% less duct leakage.</strong> <span>See the results →</span></a>
+
+      <p class="hero-p">
+        Aeroseal pressurizes your closed duct system and injects an aerosolized sealant. Escaping air carries the particles to every leak, where they build up only at the edges of the opening until it closes, sealing holes up to about 5/8 inch from the inside, including ones behind walls and ceilings. <strong>Leakage is measured live while it seals</strong>, so you see the leaks close.
+      </p>
+
+      <div class="hero-ctas">
+        <a class="btn" href="#price">Get Your Price</a>
+        <a class="btn-ghost" href="tel:+14698636262">Call (469) 863-6262</a>
+      </div>
+
+      <div class="trust-row">
+        <div><b>✓</b>Price posted up front</div>
+        <div><b>✓</b>Written before/after report</div>
+        <div><b>✓</b>Sealed from the inside</div>
+        <div><b>✓</b>We never sell HVAC equipment</div>
+      </div>
+    </div>
+
+    <aside class="marquee" aria-labelledby="mq-h">
+      <h3 id="mq-h">Marquee case study</h3>
+      <ul>
+        <li><strong>75% less duct leakage</strong></li>
+        <li><strong>More comfortable home</strong></li>
+        <li><strong>Even heating</strong></li>
+        <li><strong>Less dust</strong></li>
+      </ul>
+      <a class="see" href="https://egcomfort.com/results">See the results →</a>
+      <p class="small">Leakage measured by Aeroseal's certified report; comfort results reported by the homeowner.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- VIDEO BAND -->
+<section id="watch">
+  <div class="wrap two">
+    <div>
+      <a class="video" href="https://www.youtube.com/watch?v=1IV73sz3Ht0" aria-label="Play video on YouTube: Aeroseal duct sealing process">
+        <img src="https://i.ytimg.com/vi/1IV73sz3Ht0/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+        <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="#0d1117"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="vlabel" aria-hidden="true">Watch the sealing process</span>
+      </a>
+      <p class="small" style="margin-top:10px">Video: Aeroseal, LLC, not our crew or a customer's home.</p>
+    </div>
+    <div>
+      <h2 class="h2">A cutting-edge fix <span class="grad-text">for an age-old problem.</span></h2>
+      <p class="lead" style="margin-bottom:20px">Patented Aeroseal technology seals your ducts from the inside, so nothing gets torn out.</p>
+      <div class="guarantee">
+        <span class="icon" style="margin:0;flex-shrink:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4"/></svg></span>
+        <p><strong>Our guarantee: you'll see the results for yourself.</strong>We measure leakage before and after, and you get the numbers in writing.</p>
+      </div>
+      <a class="btn" href="#price">Get Your Price</a>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK PRICE CHECK -->
+<section id="price" style="padding:56px 0">
+  <div class="wrap">
+    <form class="quick" id="qform" novalidate aria-labelledby="q-title">
+      <div>
+        <h2 id="q-title" class="h2" style="font-size:clamp(1.5rem,2.8vw,2rem);margin-bottom:8px">Calculate your estimate.</h2>
+        <p style="color:var(--muted);font-size:14.5px;line-height:1.6">$3,000 for the first AC system, $400 for each additional.</p>
+      </div>
+      <div>
+        <fieldset>
+          <legend>How many AC systems?</legend>
+          <div class="chips">
+            <label><input type="radio" name="sys" value="1" id="q-sys-1">1</label>
+            <label><input type="radio" name="sys" value="2">2</label>
+            <label><input type="radio" name="sys" value="3">3</label>
+            <label><input type="radio" name="sys" value="4">4</label>
+            <label><input type="radio" name="sys" value="5+">5+</label>
+          </div>
+          <div class="err" id="q-err-sys" hidden>Choose how many AC systems you have.</div>
+        </fieldset>
+        <div aria-live="polite" id="q-out" style="margin-top:14px"></div>
+        <div class="qrow">
+          <div>
+            <label class="flabel" for="q-zip">ZIP code</label>
+            <input type="text" id="q-zip" inputmode="numeric" maxlength="10" placeholder="5-digit ZIP" autocomplete="postal-code">
+            <div class="err" id="q-err-zip" hidden>Enter a 5-digit ZIP code.</div>
+          </div>
+          <button class="btn" type="submit" style="align-self:end;min-height:48px;padding:12px 24px">Continue</button>
+        </div>
+        <p style="font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:12px">Next: your name and number so we can review your photos. No visit, no obligation.</p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="wrap">
+    <h2 class="h2" style="font-size:clamp(1.9rem,3.5vw,2.75rem)">Many comfort and energy problems<br>start in the ducts.</h2>
+    <p class="lead">In many homes across America, the ducts run through the attic, and many of them leak. A new unit won't seal leaky ducts. Sealing does.</p>
+    <div class="icon-grid four">
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0zM12 9v7"/></svg></span>
+        <h3>Uneven temperatures</h3>
+        <p>One room is fine, another is always too hot or too cold. Leaky attic ducts are a common cause.</p>
+      </article>
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>
+        <h3>High bills, AC that never stops</h3>
+        <p>Cooled air that leaks into the attic never reaches your rooms, so the system runs longer and you pay for it.</p>
+      </article>
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h10a3 3 0 1 0-3-3M4 12h14a3 3 0 1 1-3 3M4 16h6"/></svg></span>
+        <h3>Dust and air quality</h3>
+        <p>Dust back in two days? Leaky return ducts can pull attic air in and blow it through every room.</p>
+      </article>
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v10H3zM7 19h10M12 15v4M7 10h.01M11 10h6"/></svg></span>
+        <h3>Told you need a new unit</h3>
+        <p>A new system still pushes air through the same ducts. If they leak, sealing costs a fraction of a replacement.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FIRST STEP -->
+<section id="first-step">
+  <div class="wrap">
+    <div class="firststep">
+      <h2 class="h2" style="font-size:clamp(1.9rem,3.5vw,2.75rem)">Aeroseal is the best first step <span class="grad-text">to total home comfort.</span></h2>
+      <p class="lead" style="max-width:760px">An efficient system starts with sealed ducts. Your furnace, AC, insulation and windows all depend on the ducts to deliver the air you pay for. If the ducts leak, every other upgrade loses some of what it gives you. Sealing fixes the root of the problem first.</p>
+    </div>
+    <p style="font-weight:700;font-size:1.15rem;margin:8px 0 16px">When your home has these problems, you have three options.</p>
+    <div class="paths">
+      <article class="path">
+        <div class="tag">Cost: nothing today</div>
+        <h3>Do nothing.</h3>
+        <p>The hot room stays hot, the dust keeps coming back, and you keep paying to cool and heat air that leaks into the attic.</p>
+      </article>
+      <article class="path pick">
+        <div class="tag">The best first step</div>
+        <h3>Do something: <span class="grad-text">seal first.</span></h3>
+        <p>Fix the root of the problem for a fraction of the cost of new equipment, with nothing torn out. Leakage is measured before and after, so you see the difference in writing.</p>
+        <div class="spacer"></div>
+        <a class="btn" href="#price">Calculate your estimate</a>
+      </article>
+      <article class="path">
+        <div class="tag">Cost: tens of thousands</div>
+        <h3>Do everything.</h3>
+        <p>New AC, new windows, solar. Tens of thousands of dollars, and the new equipment still pushes air through the same leaky ducts.</p>
+      </article>
+    </div>
+    <p class="small" style="margin-top:16px;max-width:760px">Sealing doesn't rule out anything else. If you still want a new furnace, windows or solar later, they work better on sealed ducts.</p>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section id="compare">
+  <div class="wrap">
+    <h2 class="h2" style="max-width:820px">Seal first. <span class="grad-text">Then upgrade anything else.</span></h2>
+    <p class="lead">A new AC or solar panels can be worth it, but neither one stops the air leaking out of your ducts. Here's how each one does on the problems above, and why sealing comes first.</p>
+
+    <div class="chart-card">
+      <table class="chart">
+        <caption class="small" style="caption-side:bottom;text-align:left;padding:10px 12px 4px">✓ solves or helps · ~ partly · ✗ doesn't address</caption>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col" class="ours"><small>Start here</small>Aeroseal duct sealing</th>
+            <th scope="col">New AC system</th>
+            <th scope="col">Solar panels</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Uneven temperatures / hot &amp; cold rooms</th>
+            <td class="ours" data-col="Aeroseal duct sealing"><span class="mark yes" role="img" aria-label="Yes: helps when leaky ducts are the cause"><span class="sym" aria-hidden="true">✓</span><span class="txt" aria-hidden="true">When leaky ducts are the cause<sup>1</sup></span></span></td>
+            <td data-col="New AC system"><span class="mark no" role="img" aria-label="No: leaky ducts still lose the air"><span class="sym" aria-hidden="true">✗</span><span class="txt" aria-hidden="true">Leaky ducts still lose the air</span></span></td>
+            <td data-col="Solar panels"><span class="mark no" role="img" aria-label="No: doesn't address it"><span class="sym" aria-hidden="true">✗</span><span class="txt" aria-hidden="true">Doesn't address it</span></span></td>
+          </tr>
+          <tr>
+            <th scope="row">High energy bills</th>
+            <td class="ours" data-col="Aeroseal duct sealing"><span class="mark part" role="img" aria-label="Partly: can help, varies by home"><span class="sym" aria-hidden="true">~</span><span class="txt" aria-hidden="true">Can help<sup>2</sup></span></span></td>
+            <td data-col="New AC system"><span class="mark part" role="img" aria-label="Partly: more efficient equipment"><span class="sym" aria-hidden="true">~</span><span class="txt" aria-hidden="true">Partly: more efficient equipment</span></span></td>
+            <td data-col="Solar panels"><span class="mark part" role="img" aria-label="Partly: offsets electric cost, doesn't reduce waste"><span class="sym" aria-hidden="true">~</span><span class="txt" aria-hidden="true">Partly: offsets electric cost, doesn't reduce waste</span></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Dust &amp; air quality</th>
+            <td class="ours" data-col="Aeroseal duct sealing"><span class="mark yes" role="img" aria-label="Yes: reduces dust pulled in through return leaks"><span class="sym" aria-hidden="true">✓</span><span class="txt" aria-hidden="true">Less dust pulled in through return leaks<sup>3</sup></span></span></td>
+            <td data-col="New AC system"><span class="mark no" role="img" aria-label="No: doesn't address it"><span class="sym" aria-hidden="true">✗</span><span class="txt" aria-hidden="true">Doesn't address it</span></span></td>
+            <td data-col="Solar panels"><span class="mark no" role="img" aria-label="No: doesn't address it"><span class="sym" aria-hidden="true">✗</span><span class="txt" aria-hidden="true">Doesn't address it</span></span></td>
+          </tr>
+          <tr>
+            <th scope="row">No equipment replacement or construction</th>
+            <td class="ours" data-col="Aeroseal duct sealing"><span class="mark yes" role="img" aria-label="Yes: sealed from the inside, nothing replaced"><span class="sym" aria-hidden="true">✓</span><span class="txt" aria-hidden="true">Sealed from the inside</span></span></td>
+            <td data-col="New AC system"><span class="mark no" role="img" aria-label="No: replaces the equipment"><span class="sym" aria-hidden="true">✗</span><span class="txt" aria-hidden="true">Replaces the equipment</span></span></td>
+            <td data-col="Solar panels"><span class="mark no" role="img" aria-label="No: roof installation"><span class="sym" aria-hidden="true">✗</span><span class="txt" aria-hidden="true">Roof installation</span></span></td>
+          </tr>
+          <tr>
+            <th scope="row">Typical cost</th>
+            <td class="ours" data-col="Aeroseal duct sealing"><span class="cost">$3,000–$3,800<small>1–3 systems, tests and report included</small></span></td>
+            <td data-col="New AC system"><span class="cost">$4,000–$16,000<small>per system (many homes have two)</small></span></td>
+            <td data-col="Solar panels"><span class="cost">$20,000–$30,000<small>typical cash price</small></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="chart-foot">
+      <p class="promise"><b aria-hidden="true">✓</b>We guarantee your price before we ever visit.</p>
+      <a class="btn" href="#price">See your price</a>
+    </div>
+    <div class="notes">
+      <p class="small">The price we confirm on your call is the price you pay. It only changes if your photos show a repair or cleaning is needed first (quoted separately, before any work), or your home has 5 or more systems.</p>
+      <p class="small"><sup>1</sup> Only when leaky ducts are the cause; we'll tell you on the call if your photos point elsewhere. <sup>2</sup> Varies by home; we don't promise savings. <sup>3</sup> Reduces dust pulled in through return leaks; it isn't a filter.</p>
+      <p class="small">Typical 2026 installed costs from public price guides; your quotes will vary. New AC: Modernize, Texas (average $5,900; most $3,900–$9,100) and North Texas Home Guide, DFW ($7,000–$16,000). Solar: EnergySage and SolarReviews, Texas averages before any incentives. <a href="https://egcomfort.com/pricing#compare" style="color:var(--sky);display:inline">Full comparison and sources →</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2 class="h2">You know the price <span class="grad-text">before anyone visits.</span></h2>
+        <p class="lead" style="margin-bottom:24px">The sealant mist sticks only where air escapes, so hidden leaks get sealed without tearing anything out.</p>
+        <ol class="steps">
+          <li><span class="n">01</span><div><div class="t">Get your price</div><p>Your ZIP and how many AC systems, and your price shows right away. <a href="https://egcomfort.com/pricing">See pricing</a>.</p></div></li>
+          <li><span class="n">02</span><div><div class="t">Send 4 photos</div><p>Indoor unit, return grille, outdoor unit label and attic ducts (only if safe to reach), from your phone. We review them within one business day.</p></div></li>
+          <li><span class="n">03</span><div><div class="t">A quick 15-minute call</div><p>We go over your photos, confirm your price and answer your questions by phone or video.</p></div></li>
+          <li><span class="n">04</span><div><div class="t">Sealing day</div><p>Aeroseal-certified technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report.</p></div></li>
+        </ol>
+        <p style="color:var(--muted);font-size:13.5px;line-height:1.6;margin-top:18px">Duct cleaning and attic insulation are quoted after photos if your home needs them.</p>
+        <a class="arrow-link" href="https://egcomfort.com/aeroseal-duct-sealing-dallas" style="padding-top:10px">Full process →</a>
+      </div>
+      <div>
+        <a class="video" href="https://www.youtube.com/watch?v=u_duaY-CP28" aria-label="Play video on YouTube: How Aeroseal sealant finds and seals leaks (animation)">
+          <img src="https://i.ytimg.com/vi/u_duaY-CP28/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+          <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="#0d1117"><path d="M8 5v14l11-7z"/></svg></span>
+          <span class="vlabel" aria-hidden="true">How the sealant finds leaks</span>
+        </a>
+        <p class="small" style="margin-top:10px">Video: Aeroseal, LLC.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE CASE STUDY -->
+<section id="results">
+  <div class="wrap">
+    <h2 class="h2">Marquee case study: <span class="grad-text">75% less duct leakage, measured.</span></h2>
+    <p class="lead" style="margin-bottom:24px">A 3,700 sq ft McKinney home with two HVAC systems, sealed in one day.</p>
+    <div class="cs-grid">
+      <div>
+        <div class="barcard">
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px"><span>Duct leakage, measured</span><span style="color:var(--limeL);font-weight:700">74.6% less</span></div>
+          <div class="bars" role="img" aria-label="Duct leakage before 296 CFM, after 75 CFM">
+            <span>Before</span><div class="bar" style="width:100%;background:#64748b"></div>
+            <span>After</span><div class="bar" style="width:25.5%;background:var(--lime)"></div>
+          </div>
+        </div>
+        <div class="tiles">
+          <div class="tile"><div class="big grad-text">74.6%</div><div class="sm">less duct leakage (measured)</div></div>
+          <div class="tile"><div class="big grad-text">296 → 75</div><div class="sm">CFM at 25 Pa, whole home, from Aeroseal's certified report</div></div>
+        </div>
+      </div>
+      <div>
+        <p style="font-size:15px;line-height:1.6;margin-bottom:18px"><strong>Observed:</strong> in the year after sealing we used about 10% less gas per day, roughly $580 a year at today's rate. That's a household result, not weather-adjusted, and not all of it is from sealing.</p>
+        <blockquote>
+          <p>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
+          <footer>— Stonebridge Ranch homeowner, McKinney</footer>
+        </blockquote>
+        <a class="arrow-link" href="https://egcomfort.com/results">See the full results →</a>
+        <p class="small" style="margin-top:10px">Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025. One home. Leakage is measured; bills are observed and have several causes. Your results will vary; we don't promise a savings amount.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section id="trust">
+  <div class="wrap">
+    <h2 class="h2" style="max-width:900px;margin-bottom:28px">We don't sell HVAC equipment. <span class="grad-text">We sell a result we can measure.</span></h2>
+    <div class="icon-grid four">
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4"/></svg></span>
+        <h3>Nothing else to sell</h3>
+        <p>We don't sell HVAC equipment. If something needs repair, a licensed HVAC contractor (yours, or one we refer) handles it.</p>
+      </article>
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <h3>Measured, not promised</h3>
+        <p>Your leakage is measured before and after, with a written report. We don't promise a bill savings number.</p>
+      </article>
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg></span>
+        <h3>Straight answers</h3>
+        <p>If your photos show sealing isn't likely to help, we'll tell you on the call.</p>
+      </article>
+      <article class="icon-card">
+        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></span>
+        <h3>No pressure</h3>
+        <p>No countdown timer. If you're not ready, the numbers will still be here when you are.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ TEASER -->
+<section id="score">
+  <div class="wrap">
+    <div class="quiz">
+      <div class="gauge" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke-linecap="round">
+          <path d="M8 34a16 16 0 1 1 32 0" stroke="#1e293b" stroke-width="5"/>
+          <path d="M8 34a16 16 0 0 1 27.3-11.3" stroke="url(#gg)" stroke-width="5"/>
+          <path d="M24 34l8-10" stroke="#f8fafc" stroke-width="2.5"/>
+          <circle cx="24" cy="34" r="3" fill="#f8fafc"/>
+          <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
+        </svg>
+      </div>
+      <div>
+        <h2>Not sure yet? <span class="grad-text">Get your Home Efficiency Score.</span></h2>
+        <p>8 quick questions, about a minute, no email needed.</p>
+      </div>
+      <a class="btn" href="https://egcomfort.com/home-efficiency-score">Take the quiz →</a>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap" style="max-width:800px">
+    <h2 class="h2" style="margin-bottom:28px">Common questions.</h2>
+    <details><summary>What is the first step?</summary><p>Get your price: tell us your ZIP and how many AC systems you have. Then send 4 photos (the indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them)) and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score (8 questions, about 1 minute).</p></details>
+    <details><summary>Will sealing fix my hot upstairs room?</summary><p>Sometimes, and we'll tell you which before you pay anything. If that room's ducts leak or come apart in the attic, sealing gets more of the cooled air to the room, and the before and after test shows the change. If the cause is attic insulation, sun on west-facing windows or a duct too small for the room, sealing alone won't fix it, and we'll say so on the call. Tell us which room it is when you send your photos.</p></details>
+    <details><summary>Is there a warranty?</summary><p>Yes. Aeroseal's 10-year limited warranty on the seal in residential duct systems is passed on to you. It covers the seal itself. It doesn't cover later damage to the ducts or ductwork that's changed or replaced after sealing. Ask us for a copy of the warranty terms before you book; you also get them with your report.</p></details>
+    <details><summary>Who does the sealing?</summary><p>Aeroseal-certified technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish.</p></details>
+    <details><summary>Is the sealant safe, and how long does it take?</summary><p>The sealant is water-based and cures in place inside the ducts. Most homes are done in one day.</p></details>
+    <a class="arrow-link" href="https://egcomfort.com/faq" style="padding-top:16px">All questions →</a>
+  </div>
+</section>
+
+<!-- FINAL FORM (mock, does not submit) -->
+<section id="cta">
+  <div class="wrap cta-grid" style="max-width:1100px">
+    <div>
+      <h2 class="h2" style="font-size:clamp(2rem,3.8vw,2.6rem);font-weight:800;line-height:1.1;margin-bottom:18px">Take the best first step.<br><span class="grad-text">Your price, then a quick photo check.</span></h2>
+      <p class="lead">Your price appears as soon as you choose your AC systems. Then send 4 photos from your phone, and we confirm everything on a quick 15-minute call. No pressure, no sales games.</p>
+      <div class="checks">
+        <div><b>✓</b>Aeroseal® sealing: $3,000 for the first AC system, $400 for each additional</div>
+        <div><b>✓</b>Sealed by Aeroseal-certified technicians, measured before and after</div>
+        <div><b>✓</b>Written before/after leakage report included</div>
+        <div><b>✓</b>10-year Aeroseal limited seal warranty, passed on to you</div>
+      </div>
+      <p style="font-size:12px;font-weight:600;color:var(--faint);font-family:monospace;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px">Prefer to talk?</p>
+      <a href="tel:+14698636262" style="color:var(--text);font-size:20px;font-weight:700;text-decoration:none;display:block">(469) 863-6262</a>
+      <a href="mailto:admin@egcomfort.com" style="color:var(--muted);font-size:14px;text-decoration:none">admin@egcomfort.com</a>
+    </div>
+
+    <form class="lead" id="lead" novalidate aria-label="Get your price">
+      <h3 id="lead-h" style="font-size:16px;font-weight:700">See your price</h3>
+      <div>
+        <label class="flabel" for="f-sys">How many AC systems?</label>
+        <select id="f-sys">
+          <option value="">Choose…</option>
+          <option value="1">1 system</option><option value="2">2 systems</option><option value="3">3 systems</option><option value="4">4 systems</option><option value="5+">5 or more</option>
+        </select>
+        <div class="small" style="margin-top:6px">Not sure? Count your thermostats or outdoor units.</div>
+        <div aria-live="polite" id="f-price" style="font-size:14px;color:var(--muted);line-height:1.55;margin-top:8px"></div>
+      </div>
+      <div><label class="flabel" for="f-zip">ZIP code</label><input type="text" id="f-zip" inputmode="numeric" maxlength="10" placeholder="5-digit ZIP" autocomplete="postal-code"></div>
+      <div><label class="flabel" for="f-name">Name</label><input type="text" id="f-name" autocomplete="name"></div>
+      <div class="form2">
+        <div><label class="flabel" for="f-phone">Phone</label><input type="tel" id="f-phone" autocomplete="tel" placeholder="(469) 555-0100"></div>
+        <div><label class="flabel" for="f-email">Email</label><input type="email" id="f-email" autocomplete="email"></div>
+      </div>
+      <div>
+        <label class="flabel" for="f-issue">Main issue <span class="opt">(optional)</span></label>
+        <select id="f-issue"><option value="">Choose…</option><option>Hot and cold rooms</option><option>One room is too hot or too cold</option><option>High energy bills</option><option>Excessive dust</option><option>System runs constantly</option><option>Not sure yet</option></select>
+      </div>
+      <div><label class="flabel" for="f-msg">Anything else we should know? <span class="opt">(optional)</span></label><textarea id="f-msg" rows="3"></textarea></div>
+      <p class="small">The live form also has the two optional text-message consent boxes, Privacy Policy and SMS Terms links; unchanged, left out of this mock.</p>
+      <button class="btn" type="submit" style="width:100%">Start My Photo Review</button>
+      <div class="small" style="text-align:center;margin-top:-6px">No visit, no obligation. We reply within one business day.</div>
+      <div class="mock-done" id="lead-done" hidden role="status"><strong>Prototype only.</strong>Nothing was sent. On the live site this opens the 4-photo step.</div>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap" style="max-width:1100px">
+    <div class="cols">
+      <div>
+        <p style="color:var(--text);font-weight:700;font-size:16px">EG Comfort</p>
+        <p>EG Comfort (Energy Guys Comfort, LLC) is a Texas-based residential energy-efficiency company offering Aeroseal® duct sealing, managed start to finish. Duct cleaning and attic insulation quoted after photos when needed.</p>
+      </div>
+      <div>
+        <p class="ft">Pages</p>
+        <a href="https://egcomfort.com/aeroseal-duct-sealing-dallas">Aeroseal</a><a href="https://egcomfort.com/results">Results</a><a href="https://egcomfort.com/pricing">Pricing</a><a href="https://egcomfort.com/faq">FAQ</a><a href="https://egcomfort.com/privacy">Privacy</a><a href="https://egcomfort.com/terms">Terms</a>
+      </div>
+      <div>
+        <p class="ft">Service Area</p>
+        <p>Serving McKinney &amp; North Dallas–Fort Worth: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas and nearby North DFW cities.</p>
+      </div>
+    </div>
+    <p style="font-size:12px">© 2026 Energy Guys Comfort, LLC. Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var FIRST = 3000, EXTRA = 400;
+  var usd = function (n) { return "$" + n.toLocaleString("en-US"); };
+  var count = function (v) { return v === "5+" ? 5 : Number(v) || 0; };
+  var quoted = function (v) { var n = count(v); return n ? usd(FIRST + EXTRA * (n - 1)) + (v === "5+" ? "+" : "") : ""; };
+  var what = function (v) { return v === "5+" ? "5 or more systems" : v === "1" ? "1 system" : v + " systems"; };
+  var NOTE = "Includes before/after leakage tests and a written report. Changes only if your photos show a repair or cleaning is needed first, quoted before any work.";
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+
+  // Quick price check
+  var q = document.getElementById("qform"), out = document.getElementById("q-out");
+  var sel = function () { var r = q.querySelector("input[name=sys]:checked"); return r ? r.value : ""; };
+  q.addEventListener("change", function (e) {
+    if (e.target.name !== "sys") return;
+    var v = sel();
+    document.getElementById("q-err-sys").hidden = true;
+    out.innerHTML = '<div class="qprice">' + esc(what(v)) + ': <span>' + esc(quoted(v)) + ' total</span></div>' +
+      '<div style="font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:6px">' + NOTE + "</div>";
+  });
+  q.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = sel(), z = document.getElementById("q-zip").value.trim();
+    var badSys = !v, badZip = z && !/^\d{5}(-\d{4})?$/.test(z);
+    document.getElementById("q-err-sys").hidden = !badSys;
+    document.getElementById("q-err-zip").hidden = !badZip;
+    if (badSys) { document.getElementById("q-sys-1").focus(); return; }
+    if (badZip) { document.getElementById("q-zip").focus(); return; }
+    document.getElementById("f-sys").value = v;
+    document.getElementById("f-zip").value = z;
+    showFormPrice();
+    document.getElementById("lead-h").textContent = "Where should we send your photo link?";
+    document.getElementById("lead").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    document.getElementById("f-name").focus({ preventScroll: true });
+  });
+
+  // Final form (mock)
+  var fs = document.getElementById("f-sys");
+  function showFormPrice() {
+    var v = fs.value;
+    document.getElementById("f-price").innerHTML = v ? '<strong style="color:var(--lime)">' + esc(quoted(v)) + " for " + esc(what(v)) + ".</strong> " + NOTE : "";
+  }
+  fs.addEventListener("change", showFormPrice);
+  document.getElementById("lead").addEventListener("submit", function (e) {
+    e.preventDefault();
+    document.getElementById("lead-done").hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
