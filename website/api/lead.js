@@ -42,9 +42,9 @@ export const SMS_MARKETING_TAG = "sms-consent-marketing";
 
 // Keep in sync with the checkbox labels in LeadForm (EGComfortWebsite.jsx).
 // Bump CONSENT_VERSION whenever the wording changes.
-export const CONSENT_VERSION = "2026-12-22";
+export const CONSENT_VERSION = "2026-12-22b";
 export const SMS_SERVICE_TEXT =
-  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my request, including my price, photo requests, scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
+  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my request, including my price, photo requests, scheduling, appointment reminders, and service updates. Messages may be sent using automated technology, including an AI assistant. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 export const SMS_MARKETING_TEXT =
   "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 

@@ -29,7 +29,7 @@ const FORMSPREE_ENDPOINT =
 
 // Keep in sync with SMS_SERVICE_TEXT / SMS_MARKETING_TEXT in website/api/lead.js.
 const SMS_SERVICE_TEXT =
-  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my request, including my price, photo requests, scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
+  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my request, including my price, photo requests, scheduling, appointment reminders, and service updates. Messages may be sent using automated technology, including an AI assistant. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 const SMS_MARKETING_TEXT =
   "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 
@@ -125,18 +125,6 @@ function LogoIcon({ size = 40 }) {
       <img src="/logo-192.webp" width={size} height={size} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
     </div>
   );
-}
-
-// ─── useInView ────────────────────────────────────────────────────────────────
-function useInView(threshold = 0.2) {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVisible(true); }, { threshold });
-    if (ref.current) obs.observe(ref.current);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return [ref, visible];
 }
 
 // ─── Animated number ──────────────────────────────────────────────────────────
@@ -302,8 +290,8 @@ function Problem() {
   const problems = [
     { icon: "🌡️", title: "Uneven temperatures", body: "One room is perfect. Another is always too hot or too cold. That gap is almost always an airflow problem — not a thermostat problem." },
     { icon: "📈", title: "High bills, AC that never stops", body: "When cooled air leaks into the attic before it reaches a room, your system runs longer to make up for it, and you pay for that every month." },
-    { icon: "💨", title: "Dust and air quality", body: "Leaky return ducts pull dusty attic air into the system and distribute it through every room. A sealing fix costs a fraction of what a replacement would." },
-    { icon: "💸", title: "Told you need a new unit", body: "A newer, bigger system still pushes air through the same leaky ducts. Check the ducts first." },
+    { icon: "💨", title: "Dust and air quality", body: "You dust, and it's back in two days. Leaky return ducts can pull dusty attic air into the system and blow it through every room." },
+    { icon: "💸", title: "Told you need a new unit", body: "A newer, bigger system still pushes air through the same leaky ducts. Sealing them costs a fraction of a replacement, so check the ducts first." },
   ];
 
   return (
@@ -315,7 +303,7 @@ function Problem() {
           Most comfort and energy problems<br />are duct problems.
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 560, marginBottom: 52 }}>
-          In most homes, the ducts run through the attic, and they leak. The air you paid to cool escapes before it reaches your rooms, and dusty attic air gets pulled back in. A new unit will not fix that. Sealing the ducts will.
+          In most homes, the ducts run through the attic, and they leak. The air you paid to cool escapes before it reaches your rooms, and dusty attic air gets pulled back in. A new unit won't fix leaky ducts. Sealing them will.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
@@ -347,14 +335,15 @@ function Problem() {
 // Cost ranges are sourced (see note under the table); keep them dated.
 // ═════════════════════════════════════════════════════════════════════════════
 const OPTIONS = [
-  { name: "New AC system", cost: "$6,000–$13,000+", per: "per system",
-    rooms: "Only if the old unit was the problem", bills: "If the old unit was inefficient", dust: "No", proof: "Efficiency rating on the box" },
-  { name: "Solar panels", cost: "$20,000–$30,000", per: "before incentives",
-    rooms: "No", bills: "Lowers what you pay for power", dust: "No", proof: "Production estimate" },
-  { name: "New windows", cost: "$7,000–$20,000", per: "whole house",
-    rooms: "Helps sun-facing rooms", bills: "Some", dust: "No", proof: "Rating on the glass" },
+  { name: "New AC system", cost: "$4,000–$16,000", per: "per system (many DFW homes have two)",
+    rooms: "Only if the old unit was the problem", bills: "If the old unit was inefficient", dust: "Only if the installer also seals the plenum and connections", proof: "Efficiency rating (SEER2)" },
+  { name: "Solar panels", cost: "$20,000–$30,000", per: "typical cash price",
+    rooms: "Doesn't fix duct leaks", bills: "Lowers what you pay for power", dust: "Doesn't fix duct leaks", proof: "Production estimate" },
+  { name: "New windows", cost: "$4,500–$20,000", per: "whole house",
+    rooms: "Helps sun-facing rooms", bills: "Some", dust: "Doesn't fix duct leaks", proof: "Rating on the glass" },
   { name: "Aeroseal duct sealing", cost: usd(PRICE_FIRST), per: `first system, +${usd(PRICE_EXTRA)} each additional`, ours: true,
-    rooms: "Yes, when leaky ducts are the cause", bills: "Stops paying to cool your attic", dust: "Seals returns that pull in attic dust", proof: "Leakage measured before and after" },
+    note: "Includes the before and after leakage tests and a written report.",
+    rooms: "Often helps when leaky ducts are the cause", bills: "Less of the air you pay for is lost in the attic", dust: "Less attic dust pulled in through leaky return ducts", proof: "Leakage measured before and after" },
 ];
 const COMPARE_ROWS = [["rooms", "Hot or cold rooms"], ["bills", "High bills"], ["dust", "Dust"], ["proof", "How you know it worked"]];
 
@@ -364,27 +353,28 @@ function Compare() {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>Compare Your Options</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          Before you spend five figures,<br /><GradText>check the ducts for {usd(PRICE_FIRST)}.</GradText>
+          Before you spend thousands on a new AC,<br />solar or windows, <GradText>find out if it's the ducts.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 640, marginBottom: 40 }}>
-          Hot rooms, high bills and dust send people shopping for a new AC, solar or windows. Those can be good investments. But if the air you pay to cool is leaking into the attic, none of them stops the leak.
+          Hot rooms, high bills and dust send people shopping for a new AC, solar or windows. Those can be good investments. But if the air you pay to cool is leaking into the attic, none of them stops the leak. Sealing the ducts with Aeroseal costs a fraction of any of them.
         </p>
 
         <div className="eg-compare" style={{ display: "grid", gap: 12 }}>
           {OPTIONS.map(o => (
-            <div key={o.name} style={{
+            <div key={o.name} className={o.ours ? "eg-compare-ours" : undefined} style={{
               background: o.ours ? "linear-gradient(135deg, rgba(14,165,233,0.10) 0%, rgba(132,204,22,0.06) 100%)" : C.surface,
               border: `1px solid ${o.ours ? C.borderGlow : C.border}`, borderRadius: 16, padding: "22px 22px 18px", position: "relative",
             }}>
               {o.ours && <div style={{ position: "absolute", top: -11, left: 18, background: C.grad, color: "#0d1117", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>Start here</div>}
               <div style={{ fontWeight: 700, color: C.text, fontSize: 15, marginBottom: 6 }}>{o.name}</div>
               <div style={{ fontSize: 26, fontWeight: 800, color: o.ours ? C.lime : C.text, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{o.cost}</div>
-              <div style={{ fontSize: 13, color: C.muted, marginBottom: 14 }}>{o.per}</div>
+              <div style={{ fontSize: 13, color: C.muted, marginBottom: o.note ? 6 : 14 }}>{o.per}</div>
+              {o.note && <div style={{ fontSize: 13, color: C.text, marginBottom: 14 }}>{o.note}</div>}
               <dl style={{ margin: 0, display: "grid", gap: 10 }}>
                 {COMPARE_ROWS.map(([k, label]) => (
                   <div key={k}>
                     <dt style={{ fontSize: 12, color: C.faint, textTransform: "uppercase", letterSpacing: "0.08em", fontFamily: "monospace" }}>{label}</dt>
-                    <dd style={{ margin: "2px 0 0", fontSize: 14, color: o[k] === "No" ? C.faint : o.ours ? C.text : C.muted }}>{o[k]}</dd>
+                    <dd style={{ margin: "2px 0 0", fontSize: 14, color: o[k] === "Doesn't fix duct leaks" ? C.faint : o.ours ? C.text : C.muted }}>{o[k]}</dd>
                   </div>
                 ))}
               </dl>
@@ -394,17 +384,18 @@ function Compare() {
 
         <div style={{ marginTop: 28, borderRadius: 16, border: "1px solid rgba(132,204,22,0.2)", background: "rgba(132,204,22,0.05)", padding: "22px 26px", display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ maxWidth: 640 }}>
-            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.05rem", marginBottom: 6 }}>It isn't either/or.</div>
-            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>If you do replace the AC or add solar later, sealed ducts deliver the air your new equipment makes instead of losing it in the attic. ENERGY STAR says sealing and insulating ducts can improve heating and cooling efficiency by as much as 20%.</div>
+            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.05rem", marginBottom: 6 }}>Planning a new AC or solar anyway? Seal first.</div>
+            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>A new system on leaky ducts loses air the same way the old one did. Sealed ducts deliver the air your equipment makes. ENERGY STAR says sealing and insulating ducts can improve heating and cooling efficiency by as much as 20%; Aeroseal does the sealing part.</div>
+            <div style={{ color: C.text, fontSize: 14, lineHeight: 1.6, marginTop: 10 }}>Most people come to us about a hot room, not the bill. Bill savings vary by home, so we measure your leakage instead of promising a number.</div>
           </div>
           <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
         </div>
 
         <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, marginTop: 18, maxWidth: 900 }}>
-          Typical installed costs, 2026, from public price guides; your quotes will vary. New AC: Modernize Texas average $5,900 (most $3,900–$9,100) and North Texas Home Guide DFW $7,000–$16,000. Solar: EnergySage and SolarReviews Texas averages, before incentives. Windows: This Old House 2026 survey (about $7,200 average project) and Angi ($4,500–$20,000). Efficiency figure: ENERGY STAR, Duct Sealing. Aeroseal results depend on your home; we don't promise a dollar amount of savings.
+          Typical installed costs, 2026, from public price guides; your quotes will vary. New AC: Modernize, Texas (average $5,900; most $3,900–$9,100) and North Texas Home Guide, DFW ($7,000–$16,000). Solar: EnergySage and SolarReviews, Texas averages before any incentives. Windows: Angi, whole-house projects ($4,500–$20,000). Efficiency figure: ENERGY STAR, Duct Sealing.
         </p>
       </div>
-      <style>{`@media(min-width:720px){.eg-compare{grid-template-columns:1fr 1fr}}@media(min-width:1100px){.eg-compare{grid-template-columns:repeat(4,1fr)}}`}</style>
+      <style>{`@media(max-width:719px){.eg-compare-ours{order:-1;margin-top:10px}}@media(min-width:720px){.eg-compare{grid-template-columns:1fr 1fr}}@media(min-width:1100px){.eg-compare{grid-template-columns:repeat(4,1fr)}}`}</style>
     </section>
   );
 }
@@ -415,7 +406,7 @@ function Compare() {
 function Approach() {
   const steps = [
     { num: "01", title: "Get Your Price", body: `Tell us your ZIP and how many AC systems you have. Aeroseal sealing is ${PRICE_LINE}, so you see your price in seconds.` },
-    { num: "02", title: "Send a Few Photos", body: "Snap your indoor unit, a vent, the ducts in your attic and the label on your outdoor unit. Our team reviews them within one business day." },
+    { num: "02", title: "Send a Few Photos", body: "Snap your indoor unit, your return grille, the label on your outdoor unit and, if you can safely reach it, the ducts in your attic. Our team reviews them within one business day." },
     { num: "03", title: "A Quick 15-Minute Call", body: "We go over your photos, confirm your price and answer your questions by phone or video. Nobody comes to your home until you know the price." },
     { num: "04", title: "Sealing Day", body: "Aeroseal's own technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report." },
   ];
@@ -428,7 +419,7 @@ function Approach() {
           You know the price before anyone visits.
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 520, marginBottom: 56 }}>
-          You know the price before anyone visits. Every job is measured before and after, and we only recommend the work your photos and numbers support.
+          Every job is measured before and after, and we only recommend the work your photos show your home needs.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 14, marginBottom: 48 }}>
@@ -531,7 +522,7 @@ function Solutions() {
             Home Efficiency Opportunities
           </h3>
           <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, marginBottom: 24 }}>
-            A McKinsey & Company analysis published by the New York Times ranked ten common home efficiency improvements by their annual energy-savings potential. <strong style={{ color: C.text }}>Sealing ducts came in first</strong>, and it is one of the lowest-cost improvements on the entire list.
+            A McKinsey & Company analysis published by the New York Times ranked ten common home efficiency improvements by their annual energy-savings potential. <strong style={{ color: C.text }}>Sealing ducts came in first</strong>, and it is among the lower-cost improvements analyzed (2009 national data).
           </p>
 
           {/* Two headline stats */}
@@ -544,7 +535,7 @@ function Solutions() {
             <div style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "18px 20px" }}>
               <div style={{ fontFamily: "monospace", fontSize: 12, color: C.muted, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 700, marginBottom: 6 }}>Cost per million BTUs</div>
               <div style={{ fontSize: 28, fontWeight: 800, color: C.text, lineHeight: 1, marginBottom: 6 }}>$4.90</div>
-              <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5 }}>Cheaper than programmable thermostats ($4.20 close), and much cheaper than upgrading heating equipment ($11.40) or windows ($7.30).</div>
+              <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5 }}>Much cheaper per unit of energy saved than upgrading heating equipment ($11.40) or windows ($7.30).</div>
             </div>
           </div>
 
@@ -719,7 +710,6 @@ function Results() {
 // TRUST
 // ═════════════════════════════════════════════════════════════════════════════
 function Trust() {
-  const [ref, visible] = useInView(0.2);
   const pillars = [
     { icon: "🔍", title: "Nothing else to sell", body: "We don't sell, install or service HVAC equipment. Our advice is about your ducts, and your HVAC company stays your HVAC company." },
     { icon: "📊", title: "We show you the options", body: "You see the full picture: the problem, the possible fixes, the cost of each, and the expected outcome. You decide." },
@@ -747,47 +737,15 @@ function Trust() {
         </div>
 
         {/* Real home case study — measured before and after */}
-        <div ref={ref} style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>Our own McKinney home · electric bills before and after</div>
+        <div style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>Our own McKinney home · electric bills</div>
 
-          <div className="eg-beforeafter-grid" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 24, alignItems: "center", marginBottom: 28 }}>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 12, fontFamily: "monospace", color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>Before · Mar 2025</div>
-              <div style={{ fontSize: "1.75rem", fontWeight: 800, color: C.text, lineHeight: 1 }}>1,982 kWh</div>
-              <div style={{ fontSize: 15, color: C.muted, marginTop: 6 }}>$314.56 / mo</div>
-            </div>
-            <div style={{ fontSize: 28, color: C.sky, fontWeight: 300 }}>→</div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 12, fontFamily: "monospace", color: C.limeLight, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>After · Mar 2026</div>
-              <div style={{ fontSize: "1.75rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1 }}>1,057 kWh</div>
-              <div style={{ fontSize: 15, color: C.muted, marginTop: 6 }}>$180.13 / mo</div>
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, paddingTop: 24, borderTop: `1px solid ${C.border}` }}>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: "1.6rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-                <AnimNum target={47} suffix="%" trigger={visible} />
-              </div>
-              <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>kWh reduction</div>
-            </div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: "1.6rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-                $<AnimNum target={134} trigger={visible} />
-              </div>
-              <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Lower monthly bill</div>
-            </div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: "1.6rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
-                <AnimNum target={14} trigger={visible} />
-              </div>
-              <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Leakage points sealed</div>
-            </div>
-          </div>
-
-          <div style={{ fontSize: 12, color: C.faint, marginTop: 20, textAlign: "center", lineHeight: 1.65 }}>
-            Our own utility bills, from an EG Comfort owner's home (the same home as the results above) · same 28-day billing cycle year over year · same family, same thermostat · not adjusted for weather · your results will vary with your home, weather and usage
-          </div>
+          <p style={{ color: C.text, fontSize: 15, lineHeight: 1.7, margin: "0 0 12px" }}>
+            Our March electric use fell year over year after our ducts were sealed.
+          </p>
+          <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.7, margin: 0 }}>
+            That's one home and one month, not adjusted for weather, so we don't treat it as a typical result or promise a savings number. ENERGY STAR puts the gain from sealing and insulating ducts at up to about 20% of heating and cooling costs. The number we stand behind is the measured leakage drop above: 296 → 75 CFM.
+          </p>
         </div>
         <style>{`@media(max-width:600px){.eg-beforeafter-grid{grid-template-columns:1fr!important}}`}</style>
       </div>
@@ -920,18 +878,22 @@ function ScoreTool() {
   const color   = overall >= 75 ? C.lime : overall >= 55 ? "#f59e0b" : "#ef4444";
 
   const recs = [];
-  if (dims.airflow < 60) recs.push("Duct sealing (Aeroseal®) — your answers point to significant duct leakage. A few photos will confirm it, and sealing closes the leaks from the inside.");
+  if (dims.airflow < 60) recs.push("Duct sealing (Aeroseal®) — your answers point to significant duct leakage. A few photos show whether sealing is a fit; leakage is measured on sealing day.");
   if (dims.comfort < 60) recs.push("Get your price — tell us how many AC systems you have, send a few photos, and we'll confirm on a quick call. No one visits until you know the price.");
-  if (dims.air     < 55) recs.push("Duct cleaning + seal — remove accumulated dust from the duct system, then seal from the inside (bundled in our Performance package).");
+  if (dims.air     < 55) recs.push("Duct cleaning + seal — remove accumulated dust from the duct system, then seal from the inside.");
   if (dims.hvac    < 50) recs.push("Duct review — send a few photos and we'll tell you what your ducts need, with before/after numbers on sealing day.");
-  if (recs.length === 0) recs.push("Schedule a check-in — your ducts look solid, but a periodic diagnostic keeps them that way.");
+  if (recs.length === 0) recs.push("Your answers don't point to a big duct problem. If a room still bothers you, send a few photos and we'll tell you honestly.");
 
-  const wasteBand   = overall >= 85 ? [0.05, 0.10]
-                    : overall >= 70 ? [0.10, 0.20]
-                    : overall >= 50 ? [0.20, 0.35]
-                    : [0.35, 0.50];
+  // Duct-related loss as a share of heating & cooling cost, capped at ENERGY STAR's
+  // "as much as 20%" for sealing and insulating ducts. Heating & cooling is
+  // assumed to be about half of the utility bill (HVAC_SHARE).
+  const HVAC_SHARE  = 0.5;
+  const wasteBand   = overall >= 85 ? [0.03, 0.05]
+                    : overall >= 70 ? [0.05, 0.10]
+                    : overall >= 50 ? [0.10, 0.15]
+                    : [0.15, 0.20];
   const combinedBill = (home.elecBill || 0) + (home.gasBill || 0);
-  const annualCost   = Math.max(combinedBill * 12, home.sqft * 1.80);
+  const annualCost   = Math.max(combinedBill * 12, home.sqft * 1.80) * HVAC_SHARE;
   const annualLow    = Math.round(annualCost * wasteBand[0] / 50) * 50;
   const annualHigh   = Math.round(annualCost * wasteBand[1] / 50) * 50;
   const monthlyLow   = Math.round(annualLow / 12 / 5) * 5;
@@ -964,7 +926,7 @@ function ScoreTool() {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {[
                 "Takes under 2 minutes",
-                "Instant score across 6 dimensions",
+                "Instant score across 5 areas",
                 "Estimated annual waste in dollars",
                 "Clear recommended next steps",
                 "No obligation to book",
@@ -1063,7 +1025,7 @@ function ScoreTool() {
                   </div>
 
                   <div style={{ background: "linear-gradient(135deg, rgba(56,189,248,0.08), rgba(132,204,22,0.08))", border: `1px solid ${C.borderGlow}`, borderRadius: 12, padding: 18, marginBottom: 18, textAlign: "center" }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: C.sky, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>Estimated Annual Waste</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: C.sky, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 8 }}>Possible duct-related loss</div>
                     <div style={{ fontSize: "1.9rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>
                       ${annualLow.toLocaleString()}–${annualHigh.toLocaleString()}<span style={{ fontSize: "1rem", fontWeight: 600, color: C.muted }}> / yr</span>
                     </div>
@@ -1080,7 +1042,7 @@ function ScoreTool() {
                         </div>
                       </div>
                     ) : null}
-                    <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>estimate based on ~${home.elecBill || 0}/mo electric{hasGas ? ` + ~$${home.gasBill}/mo gas` : ""}, {home.sqft.toLocaleString()} sq ft</div>
+                    <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Rough estimate, not a quote or a promise of savings: about half of ~${home.elecBill || 0}/mo electric{hasGas ? ` + ~$${home.gasBill}/mo gas` : ""} goes to heating and cooling, and leaky ducts can waste up to about 20% of that (ENERGY STAR).</div>
                   </div>
 
                   {recs.length > 0 && (
@@ -1120,10 +1082,10 @@ function FAQ() {
     { q: "Who does the sealing?", a: "Aeroseal's own technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
     { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
     { q: "How does Aeroseal duct sealing work?", a: "Aeroseal's technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
-    { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,000, 2 are $3,400 and 3 are $3,800. Your price is confirmed on a quick call after we see your photos. If your ducts need cleaning or a repair first, we quote that separately, before any work starts.` },
+    { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,000, 2 are $3,400 and 3 are $3,800. Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.` },
     { q: "Is the sealant safe, and how long does it take?", a: "The sealant is water-based and cures in place inside the ducts. Most homes are done in one day." },
     { q: "What if my ducts are crushed or disconnected?", a: "Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If your photos show damage, a licensed HVAC contractor (yours, or one we refer) repairs it before sealing." },
-    { q: "Do I need a new HVAC unit?", a: "Probably not, and either way, that is not what we do. Most comfort and efficiency problems in DFW homes come from leaky ducts, not equipment failure. Sealing the ducts lets your existing system deliver the air it was designed to." },
+    { q: "Do I need a new HVAC unit?", a: "Not necessarily, and either way, that is not what we sell. Most comfort and efficiency problems in DFW homes come from leaky ducts, not equipment failure. Sealing the ducts lets your existing system deliver the air it was designed to." },
     { q: "Who is this for?", a: "Homeowners dealing with hot and cold rooms, high bills, excessive dust, a system that runs constantly, or a house that just never feels right, no matter when the equipment was last replaced." },
   ];
 
@@ -1206,7 +1168,7 @@ function LeadForm() {
           </div>
         )}
         <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, margin: 0 }}>
-          Next, we'll need a few photos to confirm your price: your indoor AC unit, a vent, the ducts in your attic, and the label on your outdoor unit.
+          Next, we'll need a few photos to confirm your price: your indoor AC unit, your return grille (where the filter goes), the label on your outdoor unit, and a wide shot of the ducts in your attic if you can safely reach it.
           {data.smsService ? " Check your texts for the list." : " We'll email you the list within one business day."}
           {" "}Then we confirm everything on a quick 15-minute call.
         </p>
@@ -1240,7 +1202,7 @@ function LeadForm() {
       </select>
       {systems > 0 && (
         <div aria-live="polite" style={{ fontSize: 14, color: C.muted, padding: "2px 2px" }}>
-          Aeroseal sealing: <strong style={{ color: C.lime }}>{usd(priceFor(systems))}{data.acSystems === "5+" ? "+" : ""}</strong>, confirmed after we see your photos.
+          Aeroseal sealing: <strong style={{ color: C.lime }}>{usd(priceFor(systems))}{data.acSystems === "5+" ? "+" : ""}</strong>. Changes only if photos show a repair or cleaning is needed first, quoted before any work.
         </div>
       )}
       <select aria-label="Main issue" value={data.issue} onChange={update("issue")} style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
@@ -1348,7 +1310,7 @@ function Footer() {
                 <div style={{ fontSize: 12, color: C.sky, letterSpacing: "0.14em", textTransform: "uppercase" }}>Energy Guys</div>
               </div>
             </div>
-            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Energy Guys Comfort, LLC is a Texas-based residential energy-efficiency company specializing in Aeroseal® duct sealing, duct leakage testing, duct cleaning and attic insulation.</p>
+            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>Energy Guys Comfort, LLC is a Texas-based residential energy-efficiency company offering Aeroseal® duct sealing, managed start to finish, plus duct cleaning and attic insulation.</p>
             <a href="tel:+14698636262" style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>(469) 863-6262</a>
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
