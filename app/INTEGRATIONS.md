@@ -6,14 +6,13 @@ The app ships with two serverless functions that talk to Housecall Pro
 - `GET  /api/property?address=...` — searches HCP for an existing
   customer at the address and returns property attributes (sqft, year
   built, system count, has pool) from their HCP custom fields. Used by
-  the **Import Data** button on the first screen.
+  the **Look up** button on the first screen.
 - `POST /api/order` — creates an HCP estimate from the order built in
-  the app (selected package + add-ons, or order builder line items).
-  Used by the **Move Forward** button on the summary screen.
+  the app (sealing, plus any quoted cleaning or insulation).
+  Used by the **Send to Housecall Pro** button on the last screen.
 
-When HCP credentials are not set, the property lookup falls back to
-deterministic mock data and the order push returns a clear "not
-configured" error. Everything else in the app continues to work.
+When HCP credentials are not set, the property lookup and the order push
+both return a clear "not configured" error. Everything else in the app continues to work.
 
 ---
 

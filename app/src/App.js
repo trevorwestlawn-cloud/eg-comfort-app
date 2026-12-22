@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { newVisit, FLOWS, stepInfo, todoFor, CONCERNS } from "./visit";
 import { clearPhotos } from "./photoStore";
@@ -18,18 +18,23 @@ function load() {
   try { return { ...newVisit(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return newVisit(); }
 }
 
-function Coach({ visit, update, id, todo }) {
+function Coach({ visit, update, id, todo, focus }) {
   const c = stepInfo(id).coach;
+  const box = useRef(null);
+  useEffect(() => {
+    const el = focus && box.current && box.current.querySelector("[data-concern=" + focus + "]");
+    if (el) box.current.scrollTop = el.offsetTop - box.current.offsetTop;
+  }, [focus]);
   return (
     <div className="coach" id="coach">
-      <div className="coach-in">
+      <div className="coach-in" ref={box}>
         <p><b>Your goal:</b> {c.goal}</p>
         <p><b>Say:</b> "{c.say}"</p>
         <p><b>Ask:</b> "{c.ask}"</p>
         {todo.length > 0 && <><p><b>Still to do here:</b></p><ul style={{ paddingLeft: 20, marginBottom: 10 }}>{todo.map((t) => <li key={t}>{t}</li>)}</ul></>}
         <p><b>If they say…</b></p>
         {CONCERNS.map((x) => (
-          <details key={x.id}>
+          <details key={x.id + (focus === x.id)} data-concern={x.id} open={focus === x.id}>
             <summary>{visit.concerns[x.id] ? "✓ " : ""}{x.title}</summary>
             <p>{x.listen}</p>
             <p><b>Say:</b> "{x.say}"</p>
@@ -46,17 +51,23 @@ function Coach({ visit, update, id, todo }) {
 
 export default function App() {
   const [visit, setVisit] = useState(load);
-  const [coach, setCoach] = useState(false);
+  const [coach, setCoach] = useState(false); // false | true | a concern id to open
+  const steps = useRef(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(visit)); setSaveFailed(false); } catch { setSaveFailed(true); }
   }, [visit]);
 
+  useEffect(() => {
+    const on = steps.current && steps.current.querySelector(".on");
+    if (on) steps.current.scrollLeft = on.offsetLeft - steps.current.offsetLeft - 60;
+  }, [visit.step, visit.role]);
+
   const update = useCallback((patch) => setVisit((v) => ({ ...v, ...(typeof patch === "function" ? patch(v) : patch) })), []);
 
   if (!visit.role) {
-    return <div className="app"><main className="main"><StartScreen onStart={(role, advisor) => { clearPhotos().catch(() => {}); setVisit({ ...newVisit(), role, advisor }); }} /></main></div>;
+    return <div className="app"><main className="main"><StartScreen onStart={(role, advisor) => { clearPhotos().catch(() => {}); setVisit({ ...newVisit(), role, advisor }); }} onOpen={setVisit} /></main></div>;
   }
 
   const flow = FLOWS[visit.role];
@@ -68,7 +79,8 @@ export default function App() {
   const last = step === flow.length - 1;
 
   function endVisit() {
-    const warn = (visit.sent ? "" : "This visit has not been sent to Housecall Pro.\n") + (visit.photos.length ? "Its " + visit.photos.length + " photo(s) will be deleted from this device.\n" : "");
+    const setterRisk = visit.role === "setter" && visit.outcome !== "notfit" && !visit.handedOff;
+    const warn = (setterRisk ? "You haven't passed this visit to the advisor. They won't have the photos or notes.\n" : "") + (visit.sent ? "" : "This visit has not been sent to Housecall Pro.\n") + (visit.photos.length ? "Its " + visit.photos.length + " photo(s) will be deleted from this device.\n" : "");
     if (!window.confirm(warn + "End this visit and clear it from this device?")) return;
     clearPhotos().catch(() => {});
     setCoach(false);
@@ -82,18 +94,18 @@ export default function App() {
         <div className="top-row">
           <img src={process.env.PUBLIC_URL + "/logo.webp"} alt="EG Comfort" />
           <div className="top-title">{visit.address || "Home visit"}</div>
-          <button className="btn small" aria-expanded={coach} aria-controls="coach" onClick={() => setCoach((c) => !c)}>{coach ? "Close coach" : "Coach"}</button>
+          <button className="btn small" aria-expanded={Boolean(coach)} aria-controls="coach" onClick={() => setCoach((c) => !c)}>{coach ? "Close coach" : "Coach"}</button>
         </div>
-        <nav className="steps" aria-label="Visit steps">
+        <nav className="steps" ref={steps} aria-label="Visit steps">
           {flow.map((s, i) => (
             <button key={s} className={(i === step ? "on" : "") + (i < step && !todoFor(visit, s).length ? " done" : "")} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>{stepInfo(s).label}</button>
           ))}
         </nav>
-        {coach && <Coach visit={visit} update={update} id={id} todo={todo} />}
+        {coach && <Coach visit={visit} update={update} id={id} todo={todo} focus={typeof coach === "string" ? coach : null} />}
       </header>
       <main className="main">
         {saveFailed && <div className="alert" role="alert">This device isn't saving the visit. Don't close or refresh this page until you've sent it.</div>}
-        <Screen visit={visit} update={update} />
+        <Screen visit={visit} update={update} goTo={(s) => go(flow.indexOf(s))} openCoach={setCoach} />
       </main>
       <footer className="foot">
         <div className="foot-row">

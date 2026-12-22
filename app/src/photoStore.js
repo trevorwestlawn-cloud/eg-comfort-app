@@ -43,6 +43,18 @@ export async function savePhoto(file) {
   await run("readwrite", (s) => s.put(blob, id));
   return id;
 }
+// Hand-off file helpers: photos travel as text inside the visit file.
+export async function photoToText(id) {
+  const blob = await loadPhoto(id);
+  if (!blob) return null;
+  return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+}
+export async function photoFromText(text) {
+  const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(text || "");
+  if (!match) throw new Error("A photo in this file could not be read.");
+  const bytes = Uint8Array.from(atob(match[1]), (c) => c.charCodeAt(0));
+  return savePhoto(new Blob([bytes], { type: "image/jpeg" }));
+}
 export const loadPhoto = (id) => run("readonly", (s) => s.get(id));
 export const deletePhoto = (id) => run("readwrite", (s) => s.delete(id));
 export const clearPhotos = () => run("readwrite", (s) => s.clear());

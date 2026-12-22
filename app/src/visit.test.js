@@ -1,4 +1,4 @@
-import { newVisit, buildPlan, planTotal, priceGaps, lineItems, homeScore, lossEstimate, visitNotes, familySummary, todoFor, earliestSealDate, FLOWS, stepInfo, CONCERNS, STATIONS } from "./visit";
+import { visitFromFile, newVisit, buildPlan, planTotal, priceGaps, lineItems, homeScore, lossEstimate, visitNotes, familySummary, todoFor, earliestSealDate, FLOWS, stepInfo, CONCERNS, STATIONS } from "./visit";
 
 const visit = (patch) => ({ ...newVisit(), role: "closer", systemCount: 2, ...patch });
 const sad = { comfort: "major", airflow: "weak", bills: "much", runtime: "long", dust: "some" };
@@ -50,12 +50,15 @@ test("no price without a system count, a quote, or a confirmed 5+ price", () => 
 });
 
 test("sold needs payment, agreement and cancellation notice", () => {
-  expect(todoFor(visit({ outcome: "sold" }), "decide")).toHaveLength(3);
-  expect(todoFor(visit({ outcome: "sold", payment: "full", agreementSigned: true, cancelNotice: true }), "decide")).toEqual([]);
+  expect(todoFor(visit({ outcome: "sold" }), "decide")).toHaveLength(4);
+  expect(todoFor(visit({ outcome: "sold", payment: "full", sealDateLater: true, agreementSigned: true, cancelNotice: true }), "decide")).toEqual([]);
 });
 
 test("earliest sealing date clears three business days", () => {
   expect(earliestSealDate(new Date(2026, 5, 1))).toBe("2026-06-05"); // Mon -> Fri
+  expect(earliestSealDate(new Date(2026, 11, 23))).toBe("2026-12-29"); // Christmas and a Sunday
+  expect(earliestSealDate(new Date(2026, 6, 1))).toBe("2026-07-08"); // July 4 on a Saturday, observed Friday
+  expect(earliestSealDate(new Date(2026, 10, 24))).toBe("2026-11-29"); // Thanksgiving
   expect(earliestSealDate(new Date(2026, 5, 5))).toBe("2026-06-10"); // Fri -> Sat, Mon, Tue -> Wed
 });
 
@@ -65,11 +68,31 @@ test("the family summary leaves out internal notes", () => {
   expect(visitNotes(v)).toContain("BLOCKED");
   const s = familySummary(v);
   expect(s).not.toMatch(/costs too much|partner unsure|score/i);
-  expect(familySummary(visit({ answers: happy }))).toContain("may not be what your home needs");
+  const weak = familySummary(visit({ answers: happy }));
+  expect(weak).toContain("may not be what your home needs");
+  expect(weak).not.toContain("$");
+  expect(familySummary(visit({ answers: sad, outcome: "notfit" }))).not.toContain("$");
+  expect(familySummary(visit({ answers: happy, role: "setter" }))).not.toContain("$");
+  const sold = familySummary(visit({ answers: happy, wantsAnyway: true, outcome: "sold", sealDate: "2027-01-05" }));
+  expect(sold).toContain("$3,400"); expect(sold).toContain("You can cancel until midnight"); expect(sold).toContain("January 5, 2027");
+  expect(familySummary(visit({ answers: sad, outcome: "followup", followUpAt: "2027-01-05T18:00" }))).toContain("We'll talk again: Tuesday, January 5, 2027");
 });
 
 test("every step exists and copy makes no banned promises", () => {
   Object.values(FLOWS).flat().forEach((id) => expect(stepInfo(id).coach.say).toBeTruthy());
   const copy = JSON.stringify([CONCERNS, STATIONS, Object.keys(FLOWS.closer).map((i) => stepInfo(FLOWS.closer[i]).coach)]);
   expect(copy).not.toMatch(/guarantee|today only|47%|4%|pays for itself/i);
+});
+
+test("damage is never called a weak fit, and vent symptoms alone are not strong", () => {
+  expect(buildPlan(visit({ answers: happy, findings: { disconnected: true } })).fit).toBe("possible");
+  expect(buildPlan(visit({ answers: sad, findings: { weakVent: true, dustLines: true } })).fit).toBe("possible");
+});
+
+test("a setter's visit opens as a fresh advisor visit; junk is refused", () => {
+  const setter = visit({ role: "setter", advisor: "Sam", answers: sad, sent: { id: "est_1" }, followUpAt: "2027-01-05T18:00", outcome: "sold", agreementSigned: true });
+  const v = visitFromFile({ app: "eg-comfort-visit", visit: { ...setter, evil: 1, photos: "x", systemCount: 99 } }, "Lee");
+  expect(v).toMatchObject({ role: "closer", advisor: "Lee", setBy: "Sam", setterEstimate: "est_1", outcome: null, agreementSigned: false, sent: null, photos: [], systemCount: null, answers: sad });
+  expect(v.evil).toBeUndefined();
+  expect(() => visitFromFile({ hello: 1 }, "Lee")).toThrow("visit file");
 });
