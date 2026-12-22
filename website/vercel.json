@@ -1,5 +1,10 @@
 {
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/las-vegas", "destination": "/las-vegas.html" },
+    { "source": "/las-vegas/pricing", "destination": "/las-vegas/pricing.html" },
+    { "source": "/las-vegas/faq", "destination": "/las-vegas/faq.html" }
+  ],
   "redirects": [
     { "source": "/about", "destination": "/", "permanent": true },
     { "source": "/how-it-works", "destination": "/aeroseal-duct-sealing-dallas", "permanent": true }

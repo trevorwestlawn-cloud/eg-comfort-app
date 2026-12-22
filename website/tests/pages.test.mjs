@@ -61,7 +61,8 @@ test("lead session: expired, tampered or malformed data is not restored", () => 
 
 test("pages: path routing and head rewrite", () => {
   for (const p of ["/home-efficiency-score", "/home-efficiency-score/", "/home-efficiency-score.html"]) assert.equal(pageForPath(p), "score", p);
-  for (const p of ["/", "", "/index.html", "/results"]) assert.equal(pageForPath(p), "home", p);
+  for (const p of ["/las-vegas", "/las-vegas/", "/las-vegas.html"]) assert.equal(pageForPath(p), "lv", p);
+  for (const p of ["/", "", "/index.html", "/results", "/las-vegas/faq", "/las-vegas/pricing"]) assert.equal(pageForPath(p), "home", p);
   const head = `<head><title>Home</title><meta name="description" content="x" /><link rel="canonical" href="https://egcomfort.com/" /><meta property="og:title" content="x" /><meta property="og:description" content="x" /><meta property="og:url" content="https://egcomfort.com/" /><meta name="twitter:title" content="x" /></head>`;
   assert.equal(pageHead(head, "home"), head);
   const out = pageHead(head, "score");
@@ -71,9 +72,11 @@ test("pages: path routing and head rewrite", () => {
   assert.throws(() => pageHead("<head></head>", "score"));
 });
 
+// The compact menu, without the market switch nested at its top.
+const mobileMenu = html => html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav><\/div>/)[0].replace(/<nav aria-label="Market"[\s\S]*?<\/nav>/, "");
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-const built = existsSync(`${dist}index.html`) && existsSync(`${dist}${PAGES.score.file}`);
-test("prerender: both pages exist with one H1 and the right canonical", { skip: built ? false : "run npm run build first" }, () => {
+const built = Object.values(PAGES).every(p => existsSync(`${dist}${p.file}`));
+test("prerender: every page exists with one H1 and the right canonical", { skip: built ? false : "run npm run build first" }, () => {
   for (const [key, page] of Object.entries(PAGES)) {
     const html = readFileSync(`${dist}${page.file}`, "utf8");
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${page.file}: one H1`);
@@ -98,16 +101,18 @@ test("prerender: both pages exist with one H1 and the right canonical", { skip: 
       assert.deepEqual(withPrice.filter(id => !["hero", "price", "cta"].includes(id)), [], `price repeated in ${withPrice}`);
       // Shared navigation: same order as the static pages, Get Your Price -> /#price.
       assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>Aeroseal<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/faq"[^>]*>FAQ<\/a><a href="\/hvac-partners"[^>]*>HVAC Partners<\/a><\/nav>/);
-      assert.ok(!/<a [^>]*aria-current/.test(html), "no current page on the homepage");
+      assert.ok(!/<a [^>]*aria-current="page"/.test(html), "no current page on the homepage");
+      // The market switch marks Texas as the current market.
+      assert.match(html, /<nav aria-label="Market" class="eg-mkt"><span><a href="\/" aria-current="true">Texas<\/a><\/span><span><span aria-hidden="true" class="eg-mkt-sep">\|<\/span><a href="\/las-vegas">Nevada<\/a><\/span><\/nav>/);
     }
     if (key === "score") {
-      const menu = html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav>/)[0];
+      const menu = mobileMenu(html);
       assert.match(menu, /<a href="\/home-efficiency-score" aria-current="page">Home Efficiency Score<\/a>/);
       const main = html.match(/<nav aria-label="Main"[\s\S]*?<\/nav>/)[0];
       assert.doesNotMatch(main, /aria-current/);
     }
-    const menuLabels = [...html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav>/)[0].matchAll(/<a [^>]*>([^<]*(?:<!-- -->[^<]*)*)<\/a>/g)].map(m => m[1].replace(/<!-- -->/g, ""));
-    assert.deepEqual(menuLabels, ["Get Your Price", "Aeroseal", "Duct Leakage Testing", "Results", "Pricing", "FAQ", "Home Efficiency Score", "Savings Estimate", "HVAC Partners", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
+    const menuLabels = [...mobileMenu(html).matchAll(/<a [^>]*>([^<]*(?:<!-- -->[^<]*)*)<\/a>/g)].map(m => m[1].replace(/<!-- -->/g, ""));
+    if (key !== "lv") assert.deepEqual(menuLabels, ["Get Your Price", "Aeroseal", "Duct Leakage Testing", "Results", "Pricing", "FAQ", "Home Efficiency Score", "Savings Estimate", "HVAC Partners", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
     if (key === "score") {
       assert.ok(html.includes(`<title>${PAGES.score.title}</title>`));
       for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);

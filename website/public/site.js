@@ -24,7 +24,7 @@
   // Vercel Web Analytics custom event for phone-number clicks.
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="tel:"]');
-    if (a && window.va) window.va("event", { name: "call_click", data: { page: location.pathname } });
+    if (a && window.va) window.va("event", { name: "call_click", data: { page: location.pathname, market: location.pathname.indexOf("/las-vegas") === 0 ? "NV" : "TX" } });
   });
 })();
 

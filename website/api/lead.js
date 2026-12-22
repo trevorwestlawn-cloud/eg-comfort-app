@@ -7,7 +7,8 @@
 // Flow for each real submission:
 //   1. POST /contacts/upsert           create/update contact (NO tags: upsert
 //                                       tags would replace the contact's tags)
-//   2. POST /contacts/{id}/tags        merge-add website-lead (+ consent tags)
+//   2. POST /contacts/{id}/tags        merge-add website-lead (+ consent tags,
+//                                       + market-tx or market-nv)
 //   3. POST /contacts/{id}/workflow/{GHL_NOTIFY_WORKFLOW_ID}
 //                                       team alert on EVERY submission
 //   4. POST /notes?locationId=…        form details + consent record
@@ -46,6 +47,10 @@ export const LEAD_TAG = "website-lead";
 export const PARTNER_TAG = "hvac-partner-lead";
 export const SMS_SERVICE_TAG = "sms-consent-service";
 export const SMS_MARKETING_TAG = "sms-consent-marketing";
+// Which market the lead came from: the Nevada pages (/las-vegas) send
+// market "NV"; everything else (and older clients that send none) is "TX".
+export const MARKETS = { TX: "Texas", NV: "Nevada" };
+export const MARKET_TAGS = { TX: "market-tx", NV: "market-nv" };
 
 // Keep in sync with the checkbox labels in LeadForm (EGComfortWebsite.jsx).
 // Bump CONSENT_VERSION whenever the wording changes.
@@ -105,8 +110,10 @@ export function parseLead(body) {
     fillMs: Number.isFinite(b.fillMs) ? b.fillMs : null,
     pageUrl: str(b.pageUrl, 300),
     referrer: str(b.referrer, 300),
+    market: b.market === undefined || b.market === null || b.market === "" ? "TX" : (typeof b.market === "string" ? b.market.trim().toUpperCase() : ""),
   };
   const errors = [];
+  if (!MARKETS[lead.market]) { errors.push("market"); lead.market = "TX"; }
   if (!lead.name) errors.push("name");
   if (!lead.phone) errors.push("phone");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) errors.push("email");
@@ -142,6 +149,7 @@ export function consentRecord(lead, meta) {
 function noteBody(lead, meta) {
   return [
     "Website lead (egcomfort.com form)",
+    `Market: ${MARKETS[lead.market]}`,
     `AC systems: ${lead.acSystems || "(not given)"}`,
     `Price shown: ${quotedPrice(lead.acSystems) || "(none)"}`,
     `Main issue: ${lead.issue || "(not given)"}`,
@@ -194,6 +202,7 @@ export async function sendToGhl(lead, env, meta) {
   const tags = [lead.issue === ISSUE_LABELS.hvacPartner ? PARTNER_TAG : LEAD_TAG];
   if (lead.smsService) tags.push(SMS_SERVICE_TAG);
   if (lead.smsMarketing) tags.push(SMS_MARKETING_TAG);
+  tags.push(MARKET_TAGS[lead.market]);
 
   const steps = {
     tags: ghl(`/contacts/${contactId}/tags`, { tags }, env),
@@ -228,9 +237,13 @@ export async function postFormspree(fields, env) {
   if (!res.ok) throw new Error(`Formspree ${res.status}`);
 }
 
+// Nevada leads get "[NV] " in front of every email subject.
+export const subjectFor = (lead, subject) => (lead.market === "NV" ? `[NV] ${subject}` : subject);
+
 export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
   return postFormspree({
-    _subject: subject,
+    _subject: subjectFor(lead, subject),
+    market: MARKETS[lead.market],
     name: lead.name, phone: lead.phone, email: lead.email, zip: lead.zip,
     acSystems: lead.acSystems, priceShown: quotedPrice(lead.acSystems),
     issue: lead.issue, message: lead.message, cameFrom: lead.referrer,

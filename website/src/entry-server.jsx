@@ -1,7 +1,10 @@
 import { renderToString } from 'react-dom/server'
-import EGComfortWebsite, { ScorePage } from './EGComfortWebsite'
+import EGComfortWebsite, { ScorePage, LasVegasPage } from './EGComfortWebsite'
 
-// key: "home" or "score" (see src/lib/pages.js)
+const PAGE = { home: EGComfortWebsite, score: ScorePage, lv: LasVegasPage }
+
+// key: "home", "score" or "lv" (see src/lib/pages.js)
 export function render(key = 'home') {
-  return renderToString(key === 'score' ? <ScorePage /> : <EGComfortWebsite />)
+  const Page = PAGE[key] || EGComfortWebsite
+  return renderToString(<Page />)
 }
