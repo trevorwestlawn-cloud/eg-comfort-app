@@ -155,7 +155,7 @@ eg-comfort-app/
 Edit `src/config/config.js`:
 ```javascript
 packages: {
-  coreSeal: { price: 3000 },      // Change this
+  coreSeal: { price: 3250 },      // Change this
   performance: { price: 4198 },   // Or this
   ultimate: { price: 6995 }       // Or this
 }

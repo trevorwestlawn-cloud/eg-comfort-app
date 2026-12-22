@@ -189,7 +189,7 @@ Update in components' CSS files:
 ```javascript
 // In src/config/config.js
 packages: {
-  coreSeal: { price: 3000 },    // Change this
+  coreSeal: { price: 3250 },    // Change this
   performance: { price: 4198 }, // Change this
   ultimate: { price: 6995 }     // Change this
 }

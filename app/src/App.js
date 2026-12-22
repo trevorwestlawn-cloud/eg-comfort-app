@@ -56,7 +56,7 @@ const CONFIG = {
     coreSeal: {
       id: "coreSeal",
       name: "EG Comfort Core Seal",
-      priceBySystem: { 1: 2250, 2: 3000, 3: 3500 },
+      priceBySystem: { 1: 3250, 2: 3750, 3: 4250 },
       priceIncrement: 500,
       baseSystems: 3,
       badge: "Assessment + Seal",
@@ -72,7 +72,7 @@ const CONFIG = {
     performance: {
       id: "performance",
       name: "EG Comfort Performance",
-      priceBySystem: { 1: 3250, 2: 4000, 3: 4500 },
+      priceBySystem: { 1: 4250, 2: 4750, 3: 5250 },
       priceIncrement: 500,
       baseSystems: 3,
       badge: "Most Popular",
@@ -989,8 +989,8 @@ function subtotalPrice(pid, addons, sys) { return getBasePrice(pid, sys) + addon
 // Catalog of everything a rep can add to an order (duct-focused)
 var ORDER_CATALOG = [
   // Packages
-  { id: "pkg_coreSeal",    type: "package", label: "Core Seal Package (2-system default)",     unitPrice: 3000, category: "Packages",  defaultQty: 1, note: "1sys $2,250 / 2sys $3,000 / 3sys $3,500 / +$500 per additional" },
-  { id: "pkg_performance", type: "package", label: "Performance Package (2-system default)",   unitPrice: 4000, category: "Packages",  defaultQty: 1, note: "Core Seal + cleaning. 1sys $3,250 / 2sys $4,000 / 3sys $4,500 / +$500" },
+  { id: "pkg_coreSeal",    type: "package", label: "Core Seal Package (2-system default)",     unitPrice: 3750, category: "Packages",  defaultQty: 1, note: "1sys $3,250 / 2sys $3,750 / 3sys $4,250 / +$500 per additional" },
+  { id: "pkg_performance", type: "package", label: "Performance Package (2-system default)",   unitPrice: 4750, category: "Packages",  defaultQty: 1, note: "Core Seal + cleaning. 1sys $4,250 / 2sys $4,750 / 3sys $5,250 / +$500" },
   // Duct Services (add-on)
   { id: "ao_ductClean",    type: "addon",   label: "Duct Cleaning",                  unitPrice: 799,  category: "Add-Ons",   defaultQty: 1, note: "Adjust qty for multiple systems" },
   // Service
