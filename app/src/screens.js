@@ -1,0 +1,532 @@
+import { useEffect, useState } from "react";
+import { SecTitle, fmt } from "./ui";
+import { PRICE_FIRST, PRICE_EXTRA, SYSTEM_CHOICES, sealingPrice, systemsLabel } from "./salesModel";
+import { savePhoto, loadPhoto, deletePhoto } from "./photoStore";
+import { findProperty, createEstimate } from "./api";
+import {
+  QUESTIONS, HOW_LONG, GOALS, STATIONS, foundIn, stationDone, whatWeHeard, homeScore, lossEstimate,
+  buildPlan, planTotal, priceGaps, lineItems, visitNotes, familySummary, earliestSealDate, todoFor,
+} from "./visit";
+
+// ---------------------------------------------------------------------------
+// Small building blocks
+// ---------------------------------------------------------------------------
+const Chip = ({ on, onClick, children }) => (
+  <button type="button" className={"chip" + (on ? " on" : "")} aria-pressed={Boolean(on)} onClick={onClick}>{children}</button>
+);
+
+function Field({ label, value, onChange, type = "text", hint, ...rest }) {
+  const id = "f-" + label.toLowerCase().replace(/[^a-z]+/g, "-");
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type={type} value={value == null ? "" : value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      {hint && <div className="muted" style={{ marginTop: 4 }}>{hint}</div>}
+    </div>
+  );
+}
+
+const Check = ({ on, onChange, children }) => (
+  <label className="check"><input type="checkbox" checked={Boolean(on)} onChange={(e) => onChange(e.target.checked)} /><span>{children}</span></label>
+);
+
+function Photo({ photo, alt }) {
+  const [url, setUrl] = useState(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let live = true, made;
+    loadPhoto(photo.id).then((blob) => {
+      if (!live) return;
+      if (!blob) { setMissing(true); return; }
+      made = URL.createObjectURL(blob); setUrl(made);
+    }).catch(() => live && setMissing(true));
+    return () => { live = false; if (made) URL.revokeObjectURL(made); };
+  }, [photo.id]);
+  if (missing) return <div className="muted" style={{ padding: 10 }}>Photo is no longer on this device</div>;
+  return url ? <img src={url} alt={alt} /> : null;
+}
+
+function PhotoStrip({ visit, update, station }) {
+  const [state, setState] = useState({ busy: false, error: "" });
+  const mine = visit.photos.filter((p) => p.station === station.id);
+  async function add(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    setState({ busy: true, error: "" });
+    let error = "";
+    for (const file of files) {
+      try {
+        const id = await savePhoto(file);
+        update((v) => ({ photos: [...v.photos, { id, station: station.id }] }));
+      } catch (err) { error = (err && err.message) || "This photo could not be saved. Check the free space on this device."; }
+    }
+    setState({ busy: false, error });
+  }
+  function remove(id) {
+    if (!window.confirm("Delete this photo?")) return;
+    update((v) => ({ photos: v.photos.filter((p) => p.id !== id) }));
+    deletePhoto(id).catch(() => {});
+  }
+  return (
+    <>
+      <div className="photos">
+        {mine.map((p, i) => (
+          <div className="photo" key={p.id}>
+            <Photo photo={p} alt={station.title + " photo " + (i + 1)} />
+            <button type="button" aria-label={"Delete " + station.title + " photo " + (i + 1)} onClick={() => remove(p.id)}>×</button>
+          </div>
+        ))}
+        <label className="photo-add">
+          {state.busy ? "Saving…" : mine.length ? "Take another" : "Take photo"}
+          <input type="file" accept="image/*" capture="environment" disabled={state.busy} aria-label={"Take photo: " + station.photo} onChange={add} />
+        </label>
+        <label className="photo-add" style={{ background: "#fff", borderColor: "#CFCBC4", color: "#4A4A4A" }}>
+          From library
+          <input type="file" accept="image/*" multiple disabled={state.busy} aria-label={"Choose from library: " + station.photo} onChange={add} />
+        </label>
+      </div>
+      {state.error && <div className="alert" role="alert">{state.error}</div>}
+    </>
+  );
+}
+
+function SystemCount({ visit, update }) {
+  return (
+    <>
+      <div className="chips">
+        {SYSTEM_CHOICES.map((n) => <Chip key={n} on={visit.systemCount === n} onClick={() => update({ systemCount: n })}>{systemsLabel(n)}</Chip>)}
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+export function StartScreen({ onStart }) {
+  const [advisor, setAdvisor] = useState(() => { try { return localStorage.getItem("eg-advisor") || ""; } catch { return ""; } });
+  const start = (role) => {
+    try { localStorage.setItem("eg-advisor", advisor.trim()); } catch { /* private mode */ }
+    onStart(role, advisor.trim());
+  };
+  return (
+    <div>
+      <img src={process.env.PUBLIC_URL + "/logo.webp"} alt="EG Comfort" width="96" height="96" style={{ display: "block", marginBottom: 20 }} />
+      <SecTitle sub="Listen, look, show them what you found, and agree on a plan.">Start a home visit</SecTitle>
+      <div className="panel"><Field label="Your name" value={advisor} onChange={setAdvisor} autoComplete="name" /></div>
+      <div className="grid2">
+        <div className="panel">
+          <p className="q">I'm setting the appointment</p>
+          <p className="muted" style={{ marginBottom: 16 }}>Learn what's wrong, take the photos and book the home energy advisor.</p>
+          <button className="btn dark" onClick={() => start("setter")}>Start as setter</button>
+        </div>
+        <div className="panel">
+          <p className="q">I'm the home energy advisor</p>
+          <p className="muted" style={{ marginBottom: 16 }}>Walk the home, build the plan with the family and agree on next steps.</p>
+          <button className="btn primary" onClick={() => start("closer")}>Start as advisor</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 1. The home
+// ---------------------------------------------------------------------------
+export function HomeScreen({ visit, update }) {
+  const [lookup, setLookup] = useState({ busy: false, msg: "", ok: false });
+  const set = (key) => (val) => update({ [key]: val });
+  async function find() {
+    setLookup({ busy: true, msg: "", ok: false });
+    try {
+      const d = await findProperty(visit.address);
+      const name = (d.customerName || "").split(" ");
+      update((v) => ({
+        squareFeet: d.squareFeet || v.squareFeet, yearBuilt: d.yearBuilt || v.yearBuilt,
+        hcpCustomerId: d.customerId || null,
+        customerFirstName: v.customerFirstName || name[0] || "", customerLastName: v.customerLastName || name.slice(1).join(" "),
+        customerEmail: v.customerEmail || d.email || "", customerPhone: v.customerPhone || d.phone || "",
+      }));
+      setLookup({ busy: false, ok: true, msg: "Found in Housecall Pro. Check the details with the family." });
+    } catch (e) { setLookup({ busy: false, ok: false, msg: e.message }); }
+  }
+  return (
+    <div>
+      <SecTitle sub="Confirm these with the family before you walk the home.">Let's start with your home</SecTitle>
+      <div className="panel">
+        <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 14 }}>
+          <div style={{ flex: "1 1 240px" }}><Field label="Street address" value={visit.address} onChange={(address) => update({ address, hcpCustomerId: null })} /></div>
+          <button className="btn" disabled={!visit.address.trim() || lookup.busy} onClick={find}>{lookup.busy ? "Looking…" : "Look up"}</button>
+        </div>
+        {lookup.msg && <div className={lookup.ok ? "ok" : "alert"} role="status">{lookup.msg}</div>}
+        <div className="grid2">
+          <Field label="City" value={visit.city} onChange={set("city")} />
+          <Field label="ZIP" value={visit.zip} onChange={set("zip")} inputMode="numeric" />
+          <Field label="First name" value={visit.customerFirstName} onChange={set("customerFirstName")} />
+          <Field label="Last name" value={visit.customerLastName} onChange={set("customerLastName")} />
+          <Field label="Phone" type="tel" value={visit.customerPhone} onChange={set("customerPhone")} />
+          <Field label="Email" type="email" value={visit.customerEmail} onChange={set("customerEmail")} />
+        </div>
+      </div>
+      <div className="panel">
+        <p className="q">About the home</p>
+        <div className="grid2">
+          <Field label="Square feet" inputMode="numeric" value={visit.squareFeet} onChange={set("squareFeet")} />
+          <Field label="Year built" inputMode="numeric" value={visit.yearBuilt} onChange={set("yearBuilt")} />
+          <Field label="Average electric bill, per month" type="number" min="0" inputMode="decimal" value={visit.electricBill} onChange={set("electricBill")} hint="Optional. Ask to see a bill." />
+          <Field label="Average gas bill, per month" type="number" min="0" inputMode="decimal" value={visit.gasBill} onChange={set("gasBill")} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 2. Listen
+// ---------------------------------------------------------------------------
+export function DiscoverScreen({ visit, update }) {
+  const answer = (key, val) => update((v) => ({ answers: { ...v.answers, [key]: v.answers[key] === val ? undefined : val } }));
+  return (
+    <div>
+      <SecTitle sub="Tell us what it's like to live here.">What's bothering you about your home?</SecTitle>
+      {QUESTIONS.map((q) => (
+        <div className="panel" key={q.key}>
+          <p className="q">{q.ask}</p>
+          <div className="chips">{q.options.map(([v, l]) => <Chip key={v} on={visit.answers[q.key] === v} onClick={() => answer(q.key, v)}>{l}</Chip>)}</div>
+          {q.key === "comfort" && (visit.answers.comfort === "some" || visit.answers.comfort === "major") && (
+            <div className="grid2" style={{ marginTop: 14 }}>
+              <Field label="Which rooms, and when?" value={visit.rooms} onChange={(rooms) => update({ rooms })} placeholder="Upstairs bedroom, summer afternoons" />
+              <Field label="What have you already tried?" value={visit.tried} onChange={(tried) => update({ tried })} />
+            </div>
+          )}
+        </div>
+      ))}
+      <div className="panel">
+        <p className="q">How long has it been like this?</p>
+        <div className="chips">{HOW_LONG.map((h) => <Chip key={h} on={visit.howLong === h} onClick={() => update({ howLong: h })}>{h}</Chip>)}</div>
+      </div>
+      <div className="panel">
+        <p className="q">If we could fix one thing, what matters most?</p>
+        <div className="chips">{GOALS.map((g) => <Chip key={g} on={visit.goal === g} onClick={() => update({ goal: g })}>{g}</Chip>)}</div>
+      </div>
+      <div className="panel">
+        <p className="q">Is everyone who'd be part of this decision here?</p>
+        <div className="chips">
+          <Chip on={visit.everyoneHere === true} onClick={() => update({ everyoneHere: true })}>Yes, we're all here</Chip>
+          <Chip on={visit.everyoneHere === false} onClick={() => update({ everyoneHere: false })}>Someone's missing</Chip>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 3. Look: guided home walk with photos
+// ---------------------------------------------------------------------------
+export function WalkScreen({ visit, update }) {
+  const firstOpen = STATIONS.find((s) => !stationDone(visit, s.id));
+  const [open, setOpen] = useState((firstOpen || STATIONS[0]).id);
+  const index = STATIONS.findIndex((s) => s.id === open);
+  const st = STATIONS[index];
+  const toggle = (id) => update((v) => ({ findings: { ...v.findings, [id]: !v.findings[id] } }));
+  function finish(how) {
+    update((v) => ({ checked: { ...v.checked, [st.id]: how } }));
+    const next = STATIONS.slice(index + 1).concat(STATIONS.slice(0, index)).find((s) => !stationDone(visit, s.id));
+    if (next) { setOpen(next.id); window.scrollTo(0, 0); }
+  }
+  const photos = visit.photos.filter((p) => p.station === st.id).length;
+  const status = visit.checked[st.id];
+  return (
+    <div>
+      <SecTitle sub="Five stops. Take a photo at each one and mark only what you can see.">Let's walk through your home</SecTitle>
+      <div className="chips" style={{ marginBottom: 16 }}>
+        {STATIONS.map((s, i) => (
+          <Chip key={s.id} on={s.id === open} onClick={() => setOpen(s.id)}>
+            {visit.checked[s.id] === "skipped" ? "– " : stationDone(visit, s.id) ? "✓ " : (i + 1) + ". "}{s.title}
+          </Chip>
+        ))}
+      </div>
+      <div className="panel" key={st.id}>
+        <p className="q" style={{ fontSize: 20 }}>{st.title}</p>
+        <p style={{ fontSize: 16, lineHeight: 1.55, marginBottom: 6 }}>{st.look}</p>
+        <p className="muted">Photo: {st.photo}</p>
+        <PhotoStrip visit={visit} update={update} station={st} />
+        {st.systems && (<div style={{ marginBottom: 16 }}><p className="q">How many AC systems does the home have?</p><SystemCount visit={visit} update={update} /></div>)}
+        {st.findings.length > 0 && (
+          <>
+            <p className="q">What do you see?</p>
+            <div className="chips">{st.findings.map((f) => <Chip key={f.id} on={visit.findings[f.id]} onClick={() => toggle(f.id)}>{visit.findings[f.id] ? "✓ " : ""}{f.label}</Chip>)}</div>
+          </>
+        )}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 20 }}>
+          <button className="btn primary" disabled={st.systems && !visit.systemCount} onClick={() => finish("done")}>
+            {status === "done" ? "Checked" : photos ? "Done, next stop" : "Done without a photo"}
+          </button>
+          {st.skippable && <button className="btn" onClick={() => finish("skipped")}>{status === "skipped" ? "Skipped: not safe to enter" : "Skip: not safe to enter"}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. What we found
+// ---------------------------------------------------------------------------
+export function FindingsScreen({ visit, update }) {
+  const heard = whatWeHeard(visit), found = foundIn(visit), score = homeScore(visit), loss = lossEstimate(visit), plan = buildPlan(visit);
+  const stations = STATIONS.filter((s) => found.some((f) => f.station === s.id) || visit.photos.some((p) => p.station === s.id));
+  return (
+    <div>
+      <SecTitle sub="What you told us, next to what we saw in your home today.">{visit.customerLastName ? "The " + visit.customerLastName + " home" : "Your home"}</SecTitle>
+      <div className="panel">
+        <p className="q">What you told us</p>
+        {heard.length ? <ul style={{ paddingLeft: 20, fontSize: 16, lineHeight: 1.8 }}>{heard.map((h) => <li key={h}>{h}</li>)}</ul> : <p className="muted">No problems noted yet.</p>}
+        {(visit.goal || visit.howLong) && <p style={{ marginTop: 10, fontSize: 16 }}>{visit.goal && <>Matters most: <b>{visit.goal.toLowerCase()}</b>. </>}{visit.howLong && <>Going on: {visit.howLong.toLowerCase()}.</>}</p>}
+      </div>
+      {stations.map((s) => {
+        const photos = visit.photos.filter((p) => p.station === s.id), mine = found.filter((f) => f.station === s.id);
+        return (
+          <div className="panel" key={s.id}>
+            <p className="q">{s.title}</p>
+            <div className={"finding" + (photos.length ? " with-photo" : "")}>
+              {photos.length > 0 && <div style={{ display: "grid", gap: 8 }}>{photos.map((p, i) => <div className="finding-photo" key={p.id}><Photo photo={p} alt={s.title + " photo " + (i + 1)} /></div>)}</div>}
+              <div>
+                {mine.map((f) => <div key={f.id} style={{ marginBottom: 14 }}><p style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{f.label}</p><p className="muted">{f.means}</p></div>)}
+                {!mine.length && <p className="muted">Nothing of concern noted here.</p>}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {(score != null || loss) && (
+        <div className="grid2">
+          {score != null && <div className="panel"><p className="q">Home score</p><p style={{ fontSize: 34, fontWeight: 800 }}>{score}<span style={{ fontSize: 16, fontWeight: 400 }}> out of 100</span></p><p className="muted">From your answers, not a measurement. Higher is better.</p></div>}
+          {loss && plan.fit !== "weak" && <div className="panel"><p className="q">What leaky ducts may cost you</p><p style={{ fontSize: 34, fontWeight: 800 }}>{fmt(loss.low)}–{fmt(loss.high)}<span style={{ fontSize: 16, fontWeight: 400 }}> a year</span></p><p className="muted">A rough estimate, not a promise of savings. It assumes half your bills go to heating and cooling and never goes above ENERGY STAR's "as much as 20%" for sealing and insulating ducts.</p></div>}
+        </div>
+      )}
+      <div className="panel">
+        <p className="q">What this means</p>
+        <p style={{ fontSize: 16, lineHeight: 1.6 }}>{FIT_COPY[plan.fit]}</p>
+        {plan.repair && <p style={{ fontSize: 16, lineHeight: 1.6, marginTop: 8 }}>One duct needs a repair before anything is sealed.</p>}
+      </div>
+      {!visit.systemCount && <div className="panel"><p className="q">How many AC systems does the home have?</p><SystemCount visit={visit} update={update} /></div>}
+    </div>
+  );
+}
+
+const FIT_COPY = {
+  strong: "What you feel and what we saw point the same way: leaky ducts look like part of the problem. The test on sealing day measures exactly how much they leak.",
+  possible: "There are signs that leaky ducts could be part of this. The test before sealing measures how much they leak.",
+  weak: "We don't see much that points to your ducts. Sealing may not be what your home needs right now.",
+  unknown: "Answer a few more questions and finish the walk to see what this means.",
+};
+
+// ---------------------------------------------------------------------------
+// 7. Your plan and price
+// ---------------------------------------------------------------------------
+function Extra({ name, title, visit, update, suggested, on }) {
+  const label = title + " quote ($)";
+  return (
+    <div style={{ borderTop: "1px solid #E2DFDA", paddingTop: 10, marginTop: 10 }}>
+      <Check on={on} onChange={(v) => update((p) => ({ [name]: { ...p[name], on: v } }))}>{title}{suggested ? " (suggested by what you saw)" : ""}</Check>
+      {on && <Field label={label} type="number" min="0" inputMode="decimal" value={visit[name].price} onChange={(price) => update((p) => ({ [name]: { ...p[name], price } }))} />}
+    </div>
+  );
+}
+
+export function SolutionScreen({ visit, update }) {
+  const plan = buildPlan(visit), gaps = priceGaps(visit), heard = whatWeHeard(visit);
+  const [edit, setEdit] = useState(false);
+  return (
+    <div>
+      <SecTitle sub={heard.length ? "Built around what you told us: " + heard.join("; ").toLowerCase() + "." : "Built from what we saw today."}>Your plan</SecTitle>
+      {plan.fit === "weak" && <div className="alert">Nothing here points clearly to the ducts. Tell the family that. Only go ahead if they still want sealing after hearing it.</div>}
+      <div className="panel">
+        {plan.steps.map((s, i) => (
+          <div className="plan-row" key={s.id}>
+            <div className="plan-n">{i + 1}</div>
+            <div style={{ flex: 1 }}>
+              <p style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{s.title}{s.id === "sealing" && visit.systemCount ? ", " + systemsLabel(visit.systemCount) : ""}</p>
+              <p className="muted">{s.detail}</p>
+              {s.id === "sealing" && visit.systemCount > 1 && visit.systemCount < 5 && <p className="muted">{fmt(PRICE_FIRST)} for the first system, {fmt(PRICE_EXTRA)} for each additional.</p>}
+            </div>
+            <b style={{ fontSize: 18, whiteSpace: "nowrap" }}>{s.id === "repair" ? "By others" : s.price ? fmt(s.price) : "To quote"}</b>
+          </div>
+        ))}
+        <div className="total">
+          <span style={{ fontSize: 17 }}>{plan.repair ? "Total with EG Comfort, not including the repair" : "Total"}</span>
+          <b>{gaps.length ? "Not final" : fmt(planTotal(visit))}</b>
+        </div>
+        {!gaps.length && <p className="muted" style={{ marginTop: 8 }}>The price we confirm with you today is the price you pay EG Comfort for this plan. Any extra work is quoted first.</p>}
+      </div>
+      {gaps.length > 0 && <div className="alert"><b>Before you give a price:</b><ul style={{ paddingLeft: 18 }}>{gaps.map((g) => <li key={g}>{g}</li>)}</ul></div>}
+      <button className="btn small" aria-expanded={edit || gaps.length > 0} onClick={() => setEdit((e) => !e)}>{edit ? "Hide plan details" : "Change the plan"}</button>
+      {(edit || gaps.length > 0) && (
+        <div className="panel" style={{ marginTop: 14 }}>
+          <p className="q">AC systems</p>
+          <SystemCount visit={visit} update={update} />
+          {visit.systemCount >= 5 && <div style={{ marginTop: 14 }}><Field label="Confirmed sealing price ($)" type="number" min={sealingPrice(5)} inputMode="decimal" value={visit.finalPrice} onChange={(finalPrice) => update({ finalPrice })} hint={"Starts at " + fmt(sealingPrice(5)) + " for 5 systems, plus " + fmt(PRICE_EXTRA) + " for each one after that."} /></div>}
+          <div style={{ height: 14 }} />
+          <Extra name="cleaning" title="Duct cleaning" visit={visit} update={update} suggested={plan.suggestCleaning} on={plan.cleaning} />
+          <Extra name="insulation" title="Attic insulation" visit={visit} update={update} suggested={plan.suggestInsulation} on={plan.insulation} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sending and sharing (used by the setter hand-off and the decision)
+// ---------------------------------------------------------------------------
+function SendAndShare({ visit, update, blockers }) {
+  const [send, setSend] = useState({ busy: false, error: "" });
+  const [note, setNote] = useState("");
+  const canSend = visit.outcome !== "notfit";
+
+  async function toHousecall() {
+    if (visit.sent && !window.confirm("This visit was already sent. Sending again creates a second estimate. Continue?")) return;
+    setSend({ busy: true, error: "" });
+    try {
+      const r = await createEstimate({
+        customer: {
+          customerId: visit.hcpCustomerId, firstName: visit.customerFirstName.trim(), lastName: visit.customerLastName.trim(),
+          email: visit.customerEmail, phone: visit.customerPhone, address: visit.address, city: visit.city, state: visit.state, zip: visit.zip,
+        },
+        lineItems: lineItems(visit),
+        notes: visitNotes(visit),
+      });
+      update((v) => ({ sent: { at: Date.now(), id: r.estimateId || null, url: r.estimateUrl || null }, hcpCustomerId: r.customerId || v.hcpCustomerId }));
+      setSend({ busy: false, error: "" });
+    } catch (e) { setSend({ busy: false, error: e.message }); }
+  }
+  async function copy(text, done) {
+    try { await navigator.clipboard.writeText(text); setNote(done); } catch { window.prompt("Copy this text:", text); }
+  }
+  async function shareSummary() {
+    const text = familySummary(visit);
+    if (navigator.share) {
+      try { await navigator.share({ title: "EG Comfort: your home visit", text }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    copy(text, "Summary copied. Paste it into a text or email to the family.");
+  }
+  async function sharePhotos() {
+    const files = [];
+    for (let i = 0; i < visit.photos.length; i++) {
+      const p = visit.photos[i], blob = await loadPhoto(p.id).catch(() => null);
+      if (blob) files.push(new File([blob], (i + 1) + "-" + p.station + ".jpg", { type: "image/jpeg" }));
+    }
+    if (!files.length) { setNote("No photos were found on this device."); return; }
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); setNote("Photos shared."); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    files.forEach((f) => { const a = document.createElement("a"), url = URL.createObjectURL(f); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });
+    setNote("Photos saved to this device's downloads.");
+  }
+
+  return (
+    <div className="panel">
+      <p className="q">Finish the visit</p>
+      {canSend && blockers.length > 0 && <div className="alert"><b>Before you send:</b><ul style={{ paddingLeft: 18 }}>{blockers.map((b) => <li key={b}>{b}</li>)}</ul></div>}
+      {visit.sent && <div className="ok" role="status">Sent to Housecall Pro{visit.sent.id ? " (estimate " + visit.sent.id + ")" : ""}. {visit.sent.url && <a href={visit.sent.url} target="_blank" rel="noreferrer">Open the estimate</a>}</div>}
+      {send.error && <div className="alert" role="alert">{send.error} You can still copy the visit notes below.</div>}
+      <div className="chips">
+        {canSend && <button className="btn primary" disabled={send.busy || blockers.length > 0} onClick={toHousecall}>{send.busy ? "Sending…" : visit.sent ? "Send again" : "Send to Housecall Pro"}</button>}
+        <button className="btn" onClick={shareSummary}>Share summary with family</button>
+        {visit.photos.length > 0 && <button className="btn" onClick={sharePhotos}>Share photos ({visit.photos.length})</button>}
+        <button className="btn" onClick={() => copy(visitNotes(visit), "Visit notes copied.")}>Copy visit notes</button>
+      </div>
+      {note && <p className="muted" role="status" style={{ marginTop: 10 }}>{note}</p>}
+      <p className="muted" style={{ marginTop: 12 }}>Photos stay on this device until you share them. Housecall Pro gets the notes and prices, not the photos.</p>
+    </div>
+  );
+}
+
+const nameGap = (v) => (!v.customerFirstName.trim() && !v.customerLastName.trim() ? ["Get the customer's name"] : []);
+
+// ---------------------------------------------------------------------------
+// Setter: book the advisor
+// ---------------------------------------------------------------------------
+export function HandoffScreen({ visit, update }) {
+  const blockers = [...nameGap(visit), ...(!visit.systemCount ? ["Confirm how many AC systems the home has"] : visit.systemCount >= 5 ? priceGaps({ ...visit, cleaning: { on: false }, insulation: { on: false } }) : []), ...todoFor(visit, "handoff")];
+  // The advisor quotes extras, so the setter's estimate carries sealing only.
+  const sealingOnly = { ...visit, cleaning: { on: false, price: "" }, insulation: { on: false, price: "" } };
+  return (
+    <div>
+      <SecTitle sub="Your home energy advisor brings your photos, goes over what we found, and gives you a plan and a price.">Let's set your next visit</SecTitle>
+      <div className="panel">
+        <Field label="Day and time" type="datetime-local" value={visit.followUpAt} onChange={(followUpAt) => update({ followUpAt })} />
+        <div style={{ height: 14 }} />
+        <p className="q">Will everyone who decides be there?</p>
+        <div className="chips">
+          <Chip on={visit.everyoneHere === true} onClick={() => update({ everyoneHere: true })}>Yes</Chip>
+          <Chip on={visit.everyoneHere === false} onClick={() => update({ everyoneHere: false })}>Not yet</Chip>
+        </div>
+        <div style={{ height: 14 }} />
+        <Field label={visit.everyoneHere === false ? "Who else needs to be there?" : "Notes for the advisor"} value={visit.followUpReason} onChange={(followUpReason) => update({ followUpReason })} />
+        <p className="muted" style={{ marginTop: 12 }}>So there are no surprises: sealing is {fmt(PRICE_FIRST)} for the first AC system and {fmt(PRICE_EXTRA)} for each additional system in the same home.</p>
+      </div>
+      {visit.systemCount >= 5 && <div className="panel"><Field label="Confirmed sealing price ($)" type="number" inputMode="decimal" value={visit.finalPrice} onChange={(finalPrice) => update({ finalPrice })} hint={"At least " + fmt(sealingPrice(5)) + "."} /></div>}
+      <SendAndShare visit={sealingOnly} update={update} blockers={blockers} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Advisor: decide
+// ---------------------------------------------------------------------------
+export function DecideScreen({ visit, update }) {
+  const plan = buildPlan(visit), gaps = priceGaps(visit), earliest = earliestSealDate();
+  const blockers = [...nameGap(visit), ...gaps, ...todoFor(visit, "decide")];
+  return (
+    <div>
+      <SecTitle sub={visit.goal ? "You said this matters most: " + visit.goal.toLowerCase() + "." : ""}>Shall we go ahead?</SecTitle>
+      <div className="panel">
+        <div className="total" style={{ paddingTop: 0 }}><span style={{ fontSize: 17 }}>{plan.steps.filter((s) => s.id !== "repair").map((s) => s.title).join(" + ")}</span><b>{gaps.length ? "Not final" : fmt(planTotal(visit))}</b></div>
+      </div>
+      <div className="chips" style={{ marginBottom: 14 }}>
+        <Chip on={visit.outcome === "sold"} onClick={() => update({ outcome: "sold" })}>Yes, let's do it</Chip>
+        <Chip on={visit.outcome === "followup"} onClick={() => update({ outcome: "followup" })}>We need more time</Chip>
+        <Chip on={visit.outcome === "notfit"} onClick={() => update({ outcome: "notfit" })}>Not for us</Chip>
+      </div>
+
+      {visit.outcome === "sold" && (
+        <>
+          <div className="panel">
+            <p className="q">How would you like to pay?</p>
+            <div className="chips">
+              <Chip on={visit.payment === "full"} onClick={() => update({ payment: "full" })}>Pay in full</Chip>
+              <Chip on={visit.payment === "monthly"} onClick={() => update({ payment: "monthly" })}>Ask about monthly payments</Chip>
+            </div>
+            {visit.payment === "monthly" && <p className="muted" style={{ marginTop: 10 }}>We'll send you the lender's actual terms before you commit to financing. We can't quote a monthly payment today.</p>}
+          </div>
+          <div className="panel">
+            <p className="q">Your sealing day</p>
+            {plan.repair ? <p className="muted">We set the date once the duct repair is finished.</p>
+              : <Field label="Preferred date" type="date" min={earliest} value={visit.sealDate} onChange={(sealDate) => update({ sealDate })} hint="Starts after a three-business-day cancellation period. Federal holidays don't count as business days, so allow extra time around them. We confirm the date with the technicians." />}
+            {visit.sealDate && visit.sealDate < earliest && !plan.repair && <div className="alert" style={{ marginTop: 10 }}>That date falls inside the cancellation period. Pick a later one.</div>}
+          </div>
+          <div className="panel">
+            <p className="q">Paperwork</p>
+            <Check on={visit.agreementSigned} onChange={(agreementSigned) => update({ agreementSigned })}>The written agreement is signed and the family has a copy</Check>
+            <Check on={visit.cancelNotice} onChange={(cancelNotice) => update({ cancelNotice })}>The family has the written cancellation notice, and we explained their right to cancel</Check>
+            <p className="muted">This app records that it was done. It is not the agreement.</p>
+          </div>
+        </>
+      )}
+      {visit.outcome === "followup" && (
+        <div className="panel">
+          <p className="q">When should we talk next?</p>
+          <div className="grid2">
+            <Field label="Day and time" type="datetime-local" value={visit.followUpAt} onChange={(followUpAt) => update({ followUpAt })} />
+            <Field label="What's still open?" value={visit.followUpReason} onChange={(followUpReason) => update({ followUpReason })} />
+          </div>
+        </div>
+      )}
+      {visit.outcome === "notfit" && (
+        <div className="panel"><p style={{ fontSize: 16, lineHeight: 1.6, marginBottom: 14 }}>That's completely fine. The photos and what we found are yours to keep.</p><Field label="Reason (for our notes)" value={visit.followUpReason} onChange={(followUpReason) => update({ followUpReason })} /></div>
+      )}
+      {visit.outcome && <SendAndShare visit={visit} update={update} blockers={[...blockers, ...(visit.outcome === "sold" && visit.sealDate && visit.sealDate < earliest && !plan.repair ? ["Move the sealing date past the cancellation period"] : [])]} />}
+    </div>
+  );
+}

@@ -1,0 +1,356 @@
+// The visit: one plain object holding everything learned in the home, plus the
+// rules that turn it into a plan. No React here, so visit.test.js can run it.
+import { PRICE_FIRST, PRICE_EXTRA, sealingPrice, systemsLabel, estimateLoss } from "./salesModel";
+import { calculateEfficiencyScore } from "./score";
+
+export const SCORE_KEYS = ["comfort", "airflow", "bills", "runtime", "dust"];
+
+export function newVisit() {
+  return {
+    role: null, // "setter" | "closer"
+    step: 0,
+    advisor: "",
+    customerFirstName: "", customerLastName: "", customerEmail: "", customerPhone: "",
+    address: "", city: "", state: "TX", zip: "", hcpCustomerId: null,
+    squareFeet: "", yearBuilt: "", hasPool: false, systemCount: null,
+    electricBill: "", gasBill: "",
+    answers: {},
+    rooms: "", howLong: "", tried: "", goal: "", everyoneHere: null,
+    findings: {}, photos: [], checked: {},
+    cleaning: { on: null, price: "" }, insulation: { on: null, price: "" }, finalPrice: "",
+    payment: null, // "full" | "monthly"
+    concerns: {},
+    outcome: null, // "sold" | "followup" | "notfit"
+    agreementSigned: false, cancelNotice: false,
+    sealDate: "", followUpAt: "", followUpReason: "",
+    sent: null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Discovery questions
+// ---------------------------------------------------------------------------
+export const QUESTIONS = [
+  { key: "comfort", ask: "Are there rooms that are never comfortable?", options: [["fine", "No, all good"], ["some", "One or two"], ["major", "Several"]] },
+  { key: "airflow", ask: "How is the air coming out of the vents?", options: [["fine", "Strong everywhere"], ["weak", "Weak in some rooms"], ["veryWeak", "Very weak"]] },
+  { key: "bills", ask: "How do your energy bills feel?", options: [["normal", "About right"], ["slightly", "A bit high"], ["much", "Much too high"]] },
+  { key: "runtime", ask: "How often does the system run?", options: [["normal", "Normal"], ["long", "Long stretches"], ["neverOff", "Almost never stops"]] },
+  { key: "dust", ask: "How quickly does dust come back?", options: [["none", "Not a problem"], ["some", "Within a week"], ["severe", "Within a day or two"]] },
+  { key: "hvacAge", ask: "How old is the HVAC equipment?", options: [["under5", "Under 5 years"], ["5to10", "5 to 10"], ["10plus", "Over 10"], ["unsure", "Not sure"]] },
+  { key: "sealedBefore", ask: "Have the ducts ever been sealed?", options: [["no", "No"], ["yes", "Yes"], ["unsure", "Not sure"]] },
+];
+
+export const HOW_LONG = ["Since we moved in", "A few years", "Just this season"];
+export const GOALS = ["Comfortable rooms", "Lower bills", "Less dust", "Avoid replacing the system too soon"];
+
+// ---------------------------------------------------------------------------
+// Home walk: where to go, what to look for, what to say, what to photograph
+// `effect` drives the plan: leak | dust | repair | insulation
+// ---------------------------------------------------------------------------
+export const STATIONS = [
+  {
+    id: "rooms", title: "Problem rooms", photo: "The vent in the room that bothers them most",
+    why: "Start where they feel it. Ask them to show you the room.",
+    say: "Show me the room that bothers you most. When is it at its worst?",
+    look: "Feel the airflow at the vent and compare it with a comfortable room. Look for dust lines on the ceiling around the vent.",
+    findings: [
+      { id: "weakVent", label: "Weak airflow at the vent", effect: "leak", means: "Less air is reaching this room than others. Leaks in the ducts are one common reason; duct size and layout are others." },
+      { id: "dustLines", label: "Dust streaks around the vent", effect: "leak", means: "Dust collects where air slips past the edge of the vent box." },
+    ],
+  },
+  {
+    id: "returnGrille", title: "Return and filter", photo: "The return grille where the filter goes",
+    why: "The return is the easiest place for the family to see dust for themselves.",
+    say: "This is where your system breathes in. Let's look at the filter together.",
+    look: "Open the grille. Check the filter and the inside of the return box for dust and open gaps.",
+    findings: [
+      { id: "dirtyFilter", label: "Filter is loaded with dust", effect: "note", means: "A clogged filter restricts airflow by itself. Replace it now, whatever else you decide." },
+      { id: "returnGaps", label: "Open gaps in the return box", effect: "leak", means: "Gaps here can pull dusty air from inside the wall or attic into the system." },
+      { id: "dustyDucts", label: "Heavy dust inside the duct", effect: "dust", means: "The ducts may need cleaning before they are sealed." },
+    ],
+  },
+  {
+    id: "indoorUnit", title: "Indoor unit", photo: "The indoor AC unit and the ducts joined to it",
+    why: "The air pressure is highest next to the unit, so leaks here matter most.",
+    say: "This is where all the air you pay for starts its trip to your rooms.",
+    look: "With the system running, look and feel around the joints where the ducts meet the unit. Don't open the equipment.",
+    findings: [
+      { id: "unitGaps", label: "Air escaping where ducts meet the unit", effect: "leak", means: "Air you paid to heat or cool is escaping before it starts its trip. Gaps in the unit's own cabinet or filter slot are not sealed by Aeroseal." },
+      { id: "oldTape", label: "Old tape or sealant coming loose", effect: "leak", means: "Earlier sealing at these joints is wearing out." },
+    ],
+  },
+  {
+    id: "outdoorLabel", title: "Outdoor units", photo: "The label on each outdoor unit",
+    why: "Count the units. The count sets the price.",
+    say: "I'm counting your systems, because that's all the price depends on.",
+    look: "Photograph each label. It shows the size and age. Confirm the number of systems below.",
+    systems: true,
+    findings: [],
+  },
+  {
+    id: "atticDucts", title: "Attic ducts", photo: "A wide shot of the attic ducts",
+    why: "Most ducts here run through the attic. Bring the photos down so the family can see.",
+    say: "I'll take a look up there and bring you back pictures, so you see exactly what I see.",
+    look: "Only go up if there is safe access, light and a walkway. Never send the homeowner up. If it isn't safe, skip it and say so.",
+    skippable: true,
+    findings: [
+      { id: "crushed", label: "Crushed or badly kinked duct", effect: "repair", means: "Sealing can't fix a crushed duct. It needs a repair first." },
+      { id: "disconnected", label: "Disconnected duct", effect: "repair", means: "Air is going into the attic instead of a room. It has to be reconnected before sealing." },
+      { id: "atticGaps", label: "Visible gaps or loose joints", effect: "leak", means: "Air leaks out here on its way to your rooms. Aeroseal seals gaps up to about 5/8 inch." },
+      { id: "thinInsulation", label: "Thin or patchy attic insulation", effect: "insulation", means: "Topping up insulation can help, after the ducts are sealed." },
+    ],
+  },
+];
+
+const FINDINGS = STATIONS.flatMap((s) => s.findings.map((f) => ({ ...f, station: s.id, stationTitle: s.title })));
+
+export const foundIn = (visit) => FINDINGS.filter((f) => visit.findings[f.id]);
+const has = (visit, effect) => foundIn(visit).some((f) => f.effect === effect);
+export const stationDone = (visit, id) => Boolean(visit.checked[id]);
+
+// ---------------------------------------------------------------------------
+// What the family told us, in their terms
+// ---------------------------------------------------------------------------
+export function whatWeHeard(visit) {
+  const a = visit.answers, out = [];
+  const where = visit.rooms.trim();
+  if (a.comfort === "some" || a.comfort === "major") out.push("Rooms that don't stay comfortable" + (where ? ": " + where : ""));
+  if (a.airflow === "weak" || a.airflow === "veryWeak") out.push("Weak air from the vents");
+  if (a.bills === "slightly" || a.bills === "much") out.push("Energy bills higher than you'd like");
+  if (a.runtime === "long" || a.runtime === "neverOff") out.push("A system that runs a lot");
+  if (a.dust === "some" || a.dust === "severe") out.push("Dust that keeps coming back");
+  return out;
+}
+
+export function homeScore(visit) {
+  const answered = SCORE_KEYS.filter((k) => visit.answers[k]).length;
+  if (answered < 4) return null;
+  // sealedBefore replaces the old "upgrades" question in the score engine
+  const upgrades = visit.answers.sealedBefore === "no" ? "none" : visit.answers.sealedBefore === "yes" ? "recent" : "";
+  return calculateEfficiencyScore({ ...visit.answers, upgrades, yearBuilt: visit.yearBuilt });
+}
+
+export function lossEstimate(visit) {
+  const score = homeScore(visit);
+  return score == null ? null : estimateLoss(visit.electricBill, visit.gasBill, score);
+}
+
+// ---------------------------------------------------------------------------
+// The plan. fit: "strong" | "possible" | "weak" | "unknown"
+// ---------------------------------------------------------------------------
+export function buildPlan(visit) {
+  const heard = whatWeHeard(visit).length;
+  const leaks = foundIn(visit).filter((f) => f.effect === "leak").length;
+  const repair = has(visit, "repair");
+  const known = homeScore(visit) != null || foundIn(visit).length > 0;
+  let fit = !known ? "unknown"
+    : leaks >= 1 && heard >= 2 ? "strong"
+    : leaks >= 1 || heard >= 2 ? "possible"
+    : "weak";
+  if (visit.answers.sealedBefore === "yes" && fit === "strong") fit = "possible";
+
+  const suggestCleaning = has(visit, "dust");
+  const suggestInsulation = has(visit, "insulation");
+  const cleaning = visit.cleaning.on == null ? suggestCleaning : visit.cleaning.on;
+  const insulation = visit.insulation.on == null ? suggestInsulation : visit.insulation.on;
+
+  const steps = [];
+  if (repair) steps.push({ id: "repair", title: "Repair the damaged duct", detail: "Done by a licensed HVAC contractor: yours, or one we refer. Quoted by them. Sealing waits until this is finished." });
+  if (cleaning) steps.push({ id: "cleaning", title: "Clean the ducts", detail: "Before sealing, so the system starts fresh.", price: parseFloat(visit.cleaning.price) || 0 });
+  steps.push({ id: "sealing", title: "Aeroseal® duct sealing", detail: "Aeroseal-certified technicians test, seal from the inside and re-test. You get a written before/after report.", price: sealingTotal(visit) });
+  if (insulation) steps.push({ id: "insulation", title: "Top up attic insulation", detail: "After the ducts are sealed.", price: parseFloat(visit.insulation.price) || 0 });
+
+  return { fit, repair, cleaning, insulation, suggestCleaning, suggestInsulation, steps };
+}
+
+// 5 or more systems needs a price the advisor has confirmed; list price is the floor.
+export function sealingTotal(visit) {
+  if (!visit.systemCount) return 0;
+  if (visit.systemCount >= 5) return parseFloat(visit.finalPrice) || 0;
+  return sealingPrice(visit.systemCount);
+}
+
+export function planTotal(visit) {
+  return buildPlan(visit).steps.reduce((sum, s) => sum + (s.price || 0), 0);
+}
+
+// Things that must be settled before a price can be agreed.
+export function priceGaps(visit) {
+  const plan = buildPlan(visit), gaps = [];
+  if (!visit.systemCount) gaps.push("Confirm how many AC systems the home has");
+  else if (visit.systemCount >= 5 && sealingTotal(visit) < sealingPrice(5)) gaps.push("Enter the confirmed price for 5 or more systems");
+  if (plan.cleaning && !(parseFloat(visit.cleaning.price) > 0)) gaps.push("Enter the duct cleaning quote, or take cleaning out");
+  if (plan.insulation && !(parseFloat(visit.insulation.price) > 0)) gaps.push("Enter the insulation quote, or take insulation out");
+  return gaps;
+}
+
+export function lineItems(visit) {
+  const plan = buildPlan(visit), items = [];
+  plan.steps.forEach((s) => {
+    if (s.id === "sealing") {
+      if (visit.systemCount >= 5) {
+        items.push({ label: "Aeroseal Duct Sealing (5+ systems)", unitPrice: sealingTotal(visit), qty: 1, note: "Before/after testing and written report included. Record the exact system count." });
+      } else {
+        items.push({ label: "Aeroseal Duct Sealing: first system", unitPrice: PRICE_FIRST, qty: 1, note: "Before/after testing and written report included." });
+        if (visit.systemCount > 1) items.push({ label: "Aeroseal Duct Sealing: additional system", unitPrice: PRICE_EXTRA, qty: visit.systemCount - 1, note: "Same home." });
+      }
+    }
+    if (s.id === "cleaning") items.push({ label: "Duct Cleaning", unitPrice: s.price, qty: 1, note: "Before sealing." });
+    if (s.id === "insulation") items.push({ label: "Attic Insulation Upgrade", unitPrice: s.price, qty: 1, note: "After sealing." });
+  });
+  return items;
+}
+
+// ---------------------------------------------------------------------------
+// Steps and coaching. todo() lists what is still missing on each step.
+// ---------------------------------------------------------------------------
+const ALL_STEPS = {
+  home: {
+    label: "The home",
+    todo: (v) => [
+      !v.customerFirstName.trim() && !v.customerLastName.trim() && "Get the customer's name",
+      !v.address.trim() && "Enter the address",
+      !v.customerPhone.trim() && "Get the best phone number",
+    ],
+    coach: { goal: "Settle in, set the agenda and get permission to look around.", say: "Thanks for having me. I'll ask a few questions, walk the house with you and take some photos. Then I'll show you what I found and give you a price. If it isn't right for your home, I'll tell you.", ask: "Is everyone who'd be part of this decision here today?" },
+  },
+  discover: {
+    label: "Listen",
+    todo: (v) => [
+      ...QUESTIONS.filter((q) => SCORE_KEYS.includes(q.key) && !v.answers[q.key]).map((q) => "Ask: " + q.ask),
+      !v.goal && "Find out what matters most to them",
+      v.everyoneHere == null && "Check that every decision-maker is here",
+    ],
+    coach: { goal: "Let them talk. Their words become the reason to act later.", say: "Tell me what it's like living here in the middle of August, and again in January.", ask: "If we could fix just one thing about how this house feels, what would it be?" },
+  },
+  walk: {
+    label: "Look",
+    todo: (v) => STATIONS.filter((s) => !stationDone(v, s.id)).map((s) => "Check: " + s.title),
+    coach: { goal: "Walk it together. Photograph what you see, not what you expect to see.", say: "Come with me. I want you to see what I see.", ask: "Has anyone ever shown you this part of your system?" },
+  },
+  findings: {
+    label: "What we found",
+    todo: (v) => [!v.systemCount && "Confirm how many AC systems the home has"],
+    coach: { goal: "Give their words back to them, then show their own photos. Then stop talking.", say: "Here's what you told me, and here's what we saw together.", ask: "Did I get that right? Which of these bothers you most?" },
+  },
+  how: {
+    label: "How it works",
+    todo: () => [],
+    coach: { goal: "Two minutes, not twenty. Connect it to their problem room.", say: "Technicians seal the leaks from the inside, then test again so you can see what changed.", ask: "Does that make sense for what we saw today?" },
+  },
+  proof: {
+    label: "Our own home",
+    todo: () => [],
+    coach: { goal: "Lead with the measured leakage. Say it's our own home, and don't promise savings.", say: "We sealed our own home before we offered this to anyone: 75% less duct leakage, measured.", ask: "Would you want to see that same report for your ducts?" },
+  },
+  solution: {
+    label: "Your plan",
+    todo: (v) => priceGaps(v),
+    coach: { goal: "Say the price once, plainly, then wait for them to speak.", say: "This is everything it takes, in order. That's the price, and it's the price you pay.", ask: "How does that look to you?" },
+  },
+  decide: {
+    label: "Decide",
+    todo: (v) => [
+      !v.outcome && "Ask for the decision",
+      v.outcome === "sold" && !v.payment && "Choose how they want to pay",
+      v.outcome === "sold" && !v.agreementSigned && "Get the written agreement signed",
+      v.outcome === "sold" && !v.cancelNotice && "Give and explain the cancellation notice",
+      v.outcome === "followup" && !v.followUpAt && "Set a day and time for the next conversation",
+    ],
+    coach: { goal: "Ask, then be quiet. If it's a no for now, leave with a day and time.", say: "You told me what you wanted fixed. This is how we fix it.", ask: "Shall we get your sealing day on the calendar?" },
+  },
+  handoff: {
+    label: "Book the advisor",
+    todo: (v) => [
+      !v.followUpAt && "Book the advisor's visit",
+      v.everyoneHere === false && !v.followUpReason.trim() && "Note who else needs to be there",
+    ],
+    coach: { goal: "Your win is a booked time with everyone there. Don't try to close.", say: "I've got everything our home energy advisor needs. They'll bring your photos and your plan.", ask: "When are you all home together this week?" },
+  },
+};
+
+export const FLOWS = {
+  setter: ["home", "discover", "walk", "findings", "handoff"],
+  closer: ["home", "discover", "walk", "findings", "how", "proof", "solution", "decide"],
+};
+
+export const stepInfo = (id) => ALL_STEPS[id];
+export const todoFor = (visit, id) => ALL_STEPS[id].todo(visit).filter(Boolean);
+
+// ---------------------------------------------------------------------------
+// Concerns: straight answers the advisor can use. Nothing here may promise a
+// savings amount, invent a deadline, or answer what the owner hasn't settled.
+// ---------------------------------------------------------------------------
+export const CONCERNS = [
+  { id: "think", title: "We need to think about it", listen: "Usually one question is still open. Find it.", say: "That's fair. What's the part you'd want to think through: the price, whether it'll work, or the timing?", next: "Answer that one thing. If they still want time, book the follow-up before you leave." },
+  { id: "spouse", title: "I need to talk to my partner", listen: "Respect it. Don't push someone to decide alone.", say: "Of course. It's their home too. Could we find a time when you're both here, so they can see the photos and ask me directly?", next: "Set the day and time, and send them the summary today." },
+  { id: "price", title: "It costs too much", listen: "Too much compared with what? Ask.", say: "I understand. Is it more than you expected, or more than you want to spend right now? The price covers the test before, the sealing, the test after and the written report.", next: "If it's cash flow, note the interest in monthly payments. Don't discount on the spot." },
+  { id: "savings", title: "Will it pay for itself?", listen: "They want a number you can't honestly give.", say: "I won't promise you a savings amount, because weather, rates and how you live all change your bill. What I can promise is a leakage test before and after, in writing.", next: "Bring it back to comfort and what they said they wanted fixed." },
+  { id: "works", title: "How do I know it works?", listen: "This is a request for proof.", say: "You don't have to take my word for it. It's measured before and after, and you keep the report. Here's the one from our own home.", next: "Open 'Our own home' and show the leakage result." },
+  { id: "newunit", title: "Don't we just need a new AC?", listen: "Somebody may have told them that.", say: "Maybe one day, and we don't sell AC units, so I have no stake in it. A new unit still sends its air through the same ducts.", next: "If the equipment has a fault, tell them to call their HVAC company." },
+  { id: "bids", title: "We want other quotes", listen: "Reasonable. Help them compare properly.", say: "Good idea. Ask each one whether they measure leakage before and after, and whether you get it in writing.", next: "Leave the summary and book a follow-up after the other visits." },
+  { id: "safe", title: "Is the sealant safe?", listen: "Often about children, pets or allergies.", say: "It's water-based, and Aeroseal describes it as non-toxic and low-VOC. There can be a mild smell for a few hours. If anyone has sensitivities, let's talk to the technicians before we book.", next: "Record any sensitivities in the notes." },
+];
+
+// ---------------------------------------------------------------------------
+// Dates and the written record
+// ---------------------------------------------------------------------------
+// In-home sales usually carry a three-business-day right to cancel. Business days
+// here skip Sundays only, so the screen also tells the advisor to skip holidays.
+export function earliestSealDate(from = new Date()) {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  for (let n = 0; n < 3;) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) n++; }
+  d.setDate(d.getDate() + 1);
+  const p = (x) => String(x).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+const usd = (n) => "$" + Number(n).toLocaleString("en-US");
+const OUTCOMES = { sold: "Going ahead", followup: "Follow-up booked", notfit: "Not a fit" };
+
+// Internal notes for Housecall Pro.
+export function visitNotes(visit) {
+  const plan = buildPlan(visit), score = homeScore(visit), loss = lossEstimate(visit), found = foundIn(visit);
+  const concerns = CONCERNS.filter((c) => visit.concerns[c.id]).map((c) => c.title);
+  return [
+    (visit.role === "setter" ? "Setter visit" : "Home energy advisor visit") + (visit.advisor ? " by " + visit.advisor : ""),
+    visit.role === "setter" ? "Advisor visit: " + (visit.followUpAt || "NOT BOOKED") : "Outcome: " + (OUTCOMES[visit.outcome] || "undecided"),
+    "Systems: " + (visit.systemCount ? systemsLabel(visit.systemCount) : "not confirmed"),
+    "What they want most: " + (visit.goal || "not asked"),
+    "Told us: " + (whatWeHeard(visit).join("; ") || "nothing noted") + (visit.howLong ? " (" + visit.howLong.toLowerCase() + ")" : ""),
+    visit.tried.trim() && "Already tried: " + visit.tried.trim(),
+    "Saw: " + (found.map((f) => f.label + " [" + f.stationTitle + "]").join("; ") || "nothing noted"),
+    "Photos on the advisor's device: " + visit.photos.length,
+    score != null && "Home score from answers: " + score + "/100 (not a measurement)",
+    loss && "Rough duct-loss estimate: " + usd(loss.low) + " - " + usd(loss.high) + "/yr (not a savings promise)",
+    plan.repair && "BLOCKED: duct repair by a licensed HVAC contractor needed before sealing",
+    visit.everyoneHere === false && "Not every decision-maker was present",
+    visit.payment && "Payment: " + (visit.payment === "monthly" ? "wants monthly payment options; send lender terms" : "pay in full"),
+    concerns.length > 0 && "Concerns raised: " + concerns.join("; "),
+    visit.outcome === "sold" && "Written agreement signed: " + (visit.agreementSigned ? "yes" : "NO") + ". Cancellation notice given: " + (visit.cancelNotice ? "yes" : "NO"),
+    visit.outcome === "sold" && "Preferred sealing date: " + (visit.sealDate || "not set"),
+    visit.role !== "setter" && visit.outcome === "followup" && "Follow-up: " + (visit.followUpAt || "NOT BOOKED"),
+    visit.followUpReason.trim() && "Note: " + visit.followUpReason.trim(),
+  ].filter(Boolean).join("\n");
+}
+
+// Summary the family can keep. No internal notes, no score.
+export function familySummary(visit) {
+  const plan = buildPlan(visit), gaps = priceGaps(visit), found = foundIn(visit);
+  const lines = ["EG Comfort: your home visit", ""];
+  const heard = whatWeHeard(visit);
+  if (heard.length) lines.push("What you told us:", ...heard.map((h) => "- " + h), "");
+  if (found.length) lines.push("What we saw:", ...found.map((f) => "- " + f.label + ": " + f.means), "");
+  if (visit.role === "setter") {
+    if (visit.followUpAt) lines.push("Your home energy advisor visits: " + new Date(visit.followUpAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" }), "");
+    lines.push("Aeroseal duct sealing is " + usd(PRICE_FIRST) + " for the first AC system and " + usd(PRICE_EXTRA) + " for each additional system in the same home.");
+  } else if (plan.fit !== "weak") {
+    lines.push("Your plan:", ...plan.steps.map((s, i) => (i + 1) + ". " + s.title + (s.price ? ": " + usd(s.price) : s.id === "repair" ? ": quoted by the contractor" : ": quote to follow")));
+    if (!gaps.length) lines.push("Total with EG Comfort: " + usd(planTotal(visit)));
+    lines.push("");
+  } else {
+    lines.push("From what we saw, duct sealing may not be what your home needs right now.", "");
+  }
+  lines.push("Leakage is measured before and after sealing, with a written report. Results vary from home to home; we don't promise a savings amount.", "", "Questions? (469) 863-6262, admin@egcomfort.com");
+  return lines.join("\n");
+}

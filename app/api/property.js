@@ -4,19 +4,10 @@
 // and returns property attributes (sqft, year built, system count, has
 // pool) from their HCP custom fields when present.
 //
-// When HCP_API_KEY is not set, returns deterministic mock data so local
-// development and previews keep working.
+// When HCP_API_KEY is not set, answers 503. It never invents property data:
+// the system count sets the price the family is shown.
 
 const hcp = require("./_lib/hcpClient");
-
-const MOCK = {
-  squareFeet:  3700,
-  yearBuilt:   2003,
-  systemCount: 2,
-  hasPool:     true,
-  source:      "mock (HCP_API_KEY not set)",
-  confidence:  "low",
-};
 
 // Maps a HCP customer record to the homeProfile shape the app expects.
 // Custom field names are configurable via env vars so you can match
@@ -38,7 +29,7 @@ function mapCustomerToProperty(customer) {
   return {
     squareFeet:   sqft ? parseInt(sqft, 10) : null,
     yearBuilt:    year ? parseInt(year, 10) : null,
-    systemCount:  sys  ? parseInt(sys, 10)  : 1,
+    systemCount:  sys  ? parseInt(sys, 10)  : null,
     hasPool:      pool === true || pool === "true" || pool === "yes",
     customerId:   customer.id,
     customerName: [customer.first_name, customer.last_name].filter(Boolean).join(" "),
@@ -62,7 +53,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (!hcp.isConfigured()) {
-    res.status(200).json(Object.assign({}, MOCK));
+    res.status(503).json({ error: "Housecall Pro is not connected yet. Fill in the details by hand." });
     return;
   }
 
