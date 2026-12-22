@@ -114,7 +114,7 @@ function Check({ label, checked, onChange }) {
   return <label className="f check"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{label}</label>;
 }
 
-function Drop({ title, hint, accept, files, onChange, max, disabled }) {
+function Drop({ title, hint, button, accept, files, onChange, max, disabled }) {
   const [over, setOver] = useState(false);
   const add = (list) => onChange(files.concat(Array.from(list)).slice(0, max));
   return (
@@ -123,6 +123,7 @@ function Drop({ title, hint, accept, files, onChange, max, disabled }) {
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled) add(e.dataTransfer.files); }}>
         <strong>{title}</strong><span>{hint}</span>
+        <b className={"est-pick" + (files.length ? " more" : "")} aria-hidden="true">{files.length ? "Add another page or photo" : button}</b>
         <input type="file" multiple disabled={disabled} accept={accept} aria-label={title} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </label>
       {files.length > 0 && (
@@ -326,12 +327,12 @@ export default function SavingsEstimator() {
         <h2>{canRead ? "1. Add your bills" : "2. Your bills"}</h2>
         {canRead && (
           <>
-            <p className="muted">Add your latest electric bill and gas bill and we'll do the rest. Include the page with the usage chart. You can cover your name, address and account number first; we don't need them.</p>
             <div className="est-drops">
-              <Drop title="Electric bill" hint="PDF or photos" accept={IMAGES + ",application/pdf"} files={files.electric} disabled={busy} max={BILL_PAGES} onChange={(v) => setFiles((f) => ({ ...f, electric: v }))} />
-              {(usesGas || home.heating === "") && <Drop title="Gas bill" hint="PDF or photos" accept={IMAGES + ",application/pdf"} files={files.gas} disabled={busy} max={BILL_PAGES} onChange={(v) => setFiles((f) => ({ ...f, gas: v }))} />}
-              <Drop title="Duct photos (optional)" hint="Attic ducts and indoor unit, only if it's safe" accept={IMAGES} files={files.photos} disabled={busy} max={MAX_PHOTOS} onChange={(v) => setFiles((f) => ({ ...f, photos: v }))} />
+              <Drop title="Electric bill" hint="Take a photo or choose a PDF" button="Upload electric bill" accept={IMAGES + ",application/pdf"} files={files.electric} disabled={busy} max={BILL_PAGES} onChange={(v) => setFiles((f) => ({ ...f, electric: v }))} />
+              {(usesGas || home.heating === "") && <Drop title="Gas bill" hint="Take a photo or choose a PDF" button="Upload gas bill" accept={IMAGES + ",application/pdf"} files={files.gas} disabled={busy} max={BILL_PAGES} onChange={(v) => setFiles((f) => ({ ...f, gas: v }))} />}
+              <Drop title="Duct photos (optional)" hint="Attic ducts and indoor unit, only if it's safe" button="Upload photos" accept={IMAGES} files={files.photos} disabled={busy} max={MAX_PHOTOS} onChange={(v) => setFiles((f) => ({ ...f, photos: v }))} />
             </div>
+            <p className="est-note">Use your latest bills and include the page with the usage chart. You can cover your name, address and account number; we don't need them.</p>
             <p className="est-note">When you press the button, your files go to Anthropic, the AI company whose service reads them. We don't save them.</p>
             <div className="row">
               <button type="button" className="btn btn-p" disabled={busy || !changed.length} onClick={read}>{busy ? "Reading…" : "Read my bills"}</button>
