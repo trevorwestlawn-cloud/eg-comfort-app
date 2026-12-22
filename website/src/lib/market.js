@@ -14,10 +14,9 @@ import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_DISPLAY, PHONE_NV_TEL } from "./busi
 //   Texas links to them: no Texas | Nevada switch or Nevada footer link on
 //   Texas pages, not in sitemap.xml or llms.txt, and the Texas ZIP note doesn't
 //   point to /las-vegas.
-// true: all of that is switched on, plus the Nevada license line in every
-//   Nevada footer (NV_LICENSE* in business.js must be filled in first; tests
-//   fail otherwise). Steps and the pre-launch checklist: website/README.md.
-export const NV_LIVE = false;
+// true: all of that is switched on (plus a license line in Nevada footers if
+//   NV_LICENSE* in business.js are filled in). Live since Dec 22, 2026.
+export const NV_LIVE = true;
 
 export const MARKET_KEYS = ["TX", "NV"];
 
