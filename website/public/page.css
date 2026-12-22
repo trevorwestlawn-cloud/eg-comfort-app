@@ -2,7 +2,7 @@
   body{margin:0;background:#0d1117;color:#e2e8f0;font:16px/1.65 'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
   a{color:#38bdf8}
   .wrap{max-width:1100px;margin:0 auto;padding:0 24px}
-  header{border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:50;background:rgba(13,17,23,.92);backdrop-filter:blur(10px)}
+  header{border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:70;background:rgba(13,17,23,.92);backdrop-filter:blur(10px)}
   header .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
   .brand{color:#f8fafc;font-weight:700;text-decoration:none;font-size:18px;display:flex;align-items:center;gap:12px;line-height:1.15}
   .brand img{width:48px;height:48px;border-radius:11px;border:1px solid rgba(56,189,248,.2)}
@@ -34,6 +34,7 @@
   input,select,textarea{width:100%;background:#0d1117;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 14px;color:#f8fafc;font:inherit;font-size:16px}
   input:focus,select:focus,textarea:focus{border-color:#38bdf8}
   :focus-visible{outline:2px solid #38bdf8;outline-offset:3px}
+  a:focus-visible,button:focus-visible,summary:focus-visible,[role="button"]:focus-visible{outline:2px solid #38bdf8;outline-offset:3px;box-shadow:0 0 0 3px #0d1117!important}
   .pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
   @media(max-width:560px){.pair{grid-template-columns:1fr}}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -87,7 +88,7 @@ header .row{flex-wrap:nowrap}
 .mnav .mnav-x{display:none}
 .mnav[open] .mnav-x{display:block}
 .mnav[open] .mnav-o{display:none}
-.mnav-panel{position:absolute;right:0;top:54px;min-width:240px;background:rgba(13,17,23,.98);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 18px 12px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.mnav-panel{position:absolute;right:0;top:54px;min-width:240px;background:#0d1117;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 18px 12px;box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;isolation:isolate}
 .mnav-panel a{display:block;color:#cbd5e1;text-decoration:none;font-size:15px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .mnav-panel a:last-child{border-bottom:0}
 .mnav-panel a:hover{color:#f8fafc}
@@ -247,7 +248,7 @@ footer .fmkts a{display:inline-block;padding:6px 0}
 .ziprow .btn{flex:none;padding:12px 20px}
 .card .zipout{margin:0;min-height:1.65em;color:#e2e8f0;font-size:15px}
 .zipout a{font-weight:700}
-.card .zipout-other{color:#94a3b8}
+.card .zipout-other,.card .zipout-TX-out{color:#94a3b8}
 /* Nevada: phone placeholder note, license line (once live), and the /results bar (once live) */
 .pnote{font-size:12.5px;color:#8291a7;line-height:1.5}
 footer .license{font-size:12.5px}

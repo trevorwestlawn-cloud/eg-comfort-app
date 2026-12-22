@@ -90,6 +90,13 @@ export function quotedPrice(acSystems) {
   return "$" + total.toLocaleString("en-US") + (acSystems === "5+" ? "+" : "");
 }
 
+// What the lead email and CRM note record as the price shown: the quoted
+// price, except 5+ systems, which are quoted on the call ("Quoted (from $5,250)").
+export function priceShown(acSystems) {
+  const p = quotedPrice(acSystems);
+  return acSystems === "5+" ? `Quoted (from ${p.replace(/\+$/, "")})` : p;
+}
+
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export function normalizePhone(raw) {
@@ -166,7 +173,7 @@ function noteBody(lead, meta) {
     `Market: ${MARKETS[lead.market]}`,
     ...lead.marketNotes.map((n) => `Market check: ${n}`),
     `AC systems: ${lead.acSystems || "(not given)"}`,
-    `Price shown: ${quotedPrice(lead.acSystems) || "(none)"}`,
+    `Price shown: ${priceShown(lead.acSystems) || "(none)"}`,
     `Main issue: ${lead.issue || "(not given)"}`,
     `ZIP: ${lead.zip || "(not given)"}`,
     `Message: ${lead.message || "(none)"}`,
@@ -262,7 +269,7 @@ export async function sendEmail(lead, env, meta, { subject, problems = [], crm =
     market: MARKETS[lead.market],
     ...(lead.marketNotes.length ? { marketCheck: lead.marketNotes.join("; ") } : {}),
     name: lead.name, phone: lead.phone, email: lead.email, zip: lead.zip,
-    acSystems: lead.acSystems, priceShown: quotedPrice(lead.acSystems),
+    acSystems: lead.acSystems, priceShown: priceShown(lead.acSystems),
     issue: lead.issue, message: lead.message, cameFrom: lead.referrer,
     smsServiceConsent: lead.smsService ? "yes" : "no",
     smsMarketingConsent: lead.smsMarketing ? "yes" : "no",

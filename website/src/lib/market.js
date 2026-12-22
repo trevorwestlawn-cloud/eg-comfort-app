@@ -30,6 +30,8 @@ export const MARKETS = {
     priceHref: "/#price",
     phoneDisplay: PHONE_DISPLAY,
     phoneTel: PHONE_TEL,
+    // Example number in the lead form's phone field (local area code).
+    phonePlaceholder: "(469) 555-0100",
     nav: [["Aeroseal", "/aeroseal-duct-sealing-dallas"], ["Results", "/results"], ["Pricing", "/pricing"], ["FAQ", "/faq"], ["HVAC Partners", "/hvac-partners"]],
     menu: [["Aeroseal", "/aeroseal-duct-sealing-dallas"], ["Duct Leakage Testing", "/duct-leakage-testing-dallas"], ["Results", "/results"], ["Pricing", "/pricing"], ["FAQ", "/faq"], ["Home Efficiency Score", "/home-efficiency-score"], ["Savings Estimate", "/savings-estimate"], ["HVAC Partners", "/hvac-partners"]],
     footer: TX_FOOTER_PAGES,
@@ -42,6 +44,7 @@ export const MARKETS = {
     priceHref: "/las-vegas#price",
     phoneDisplay: PHONE_NV_DISPLAY,
     phoneTel: PHONE_NV_TEL,
+    phonePlaceholder: "(702) 555-0100",
     // The Aeroseal page is Texas-titled, so "How it works" points at the
     // Nevada page's own section. No HVAC Partners in the Nevada header.
     // Results goes to the Nevada page's own proof section (#results), which
@@ -64,8 +67,8 @@ export const LOCATIONS_URL = "/locations";
 // used to highlight it on /locations; nobody is ever redirected by it.
 export const LOCATION_STORAGE_KEY = "egc_market";
 export const LOCATIONS = {
-  TX: { key: "TX", name: "North Texas", short: "Texas", title: "North Texas", region: "McKinney & North Dallas–Fort Worth", regionShort: "McKinney & North DFW", homeLabel: "Texas home page", home: "/", priceHref: "/#price", cities: ["McKinney", "Frisco", "Allen", "Plano", "Prosper", "Celina", "Fairview", "Lucas"] },
-  NV: { key: "NV", name: "Las Vegas Valley", short: "Las Vegas", title: "Las Vegas Valley, Nevada", region: "Las Vegas, Henderson & nearby", regionShort: "Las Vegas, Henderson & nearby", homeLabel: "Las Vegas home page", home: "/las-vegas", priceHref: "/las-vegas#price", cities: ["Las Vegas", "Henderson", "North Las Vegas", "Summerlin", "Spring Valley", "Enterprise", "Paradise", "Boulder City"] },
+  TX: { key: "TX", name: "North Texas", short: "Texas", title: "North Texas", region: "McKinney & North Dallas–Fort Worth", regionShort: "McKinney & North DFW", homeLabel: "Texas home page", home: "/", priceHref: "/#price", phone: PHONE_DISPLAY, cities: ["McKinney", "Frisco", "Allen", "Plano", "Prosper", "Celina", "Fairview", "Lucas"] },
+  NV: { key: "NV", name: "Las Vegas Valley", short: "Las Vegas", title: "Las Vegas Valley, Nevada", region: "Las Vegas, Henderson & nearby", regionShort: "Las Vegas, Henderson & nearby", homeLabel: "Las Vegas home page", home: "/las-vegas", priceHref: "/las-vegas#price", phone: PHONE_NV_DISPLAY, cities: ["Las Vegas", "Henderson", "North Las Vegas", "Summerlin", "Spring Valley", "Enterprise", "Paradise", "Boulder City"] },
 };
 // Footer: "Locations: North Texas · Las Vegas Valley · All locations".
 export const FOOTER_LOCATIONS = [["North Texas", "/", "TX"], ["Las Vegas Valley", "/las-vegas", "NV"], ["All locations", LOCATIONS_URL, ""]];
@@ -95,6 +98,19 @@ export function zipMarket(zip) {
   return "other";
 }
 
+// Is a Texas ZIP inside our North Texas service area (McKinney & North DFW)?
+// North DFW ZIP prefixes: 750 (McKinney, Frisco, Allen, Plano, Prosper,
+// Celina, Fairview, Lucas, Little Elm), 751, 752 (Dallas), 754, 760, 761
+// (Fort Worth), 762. Other Texas ZIPs (Houston, Austin, El Paso, ...) are
+// outside it. A plain function declaration: /locations inlines it as-is.
+export function zipTxServed(zip) {
+  const m = /^\s*(\d{3})\d{2}(-\d{4})?\s*$/.exec(String(zip || ""));
+  return Boolean(m) && ["750", "751", "752", "754", "760", "761", "762"].includes(m[1]);
+}
+
+// Shown for Texas ZIPs outside North DFW (form notes and /locations).
+export const TX_OUTSIDE_TEXT = `That ZIP is outside our North Texas service area. Call ${PHONE_DISPLAY} to check.`;
+
 // Gentle, non-blocking note under a ZIP field when the ZIP looks like it
 // belongs elsewhere. Returns null when there is nothing to say.
 // { text, linkText?, href? }: the page renders text, then the link if any.
@@ -107,7 +123,8 @@ export function zipNote(pageMarket, zip, live = NV_LIVE) {
     if (z === "TX") return { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/" };
     return { text: "We currently serve the Las Vegas Valley and North Texas." };
   }
-  if (z !== "NV") return null;
+  if (z === "TX") return zipTxServed(zip) ? null : { text: TX_OUTSIDE_TEXT };
+  if (z === "other") return { text: live ? "We currently serve North Texas and the Las Vegas Valley." : "We currently serve North Texas." };
   return live
     ? { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas" }
     : { text: "That ZIP looks outside our North Texas service area." };
@@ -117,13 +134,15 @@ export function zipNote(pageMarket, zip, live = NV_LIVE) {
 export const zipNoteText = (n) => (n ? n.text + (n.linkText ? `${n.linkText}.` : "") : "");
 
 // "Not sure? Enter your ZIP" on /locations: which location serves a ZIP.
-// null until 5 digits are typed; key "TX" or "NV" with the location's page, or
-// "other". Plain function declarations with no imports beyond zipMarket and
-// LOCATIONS: scripts/static-pages.mjs inlines both into /locations as-is.
+// null until 5 digits are typed; key "TX" or "NV" with the location's page,
+// "TX-out" for Texas ZIPs outside North DFW, or "other". Plain function
+// declarations with no imports beyond zipMarket, zipTxServed and LOCATIONS:
+// scripts/static-pages.mjs inlines all three into /locations as-is.
 export function zipLocation(zip) {
   const k = zipMarket(zip);
   if (!k) return null;
   if (k === "other") return { key: "other", text: "We don't serve that ZIP yet. We work in North Texas and the Las Vegas Valley." };
+  if (k === "TX" && !zipTxServed(zip)) return { key: "TX-out", text: `That ZIP is outside our North Texas service area. Call ${LOCATIONS.TX.phone} to check.` };
   const L = LOCATIONS[k];
   return { key: k, name: L.name, text: `${L.name} serves that ZIP.`, linkText: `Go to ${L.name} →`, href: L.home };
 }

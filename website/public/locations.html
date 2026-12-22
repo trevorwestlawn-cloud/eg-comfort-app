@@ -133,6 +133,7 @@
           <p class="lcard-saved" hidden>Your location</p>
           <div class="label">Nevada</div>
           <h2 id="loc-NV-h">Las Vegas Valley, Nevada</h2>
+          <p class="lcard-sub">Las Vegas, Henderson &amp; nearby</p>
           <ul class="lcard-cities" aria-label="Cities we serve">
             <li>Las Vegas</li>
             <li>Henderson</li>
@@ -167,7 +168,7 @@
 </main>
 <script>
 (function () {
-  var LOCATIONS = {"TX":{"name":"North Texas","home":"/"},"NV":{"name":"Las Vegas Valley","home":"/las-vegas"}};
+  var LOCATIONS = {"TX":{"name":"North Texas","home":"/","phone":"(469) 863-6262"},"NV":{"name":"Las Vegas Valley","home":"/las-vegas","phone":"(702) 659-2941"}};
   function zipMarket(zip) {
     const m = /^\s*(\d{5})(-\d{4})?\s*$/.exec(String(zip || ""));
     if (!m) return "";
@@ -176,10 +177,15 @@
     if ((p >= 750 && p <= 799) || p === 885) return "TX";
     return "other";
   }
+  function zipTxServed(zip) {
+    const m = /^\s*(\d{3})\d{2}(-\d{4})?\s*$/.exec(String(zip || ""));
+    return Boolean(m) && ["750", "751", "752", "754", "760", "761", "762"].includes(m[1]);
+  }
   function zipLocation(zip) {
     const k = zipMarket(zip);
     if (!k) return null;
     if (k === "other") return { key: "other", text: "We don't serve that ZIP yet. We work in North Texas and the Las Vegas Valley." };
+    if (k === "TX" && !zipTxServed(zip)) return { key: "TX-out", text: `That ZIP is outside our North Texas service area. Call ${LOCATIONS.TX.phone} to check.` };
     const L = LOCATIONS[k];
     return { key: k, name: L.name, text: `${L.name} serves that ZIP.`, linkText: `Go to ${L.name} →`, href: L.home };
   }

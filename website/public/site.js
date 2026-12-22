@@ -4,12 +4,23 @@
   if (yr) yr.textContent = new Date().getFullYear();
 
   // Compact menu (<details class="mnav">): close on Escape, outside click or link click.
+  // While open, the page behind it doesn't scroll and focus moves to the first item.
   var menu = document.querySelector("details.mnav");
   if (menu) {
     var summary = menu.querySelector("summary");
-    var sync = function () { summary.setAttribute("aria-expanded", menu.open ? "true" : "false"); };
+    var root = document.documentElement;
+    var sync = function () {
+      summary.setAttribute("aria-expanded", menu.open ? "true" : "false");
+      root.style.overflow = menu.open ? "hidden" : "";
+      document.body.style.overflow = menu.open ? "hidden" : "";
+    };
     sync();
-    menu.addEventListener("toggle", sync);
+    menu.addEventListener("toggle", function () {
+      sync();
+      var first = menu.open && menu.querySelector(".mnav-panel a");
+      if (first) first.focus();
+    });
+    summary.addEventListener("click", function () { if (menu.open) summary.focus(); });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && menu.open) { menu.open = false; summary.focus(); }
     });

@@ -28,8 +28,8 @@ const C = {
 };
 
 // ─── Lead form configuration ────────────────────────────────────────────────
-// The form posts to /api/lead (website/api/lead.js), which sends the lead to
-// GoHighLevel and falls back to the Formspree email if GHL is unavailable.
+// The form posts to /api/lead (website/api/lead.js). Leads go by email
+// (Formspree); GoHighLevel is used too when its keys are set.
 // See docs/ghl-inbound-lead-system-plan.md.
 const LEAD_ENDPOINT = "/api/lead";
 // Last-resort direct email if /api/lead itself is unreachable or fails.
@@ -255,13 +255,24 @@ function Header({ home = true, current = "", market = "TX" }) {
   const M = MARKETS[marketOf(market)];
   const [open, setOpen] = useState(false);
   const hamRef = useRef(null);
-  // Escape closes the menu and returns focus to the menu button.
+  const panelRef = useRef(null);
+  // While the menu is open: the page behind it doesn't scroll, focus moves to
+  // the first item, and Escape closes it and returns focus to the menu button.
   useEffect(() => {
     if (!open) return;
     const onKey = e => { if (e.key === "Escape") { setOpen(false); hamRef.current?.focus(); } };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden";
+    panelRef.current?.querySelector("a,button")?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      html.style.overflow = prev[0]; body.style.overflow = prev[1];
+    };
   }, [open]);
+  // The close (X) button closes the menu and keeps focus on itself.
+  const toggleMenu = () => { if (open) hamRef.current?.focus(); setOpen(!open); };
   const btn = { display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 12, padding: "9px 16px", fontWeight: 700, fontSize: 14, textDecoration: "none", fontFamily: "inherit", whiteSpace: "nowrap" };
 
   return (
@@ -281,13 +292,13 @@ function Header({ home = true, current = "", market = "TX" }) {
           <a href={`tel:${M.phoneTel}`} className="eg-hide-sm" style={{ ...btn, border: "1px solid rgba(255,255,255,0.12)", color: C.text }}>{M.phoneDisplay}</a>
           <a {...ctaProps(home, M.key)} className="eg-hide-xs" style={{ ...btn, background: C.grad, color: "#0d1117" }}>Get your price</a>
           <div className="eg-mnav">
-            <button ref={hamRef} type="button" onClick={() => setOpen(o => !o)}
+            <button ref={hamRef} type="button" onClick={toggleMenu}
               aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="eg-mobile-menu">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width={22} height={22} aria-hidden="true">
                 {open ? <path d="M6 18 18 6M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
               </svg>
             </button>
-            <nav id="eg-mobile-menu" className="eg-mpanel" aria-label="Menu" hidden={!open} data-track-loc="mobile_menu">
+            <nav ref={panelRef} id="eg-mobile-menu" className="eg-mpanel" aria-label="Menu" hidden={!open} data-track-loc="mobile_menu">
               {showMarketLinks(M.key) && <MobileLocations market={M.key} onPick={() => setOpen(false)} />}
               <a {...ctaProps(home, M.key)} onClick={e => { setOpen(false); if (home) goToPrice(e); }} className="eg-mcta">Get your price</a>
               {M.menu.map(([l, href]) => <a key={href} href={href} onClick={() => setOpen(false)} {...cur(href, current)}>{l}</a>)}
@@ -310,7 +321,7 @@ function Header({ home = true, current = "", market = "TX" }) {
         .eg-mnav{position:relative;display:none}
         .eg-mnav > button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:none;color:#cbd5e1;cursor:pointer;padding:0}
         .eg-mnav > button:hover{color:#f8fafc}
-        .eg-mpanel{position:absolute;right:0;top:54px;min-width:240px;background:rgba(13,17,23,.98);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 18px 12px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+        .eg-mpanel{position:absolute;right:0;top:54px;min-width:240px;background:#0d1117;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 18px 12px;box-shadow:0 18px 40px rgba(0,0,0,.45);max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;isolation:isolate}
         .eg-mpanel[hidden]{display:none}
         .eg-mpanel a{display:block;color:#cbd5e1;text-decoration:none;font-size:15px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
         .eg-mpanel a:last-child{border-bottom:0}
@@ -545,6 +556,11 @@ function FirstStep({ market = "TX" }) {
           </article>
         ))}
       </div>
+      {marketOf(market) === "NV" && (
+        <p className="eg-first-call" style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: "18px 0 0" }}>
+          Not sure yet? Call <a href={`tel:${MARKETS.NV.phoneTel}`} style={{ color: C.text, fontWeight: 600 }}>{MARKETS.NV.phoneDisplay}</a> and we'll tell you if photos make sense.
+        </p>
+      )}
     </Section>
   );
 }
@@ -699,7 +715,7 @@ function WatchBand({ market = "TX" }) {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }} className="eg-watch">
         <div>
           <VideoFacade id={PROCESS_VIDEO_ID} title="Aeroseal duct sealing process" label="Watch the sealing process" video="process" location="watch" />
-          <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Video: Aeroseal, LLC, not our crew or a customer's home. <a href={`https://www.youtube.com/watch?v=${PROCESS_VIDEO_ID}`} style={{ color: C.muted }}>Watch on YouTube</a>.</div>
+          <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Video: Aeroseal, LLC, not one of our jobs or a customer's home. <a href={`https://www.youtube.com/watch?v=${PROCESS_VIDEO_ID}`} style={{ color: C.muted }}>Watch on YouTube</a>.</div>
         </div>
         <div>
           <H2>A cutting-edge fix <GradText>for an age-old problem.</GradText></H2>
@@ -861,7 +877,7 @@ function Trust({ market = "TX" }) {
           We don't sell HVAC equipment. <GradText>We sell a result we can measure.</GradText>
         </h2>
         {nv && <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.7, maxWidth: 720, marginBottom: 28 }}>
-          New to the Las Vegas Valley, same setup as Texas: same price, same Aeroseal-certified technicians, same before-and-after test and written report. All the work happens inside your ducts, so nothing on the outside of your home changes.
+          New to the Las Vegas Valley, same setup as Texas: same price, Aeroseal-certified technicians from our partner Aeroseal dealer, and the same before-and-after test and written report. All the work happens inside your ducts, so nothing on the outside of your home changes.
         </p>}
         <IconGrid items={pillars} />
       </div>
@@ -1610,10 +1626,12 @@ function LeadForm({ ref, restored, onStage, market = "TX" }) {
         <div style={{ fontSize: 30, color: C.lime, marginBottom: 6, lineHeight: 1 }} aria-hidden="true">✓</div>
         <div style={{ fontSize: 14, color: C.muted, marginBottom: 6 }}>Thanks{firstName ? `, ${firstName}` : ""}. We got your request.</div>
         <h3 ref={successRef} tabIndex={-1} style={{ fontWeight: 800, fontSize: 21, lineHeight: 1.3, color: C.text, marginBottom: 6, outline: "none" }}>
-          Next step: send 4 photos so we can confirm your <span style={{ color: C.limeLight }}>{usd(priceFor(systems))}{data.acSystems === "5+" ? "+" : ""}</span> price.
+          {data.acSystems === "5+"
+            ? "Next step: send 4 photos so we can confirm your price."
+            : <>Next step: send 4 photos so we can confirm your <span style={{ color: C.limeLight }}>{usd(priceFor(systems))}</span> price.</>}
         </h3>
         <div style={{ fontSize: 13, color: C.faint, marginBottom: 16 }}>
-          Aeroseal duct sealing for {systems} AC system{systems > 1 ? "s" : ""}{data.acSystems === "5+" ? " or more" : ""}
+          {data.acSystems === "5+" ? "Aeroseal duct sealing for 5 or more AC systems" : `Aeroseal duct sealing for ${systems} AC system${systems > 1 ? "s" : ""}`}
         </div>
         {tokenUsable(photoToken) ? <PhotoUpload token={photoToken} mailtoHref={photoMailto(data)} onSent={() => { clearLeadSession(); onStage?.("done"); }} /> : <>
         <ol style={{ margin: "0 0 20px", paddingLeft: 22, color: C.text, fontSize: 14.5, lineHeight: 1.6 }}>
@@ -1666,7 +1684,7 @@ function LeadForm({ ref, restored, onStage, market = "TX" }) {
 
   return (
     <form id="eg-form" onSubmit={submit} noValidate aria-label="Get your price" style={{ position: "relative", background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 16, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-      <h3 style={{ fontWeight: 700, fontSize: 16, color: C.text }}>{handoff ? "Where should we send your photo link?" : "See your price"}</h3>
+      <h3 style={{ fontWeight: 700, fontSize: 16, color: C.text }}>{handoff ? "Where should we send your photo link?" : "Get your price"}</h3>
 
       <div>
         <label htmlFor="eg-f-acSystems" style={labelStyle}>How many AC systems?</label>
@@ -1705,7 +1723,7 @@ function LeadForm({ ref, restored, onStage, market = "TX" }) {
       <div className="eg-form-2">
         <div>
           <label htmlFor="eg-f-phone" style={labelStyle}>Phone</label>
-          <input required type="tel" autoComplete="tel" inputMode="tel" pattern={PHONE_PATTERN} placeholder="(469) 555-0100" {...fieldProps("phone")} />
+          <input required type="tel" autoComplete="tel" inputMode="tel" pattern={PHONE_PATTERN} placeholder={M.phonePlaceholder} {...fieldProps("phone")} />
           {fieldError("phone")}
         </div>
         <div>
@@ -1828,7 +1846,7 @@ function QuickPrice({ onContinue, market = "TX" }) {
             <div aria-live="polite" style={{ marginBottom: line ? 16 : 0 }}>
               {line && <>
                 <div className="eg-quick-price" style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: 800, color: C.text, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-                  {what}: <span style={{ color: C.lime }}>{quotedPrice(acSystems)} total</span>
+                  {what}: <span style={{ color: C.lime }}>{acSystems === "5+" ? `quoted on your call (from ${usd(priceFor(5))})` : `${quotedPrice(acSystems)} total`}</span>
                 </div>
                 <div style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.55, marginTop: 6 }}>{line.slice(cut + 2)}</div>
               </>}
@@ -2088,6 +2106,9 @@ function Shell({ home, current = "", mbar = "lead", market = "TX", children }) {
         @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
         [id] { scroll-margin-top: ${HEADER_H + 8}px; }
         :focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
+        /* Links and buttons, gradient ones included: a dark gap ring under the
+           sky outline so it shows against the gradient and its glow. */
+        a:focus-visible, button:focus-visible, summary:focus-visible, [role="button"]:focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; box-shadow: 0 0 0 3px #0d1117 !important; }
         .eg-skip { position: absolute; left: -9999px; top: 8px; z-index: 200; background: #38bdf8; color: #0d1117; padding: 10px 14px; border-radius: 8px; font-weight: 700; }
         .eg-skip:focus { left: 8px; }
         .eg-mbar { display: none; }
@@ -2210,7 +2231,7 @@ export function ScorePage() {
         <div style={{ maxWidth: 800, margin: "0 auto", padding: "0 24px" }}>
           <h2 style={{ fontSize: "1.4rem", fontWeight: 700, marginBottom: 10 }}>Ready for a real number?</h2>
           <p style={{ color: C.muted, fontSize: 15, lineHeight: 1.7, marginBottom: 20 }}>
-            The score is a rough guide. Aeroseal duct sealing is {PRICE_LINE}, with leakage measured before and after and a written report. See your price, send 4 photos, and we confirm everything on a quick 15-minute call. Nobody visits until you know the price.
+            The score is a rough guide. Aeroseal duct sealing is {PRICE_LINE}, with leakage measured before and after and a written report. Get your price, send 4 photos, and we confirm everything on a quick 15-minute call. Nobody visits until you know the price.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             <BtnPrimary href={PRICE_HREF}>Get your price</BtnPrimary>

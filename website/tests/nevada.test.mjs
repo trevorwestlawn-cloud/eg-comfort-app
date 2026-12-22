@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { zipMarket, zipNote, zipNoteText, MARKETS, NV_LIVE, nvPhoneNote } from "../src/lib/market.js";
+import { zipMarket, zipNote, zipNoteText, zipTxServed, MARKETS, NV_LIVE, nvPhoneNote } from "../src/lib/market.js";
 import { FAQS_NV, FAQ_NV_HOME, WARRANTY_ANSWER, WARRANTY_ANSWER_NV } from "../src/lib/faqNv.js";
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_DISPLAY, PHONE_NV_TEL } from "../src/lib/business.js";
 import { formats, currentDigits, siteFiles, nvFiles, segments, applyPhone } from "../scripts/set-phone.mjs";
@@ -35,6 +35,17 @@ test("ZIP market: 889–891 is Nevada, Texas ranges are Texas", () => {
   for (const z of ["", "8910", "abcde", null]) assert.equal(zipMarket(z), "", String(z));
 });
 
+test("ZIP: North Texas service area is North DFW (750, 751, 752, 754, 760, 761, 762)", () => {
+  const cases = { "75070": ["TX", true], "76102": ["TX", true], "77002": ["TX", false], "89123": ["NV", false], "10001": ["other", false] };
+  for (const [z, [m, served]] of Object.entries(cases)) {
+    assert.equal(zipMarket(z), m, z);
+    assert.equal(zipTxServed(z), served, z);
+  }
+  // The service-area cities' ZIPs: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas, Little Elm, Dallas, Fort Worth.
+  for (const z of ["75069", "75070", "75071", "75072", "75033", "75034", "75035", "75002", "75013", "75023", "75093", "75078", "75009", "75068", "75201", "75252", "76102", "76137", "75070-1234"]) assert.ok(zipTxServed(z), z);
+  for (const z of ["77002", "78701", "79901", "75501", "", "750", null]) assert.ok(!zipTxServed(z), String(z));
+});
+
 test("ZIP note: gentle, only for ZIPs outside the page's market, never on partial input", () => {
   for (const live of [false, true]) {
     assert.equal(zipNote("NV", "89101", live), null);
@@ -42,8 +53,12 @@ test("ZIP note: gentle, only for ZIPs outside the page's market, never on partia
     assert.deepEqual(zipNote("NV", "75070", live), { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/" });
     assert.deepEqual(zipNote("NV", "10001", live), { text: "We currently serve the Las Vegas Valley and North Texas." });
     assert.equal(zipNote("TX", "75070", live), null);
-    assert.equal(zipNote("TX", "10001", live), null, "Texas pages only comment on Nevada ZIPs");
+    assert.equal(zipNote("TX", "76102", live), null, "Fort Worth is North DFW");
+    for (const z of ["77002", "78701", "79901"]) assert.deepEqual(zipNote("TX", z, live), { text: "That ZIP is outside our North Texas service area. Call (469) 863-6262 to check." }, z);
   }
+  // Texas pages: non-Texas, non-Nevada ZIPs get the "where we work" line (non-blocking).
+  assert.deepEqual(zipNote("TX", "10001", true), { text: "We currently serve North Texas and the Las Vegas Valley." });
+  assert.deepEqual(zipNote("TX", "10001", false), { text: "We currently serve North Texas." });
   // Texas pages point Nevada ZIPs to /las-vegas only once Nevada is live.
   assert.deepEqual(zipNote("TX", "89052", true), { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas" });
   assert.deepEqual(zipNote("TX", "89052", false), { text: "That ZIP looks outside our North Texas service area." });
@@ -306,7 +321,7 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.match(body, /In many Las Vegas Valley homes the ducts run through a vented attic, one of the hottest places in the house on a summer afternoon\./);
   assert.match(body, /Upstairs too hot by 4 p\.m\.\? AC running nonstop through an NV Energy summer\? Leaky attic ducts are a common cause, and we measure yours before and after sealing\./);
   assert.match(body, /Leaky return ducts can pull dusty attic air in\. Sealing them can mean less of it gets in, but it isn&#x27;t a filter\./);
-  assert.match(body, /New to the Las Vegas Valley, same setup as Texas: same price, same Aeroseal-certified technicians, same before-and-after test and written report\. All the work happens inside your ducts, so nothing on the outside of your home changes\./);
+  assert.match(body, /New to the Las Vegas Valley, same setup as Texas: same price, Aeroseal-certified technicians from our partner Aeroseal dealer, and the same before-and-after test and written report\. All the work happens inside your ducts, so nothing on the outside of your home changes\./);
   assert.match(body, /Price posted up front/);
   assert.ok(!body.includes("Price posted, no surprises"));
   // McKinney proof once: the hero only points to #results; the heading uses 74.6%.
