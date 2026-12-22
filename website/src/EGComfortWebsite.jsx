@@ -570,7 +570,7 @@ const RESULT_RUNS = [
   { system: "System 2", ducts: "Supply", before: 122.1, after: 26.27, pct: 78.5 },
   { system: "System 2", ducts: "Return", before: 57.68, after: 26.43, pct: 54.2 },
 ];
-const RESULTS_NOTE = "One home in McKinney, TX (3,700 sq ft, two HVAC systems), sealed in one day in October 2025. Leakage measured in CFM at 25 Pa by the Aeroseal system before and after sealing, as shown on the Aeroseal Certified Leakage Reports. Results vary from home to home.";
+const RESULTS_NOTE = "Results from the home of an EG Comfort owner in McKinney, TX (3,700 sq ft, two HVAC systems), sealed in one day in October 2025. Leakage measured in CFM at 25 Pa by the Aeroseal system before and after sealing, as shown on the Aeroseal Certified Leakage Reports. Results vary from home to home.";
 
 function Results() {
   const stats = [
@@ -587,7 +587,7 @@ function Results() {
           One McKinney home. Two systems.<br /><GradText>75% less duct leakage.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 620, marginBottom: 40 }}>
-          Every job ends with an Aeroseal certified leakage report, measured before and after. Here is what one looked like.
+          Every job ends with an Aeroseal certified leakage report, measured before and after. Here is one from an EG Comfort owner's own home.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 40 }}>
           {stats.map(([v, l]) => (
