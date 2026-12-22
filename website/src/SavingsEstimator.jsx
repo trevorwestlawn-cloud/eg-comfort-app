@@ -65,6 +65,17 @@ function monthKeys(f) {
   return Array.from({ length: 12 }, (_, i) => { const n = end - 11 + i; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`; });
 }
 
+// What was read, in one line, so mistakes are easy to spot.
+function readSummary(name, s) {
+  const n = s.history.length;
+  const chart = s.historySource === "read_from_chart" ? " (read from the chart, so approximate)" : "";
+  return [
+    `${name} bill: ${s.usage == null ? "usage not found" : `${s.usage.toLocaleString("en-US")} ${s.unit}`}`,
+    s.currentCharges == null ? "charges not found" : `$${s.currentCharges.toLocaleString("en-US")}`,
+    n ? `${n} month${n === 1 ? "" : "s"} of usage${chart}` : "no usage chart found",
+  ].join(", ");
+}
+
 async function post(path, files) {
   let resp;
   try {
@@ -199,7 +210,7 @@ function Result({ result, systems }) {
 }
 
 export default function SavingsEstimator() {
-  const [canRead, setCanRead] = useState(false);
+  const [canRead, setCanRead] = useState(null); // null until the server answers
   const [home, setHome] = useState(EMPTY_HOME);
   const [plan, setPlan] = useState(EMPTY_PLAN);
   const [files, setFiles] = useState(NO_FILES);
@@ -214,7 +225,7 @@ export default function SavingsEstimator() {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/read-bill").then((r) => r.json()).then((d) => { if (live) setCanRead(d.enabled === true); }).catch(() => {});
+    fetch("/api/read-bill").then((r) => r.json()).then((d) => d.enabled === true).catch(() => false).then((on) => { if (live) setCanRead(on); });
     return () => { live = false; };
   }, []);
 
@@ -222,7 +233,8 @@ export default function SavingsEstimator() {
   const slots = [["electric", "Electric bill"], ["gas", "Gas bill"], ["photos", "Photos"]];
   // Only new files are read, so corrections survive when one is added later.
   const changed = slots.filter(([k]) => files[k].length && files[k] !== done[k] && !(k === "gas" && home.heating !== "gas" && home.heating !== ""));
-  const showNumbers = !canRead || typing || Object.keys(done).some((k) => k !== "photos");
+  const wasRead = done.electric || done.gas;
+  const showNumbers = !canRead || typing || wasRead;
 
   async function read() {
     setBusy(true);
@@ -276,10 +288,18 @@ export default function SavingsEstimator() {
   });
   const shownFlags = flags.filter((f) => FLAG_TEXT[f.flag] && (f.bill === "electric" || usesGas));
 
-  return (
-    <div className="est">
-      <section className="card est-stack">
-        <h2>1. Your system</h2>
+  const numberForms = (
+    <>
+      <BillForm fuel="electric" form={electric} setForm={setElectric} />
+      {(usesGas || (!home.heating && done.gas)) && <BillForm fuel="gas" form={gas} setForm={setGas} />}
+    </>
+  );
+
+  if (canRead === null) return <div className="est"><p className="card">Loading the calculator…</p></div>;
+
+  const systemSection = (
+      <section key="system" className="card est-stack">
+        <h2>{canRead ? "2" : "1"}. Your system</h2>
         <div className="est-grid">
           <Pick label="How is your home heated?" hint="If your gas bill jumps in winter, it's gas." value={home.heating} onChange={set("heating")}
             options={[["", "Choose one"], ["gas", "Gas furnace"], ["heatpump", "Heat pump (electric)"], ["strips", "Electric furnace"], ["other", "Propane or other"]]} />
@@ -299,12 +319,14 @@ export default function SavingsEstimator() {
           <Check label="My electric plan has bill credits, tiers or free hours" checked={plan.credits} onChange={(v) => setPlan({ ...plan, credits: v })} />
         </div>
       </section>
+  );
 
-      <section className="card est-stack">
-        <h2>2. Your bills</h2>
+  const billSection = (
+      <section key="bills" className="card est-stack">
+        <h2>{canRead ? "1. Add your bills" : "2. Your bills"}</h2>
         {canRead && (
           <>
-            <p className="muted">Add a recent bill and we'll fill in the numbers. Include the page with the usage chart. You can cover your name, address and account number first; we don't need them.</p>
+            <p className="muted">Add your latest electric bill and gas bill and we'll do the rest. Include the page with the usage chart. You can cover your name, address and account number first; we don't need them.</p>
             <div className="est-drops">
               <Drop title="Electric bill" hint="PDF or photos" accept={IMAGES + ",application/pdf"} files={files.electric} disabled={busy} max={BILL_PAGES} onChange={(v) => setFiles((f) => ({ ...f, electric: v }))} />
               {(usesGas || home.heating === "") && <Drop title="Gas bill" hint="PDF or photos" accept={IMAGES + ",application/pdf"} files={files.gas} disabled={busy} max={BILL_PAGES} onChange={(v) => setFiles((f) => ({ ...f, gas: v }))} />}
@@ -312,7 +334,7 @@ export default function SavingsEstimator() {
             </div>
             <p className="est-note">When you press the button, your files go to Anthropic, the AI company whose service reads them. We don't save them.</p>
             <div className="row">
-              <button type="button" className="btn btn-p" disabled={busy || !changed.length} onClick={read}>{busy ? "Reading…" : "Read my files"}</button>
+              <button type="button" className="btn btn-p" disabled={busy || !changed.length} onClick={read}>{busy ? "Reading…" : "Read my bills"}</button>
               {!showNumbers && <button type="button" className="btn btn-g" disabled={busy} onClick={() => setTyping(true)}>Type my numbers instead</button>}
               <span role="status">{busy ? "This usually takes under a minute." : ""}</span>
             </div>
@@ -321,10 +343,16 @@ export default function SavingsEstimator() {
         {errors.length > 0 && <div className="est-err" role="alert">{errors.map((e) => <p key={e}>{e}</p>)}</div>}
         {showNumbers && !busy && (
           <>
-            <p>{canRead && !typing ? "Please check these against your bill. The estimate updates as you type." : "Enter what you have. Your numbers stay in this browser."}</p>
             {shownFlags.length > 0 && <div className="est-warn">{shownFlags.map((f) => <p key={f.bill + f.flag}>{f.bill === "gas" ? "Gas" : "Electric"} bill: {FLAG_TEXT[f.flag]}</p>)}</div>}
-            <BillForm fuel="electric" form={electric} setForm={setElectric} />
-            {usesGas && <BillForm fuel="gas" form={gas} setForm={setGas} />}
+            {!typing && wasRead && (
+              <ul>
+                {bills.electric && <li>{readSummary("Electric", bills.electric)}</li>}
+                {toService(gas) && <li>{readSummary("Gas", toService(gas))}</li>}
+              </ul>
+            )}
+            {typing || !canRead
+              ? <><p>{wasRead ? "Please check these against your bill." : "Enter what you have. Your numbers stay in this browser."}</p>{numberForms}</>
+              : <details className="est-check"><summary>Check or change the numbers</summary><div>{numberForms}</div></details>}
           </>
         )}
         {review && !busy && (
@@ -337,8 +365,13 @@ export default function SavingsEstimator() {
           </div>
         )}
       </section>
+  );
 
-      {!home.heating && (bills.electric || toService(gas)) && <p className="est-warn" role="status">Choose how your home is heated to see your estimate.</p>}
+  return (
+    <div className="est">
+      {canRead ? [billSection, systemSection] : [systemSection, billSection]}
+
+      {!home.heating && (bills.electric || toService(gas)) && <p className="est-warn" role="status">Last step: choose how your home is heated to see your estimate.</p>}
       {result && !busy && <Result result={result} systems={home.systems} />}
       <p><button type="button" className="linkish" disabled={busy} onClick={reset}>Clear everything and start over</button></p>
     </div>
