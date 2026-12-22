@@ -570,7 +570,7 @@ const RESULT_RUNS = [
   { system: "System 2", ducts: "Supply", before: 122.1, after: 26.27, pct: 78.5 },
   { system: "System 2", ducts: "Return", before: 57.68, after: 26.43, pct: 54.2 },
 ];
-const RESULTS_NOTE = "Results from the home of an EG Comfort owner in McKinney, TX (3,700 sq ft, two HVAC systems), sealed in one day in October 2025. Leakage measured in CFM at 25 Pa by the Aeroseal system before and after sealing, as shown on the Aeroseal Certified Leakage Reports. Results vary from home to home.";
+const RESULTS_NOTE = "Results from our own home: an EG Comfort owner's house in McKinney, TX (3,700 sq ft, two HVAC systems), sealed in one day in October 2025. Leakage measured in CFM at 25 Pa by the Aeroseal system before and after sealing, as shown on the Aeroseal Certified Leakage Reports. Results vary from home to home.";
 
 function Results() {
   const stats = [
@@ -584,10 +584,10 @@ function Results() {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>Real Results</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          One McKinney home. Two systems.<br /><GradText>75% less duct leakage.</GradText>
+          We sealed our own home first.<br /><GradText>75% less duct leakage.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 620, marginBottom: 40 }}>
-          Every job ends with an Aeroseal certified leakage report, measured before and after. Here is one from an EG Comfort owner's own home.
+          Before we sealed anyone else's ducts, we sealed ours: a 3,700 sq ft McKinney home with two HVAC systems. Here are the numbers. Every job ends with an Aeroseal certified leakage report like this one.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 40 }}>
           {stats.map(([v, l]) => (
@@ -676,7 +676,7 @@ function Trust() {
 
         {/* Real home case study — measured before and after */}
         <div ref={ref} style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>An EG Comfort owner's McKinney home · electric bills before and after</div>
+          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 20 }}>Our own McKinney home · electric bills before and after</div>
 
           <div className="eg-beforeafter-grid" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 24, alignItems: "center", marginBottom: 28 }}>
             <div style={{ textAlign: "center" }}>
@@ -714,7 +714,7 @@ function Trust() {
           </div>
 
           <div style={{ fontSize: 12, color: C.faint, marginTop: 20, textAlign: "center", lineHeight: 1.65 }}>
-            Utility bills from the home of an EG Comfort owner (the same home as the results above) · same 28-day billing cycle year over year · same family, same thermostat · not adjusted for weather · your results will vary with your home, weather and usage
+            Our own utility bills, from an EG Comfort owner's home (the same home as the results above) · same 28-day billing cycle year over year · same family, same thermostat · not adjusted for weather · your results will vary with your home, weather and usage
           </div>
         </div>
         <style>{`@media(max-width:600px){.eg-beforeafter-grid{grid-template-columns:1fr!important}}`}</style>
