@@ -29,7 +29,7 @@ const FORMSPREE_ENDPOINT =
 
 // Keep in sync with SMS_SERVICE_TEXT / SMS_MARKETING_TEXT in website/api/lead.js.
 const SMS_SERVICE_TEXT =
-  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my assessment request, including scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
+  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my request, including my price, photo requests, scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 const SMS_MARKETING_TEXT =
   "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 
@@ -111,7 +111,12 @@ function scrollTo(id) {
 }
 
 const NAV = [["Services","solutions"],["How It Works","how"],["Results","results"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]];
-const PRICE_PER_SYSTEM = "$3,000";
+// Aeroseal pricing: first AC system, plus each additional system in the same home.
+const PRICE_FIRST = 3000;
+const PRICE_EXTRA = 400;
+const priceFor = n => PRICE_FIRST + PRICE_EXTRA * (Math.max(1, n) - 1);
+const usd = n => "$" + n.toLocaleString("en-US");
+const PRICE_LINE = `${usd(PRICE_FIRST)} for the first AC system, ${usd(PRICE_EXTRA)} for each additional`;
 
 // ─── Logo mark SVG (matches the uploaded logo's shield + house + EG shape) ───
 function LogoIcon({ size = 40 }) {
@@ -196,7 +201,7 @@ function Header() {
 
         <div style={{ display: "flex", gap: 10 }} className="eg-cta">
           <BtnGhost href="tel:+14698636262" style={{ fontSize: 13, padding: "9px 16px" }}>(469) 863-6262</BtnGhost>
-          <BtnPrimary onClick={() => scrollTo("cta")} style={{ fontSize: 13, padding: "9px 18px" }}>Book Free Duct Test</BtnPrimary>
+          <BtnPrimary onClick={() => scrollTo("cta")} style={{ fontSize: 13, padding: "9px 18px" }}>Get Your Price</BtnPrimary>
         </div>
 
         <a href="tel:+14698636262" className="eg-mcall" aria-label="Call EG Comfort at (469) 863-6262"
@@ -219,7 +224,7 @@ function Header() {
               {l}
             </a>
           ))}
-          <BtnPrimary onClick={() => { scrollTo("cta"); setOpen(false); }} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Book Free Duct Test</BtnPrimary>
+          <BtnPrimary onClick={() => { scrollTo("cta"); setOpen(false); }} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Get Your Price</BtnPrimary>
           <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
             <BtnGhost href="tel:+14698636262" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Call (469) 863-6262</BtnGhost>
             <BtnGhost href="mailto:admin@egcomfort.com" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Email us</BtnGhost>
@@ -259,12 +264,12 @@ function Hero() {
         </h1>
 
         <p style={{ fontSize: "1.15rem", color: C.muted, lineHeight: 1.75, maxWidth: 520, marginBottom: 36 }}>
-          EG Comfort finds and seals duct leaks from the inside with Aeroseal®. We measure your leakage before and after,
-          and you get a written report. No new HVAC system needed.
+          EG Comfort gets your duct leaks sealed from the inside with Aeroseal®, measured before and after,
+          with a written report. See your price before anyone visits. No new HVAC system needed.
         </p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
-          <BtnPrimary onClick={() => scrollTo("cta")}>Book a Free Duct Leakage Test</BtnPrimary>
+          <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
           <BtnGhost href="tel:+14698636262">Call (469) 863-6262</BtnGhost>
         </div>
         <button onClick={() => scrollTo("score")} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.sky, fontSize: 14, fontFamily: "inherit", marginBottom: 48, textAlign: "left" }}>
@@ -273,7 +278,7 @@ function Hero() {
 
         {/* Trust trio */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px" }} className="eg-trust-row">
-          {["Free leakage test in DFW", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
+          {["Your price in 30 seconds", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: C.muted }}>
               <span style={{ color: C.lime, fontWeight: 700 }}>✓</span>{t}
             </div>
@@ -298,7 +303,7 @@ function Problem() {
     { icon: "🌡️", title: "Uneven temperatures", body: "One room is perfect. Another is always too hot or too cold. That gap is almost always an airflow problem — not a thermostat problem." },
     { icon: "📈", title: "High bills, AC that never stops", body: "When cooled air leaks into the attic before it reaches a room, your system runs longer to make up for it, and you pay for that every month." },
     { icon: "💨", title: "Dust and air quality", body: "Leaky return ducts pull dusty attic air into the system and distribute it through every room. A sealing fix costs a fraction of what a replacement would." },
-    { icon: "💸", title: "Told you need a new unit", body: "A newer, bigger system still pushes air through the same leaky ducts. Test the ducts first. The test is free." },
+    { icon: "💸", title: "Told you need a new unit", body: "A newer, bigger system still pushes air through the same leaky ducts. Check the ducts first." },
   ];
 
   return (
@@ -326,8 +331,8 @@ function Problem() {
         {/* Callout */}
         <div style={{ marginTop: 48, borderRadius: 20, border: "1px solid rgba(132,204,22,0.2)", background: "rgba(132,204,22,0.05)", padding: "28px 32px", display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ maxWidth: 600 }}>
-            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.1rem", marginBottom: 6 }}>Test the ducts before you replace anything.</div>
-            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>A free leakage test tells you, in measured numbers, whether your ducts are the problem. We only do ducts, so we have nothing else to sell you.</div>
+            <div style={{ fontWeight: 700, color: C.text, fontSize: "1.1rem", marginBottom: 6 }}>Check the ducts before you replace anything.</div>
+            <div style={{ color: C.muted, fontSize: 14, lineHeight: 1.6 }}>A few photos and a quick call tell you whether your ducts are the problem, and what fixing them costs. We only do ducts, so we have nothing else to sell you.</div>
           </div>
           <BtnPrimary onClick={() => scrollTo("solutions")}>See What We Do</BtnPrimary>
         </div>
@@ -342,10 +347,10 @@ function Problem() {
 // ═════════════════════════════════════════════════════════════════════════════
 function Approach() {
   const steps = [
-    { num: "01", title: "Free Duct Leakage Test", body: "We pressurize your duct system and measure how much air it leaks, in CFM (cubic feet per minute). It takes about an hour and gives you a real number, not a guess." },
-    { num: "02", title: "Compare to the Target", body: "We compare your result to the energy-code target for new duct systems: 4 CFM per 100 sq ft of floor area. If your ducts already meet it, there is nothing to buy and no charge. Most older homes don't." },
-    { num: "03", title: "Seal with Aeroseal®", body: "We seal the leaks from the inside, then re-test the same way and hand you a written before/after report. You see exactly what changed." },
-    { num: "04", title: "Fix What Sealing Can't", body: "Aeroseal closes gaps up to about 5/8 inch. Crushed or disconnected ducts get flagged in your report and repaired by a licensed HVAC contractor before we seal. Cleaning first is optional for dusty systems." },
+    { num: "01", title: "Get Your Price", body: `Tell us your ZIP and how many AC systems you have. Aeroseal sealing is ${PRICE_LINE}, so you see your price in seconds.` },
+    { num: "02", title: "Send a Few Photos", body: "Snap your indoor unit, a vent, the ducts in your attic and the label on your outdoor unit. Our team reviews them within one business day." },
+    { num: "03", title: "A Quick 15-Minute Call", body: "We go over your photos, confirm your price and answer your questions by phone or video. Nobody comes to your home until you know the price." },
+    { num: "04", title: "Sealing Day", body: "Aeroseal's own technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report." },
   ];
 
   return (
@@ -353,10 +358,10 @@ function Approach() {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>Our Process</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          We measure before we recommend.
+          You know the price before anyone visits.
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 520, marginBottom: 56 }}>
-          Every job starts with data. Every recommendation is backed by measurement. And every solution is chosen because it is the smartest fix — not the highest margin one.
+          You know the price before anyone visits. Every job is measured before and after, and we only recommend the work your photos and numbers support.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 14, marginBottom: 48 }}>
@@ -388,10 +393,10 @@ function Approach() {
 // ═════════════════════════════════════════════════════════════════════════════
 function Solutions() {
   const ladder = [
-    { cost: "01", tag: "Start here",     price: "Free in Dallas–Fort Worth",               title: "Duct Leakage Test", link: "/duct-leakage-testing-dallas", linkText: "What the test measures →",       body: "We measure how much air your ducts leak and give you the written results either way. If they already meet the target, there is nothing to buy.", color: C.lime },
-    { cost: "02", tag: "Highest impact",   price: `Typically ${PRICE_PER_SYSTEM} per HVAC system`, title: "Aeroseal® Duct Sealing", link: "/aeroseal-duct-sealing-dallas", linkText: "Aeroseal pricing, process and FAQ →", body: "We seal leaks from the inside, including the ones behind walls and ceilings no one can reach, then re-test and hand you a before/after report. Most homes are done in one day.", color: C.sky, highlight: true },
-    { cost: "03", tag: "Optional prep",  price: "Quoted after your test",                  title: "Duct Cleaning",           body: "For dusty systems or homes with pets, we clean the ducts before we seal them so the system starts fresh.", color: "#818cf8" },
-    { cost: "04", tag: "After we seal",  price: "Quoted after your test",                  title: "Attic Insulation Upgrade", body: "Once the ducts are tight, topping up attic insulation helps keep Texas heat out of the whole house. We'll tell you if your attic needs it, and if it doesn't.", color: C.limeLight },
+    { cost: "01", tag: "Every job",      price: "Before and after sealing",                 title: "Duct Leakage Testing", link: "/duct-leakage-testing-dallas", linkText: "What the test measures →",       body: "Your ducts are measured before sealing and again after, in CFM, so you see exactly how much leakage was eliminated.", color: C.lime },
+    { cost: "02", tag: "Highest impact",   price: PRICE_LINE, title: "Aeroseal® Duct Sealing", link: "/aeroseal-duct-sealing-dallas", linkText: "Aeroseal pricing, process and FAQ →", body: "Aeroseal's own technicians seal leaks from the inside, including the ones behind walls and ceilings no one can reach, then re-test. You get a before/after report, and we manage your project start to finish. Most homes are done in one day.", color: C.sky, highlight: true },
+    { cost: "03", tag: "Optional prep",  price: "Quoted after we see your photos",         title: "Duct Cleaning",           body: "For dusty systems or homes with pets, the ducts are cleaned before sealing so the system starts fresh.", color: "#818cf8" },
+    { cost: "04", tag: "After sealing",  price: "Quoted after we see your photos",         title: "Attic Insulation Upgrade", body: "Once the ducts are tight, topping up attic insulation helps keep Texas heat out of the whole house. We'll tell you if your attic needs it, and if it doesn't.", color: C.limeLight },
   ];
 
   return (
@@ -403,7 +408,7 @@ function Solutions() {
           What we do. <GradText>And what it costs.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 540, marginBottom: 52 }}>
-          One core service, done right, plus two add-ons when the test shows they're worth it. We only recommend what the numbers support.
+          One core service, done right, plus two add-ons when your photos show they're worth it. We only recommend what your home needs.
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 860, margin: "0 auto" }}>
@@ -441,12 +446,12 @@ function Solutions() {
             </div>
           ))}
           <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.6, margin: "8px 0 0", padding: "0 6px" }}>
-            <strong style={{ color: C.text }}>Crushed or disconnected ducts?</strong> Aeroseal can't reconnect a duct. We flag any damage in your report, and a licensed HVAC contractor (yours, or one we refer) repairs it before we seal.
+            <strong style={{ color: C.text }}>Crushed or disconnected ducts?</strong> Aeroseal can't reconnect a duct. If your photos show damage, a licensed HVAC contractor (yours, or one we refer) repairs it before sealing.
           </p>
         </div>
 
         <p style={{ textAlign: "center", fontSize: 13, color: C.faint, marginTop: 24 }}>
-          Price is per HVAC system. Your exact quote comes after the free test.
+          Each additional AC system in the same home adds $400. Your price is confirmed on a quick call after we see your photos.
         </p>
 
         {/* NYT / McKinsey chart -- independent third-party validation */}
@@ -512,9 +517,9 @@ const AEROSEAL_VIDEO_ID = "u_duaY-CP28"; // "Aeroseal Duct Sealing Animation", o
 function HowItWorks() {
   const [play, setPlay] = useState(false);
   const steps = [
-    ["Protect", "We cover your vents and isolate the furnace, coil and blower so only the ductwork is sealed."],
-    ["Seal", "We pressurize the ducts and inject a water-based sealant mist. It sticks only where air escapes, building up until the leaks close."],
-    ["Prove", "Leakage is tracked live as it drops. Then we re-test and hand you a written before/after report."],
+    ["Protect", "Aeroseal's technicians cover your vents and isolate the furnace, coil and blower so only the ductwork is sealed."],
+    ["Seal", "They pressurize the ducts and inject a water-based sealant mist. It sticks only where air escapes, building up until the leaks close."],
+    ["Prove", "Leakage is tracked live as it drops. Then they re-test, and you get a written before/after report."],
   ];
   return (
     <section id="how" style={{ background: C.bg, padding: "96px 0" }}>
@@ -584,10 +589,10 @@ function Results() {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <Label>Real Results</Label>
         <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          We sealed our own home first.<br /><GradText>75% less duct leakage.</GradText>
+          We had our own home sealed first.<br /><GradText>75% less duct leakage.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 620, marginBottom: 40 }}>
-          Before we sealed anyone else's ducts, we sealed ours: a 3,700 sq ft McKinney home with two HVAC systems. Here are the numbers. Every job ends with an Aeroseal certified leakage report like this one.
+          Before we offered it to anyone else, we had our own ducts sealed: a 3,700 sq ft McKinney home with two HVAC systems. Here are the numbers. Every job ends with an Aeroseal certified leakage report like this one.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 40 }}>
           {stats.map(([v, l]) => (
@@ -848,10 +853,10 @@ function ScoreTool() {
   const color   = overall >= 75 ? C.lime : overall >= 55 ? "#f59e0b" : "#ef4444";
 
   const recs = [];
-  if (dims.airflow < 60) recs.push("Duct sealing (Aeroseal®) — your answers point to significant duct leakage. A free test will confirm it, and sealing closes the leaks from the inside.");
-  if (dims.comfort < 60) recs.push("Free duct leakage test — measured in CFM, with written results either way. If your ducts already meet the target, there's nothing to buy.");
+  if (dims.airflow < 60) recs.push("Duct sealing (Aeroseal®) — your answers point to significant duct leakage. A few photos will confirm it, and sealing closes the leaks from the inside.");
+  if (dims.comfort < 60) recs.push("Get your price — tell us how many AC systems you have, send a few photos, and we'll confirm on a quick call. No one visits until you know the price.");
   if (dims.air     < 55) recs.push("Duct cleaning + seal — remove accumulated dust from the duct system, then seal from the inside (bundled in our Performance package).");
-  if (dims.hvac    < 50) recs.push("Full duct assessment — measured CFM leakage test with clear before/after numbers.");
+  if (dims.hvac    < 50) recs.push("Duct review — send a few photos and we'll tell you what your ducts need, with before/after numbers on sealing day.");
   if (recs.length === 0) recs.push("Schedule a check-in — your ducts look solid, but a periodic diagnostic keeps them that way.");
 
   const wasteBand   = overall >= 85 ? [0.05, 0.10]
@@ -887,7 +892,7 @@ function ScoreTool() {
               Answer a few quick questions. Get a real efficiency profile — plus an estimate of what your home could be wasting every year.
             </p>
             <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, marginBottom: 32 }}>
-              No email required to see your score. If the results suggest real issues, the next step is a free duct leakage test. You get the written results either way, and if your ducts already meet the target, there's nothing to buy.
+              No email required to see your score. If the results suggest real issues, the next step is your price: a few questions, a few photos and a quick call. No one comes to your home until you know what it costs.
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {[
@@ -1023,7 +1028,7 @@ function ScoreTool() {
                     </div>
                   )}
 
-                  <BtnPrimary onClick={() => scrollTo("cta")} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Book My Assessment</BtnPrimary>
+                  <BtnPrimary onClick={() => scrollTo("cta")} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get My Price</BtnPrimary>
                   <button onClick={() => { setStep(0); setAnswers({}); setDims(DIM_DEFAULTS); }} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", padding: "8px 0" }}>Retake quiz</button>
                 </div>
               )}
@@ -1044,12 +1049,13 @@ function ScoreTool() {
 function FAQ() {
   const [open, setOpen] = useState(null);
   const faqs = [
-    { q: "What is the first step?", a: "Book a free duct leakage test (or take the Home Efficiency Score first if you're not sure). We measure your duct leakage in CFM and give you written results either way. If your ducts already meet the target, there's nothing to buy and no charge." },
-    { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We test, we seal with Aeroseal, and we add cleaning or attic insulation only when the test shows it's worth it." },
-    { q: "How does Aeroseal duct sealing work?", a: "We cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. We re-test and give you a written before-and-after report." },
-    { q: "What does it cost?", a: `The leakage test is free in our service area. Aeroseal duct sealing is typically ${PRICE_PER_SYSTEM} per HVAC system, and we quote it on the spot once we've measured. If your ducts already meet the target, there's nothing to buy and no charge.` },
+    { q: "What is the first step?", a: "Get your price: tell us your ZIP and how many AC systems you have. Then send a few photos and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score." },
+    { q: "Who does the sealing?", a: "Aeroseal's own technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
+    { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
+    { q: "How does Aeroseal duct sealing work?", a: "Aeroseal's technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
+    { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,000, 2 are $3,400 and 3 are $3,800. Your price is confirmed on a quick call after we see your photos. If your ducts need cleaning or a repair first, we quote that separately, before any work starts.` },
     { q: "Is the sealant safe, and how long does it take?", a: "The sealant is water-based and cures in place inside the ducts. Most homes are done in one day." },
-    { q: "What if my ducts are crushed or disconnected?", a: "Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If we find damage, we flag it in your report and a licensed HVAC contractor (yours, or one we refer) repairs it before we seal." },
+    { q: "What if my ducts are crushed or disconnected?", a: "Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If your photos show damage, a licensed HVAC contractor (yours, or one we refer) repairs it before sealing." },
     { q: "Do I need a new HVAC unit?", a: "Probably not, and either way, that is not what we do. Most comfort and efficiency problems in DFW homes come from leaky ducts, not equipment failure. Sealing the ducts lets your existing system deliver the air it was designed to." },
     { q: "Who is this for?", a: "Homeowners dealing with hot and cold rooms, high bills, excessive dust, a system that runs constantly, or a house that just never feels right, no matter when the equipment was last replaced." },
   ];
@@ -1088,17 +1094,18 @@ function FAQ() {
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
 function LeadForm() {
-  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", issue: "", message: "", smsService: false, smsMarketing: false, eg_hp: "" });
+  const [data, setData] = useState({ name: "", phone: "", email: "", zip: "", acSystems: "", issue: "", message: "", smsService: false, smsMarketing: false, eg_hp: "" });
   const loadedAt = useRef(0);
   useEffect(() => { loadedAt.current = Date.now(); }, []);
   const [status, setStatus] = useState("idle");
 
   const update = (field) => (e) => setData(d => ({ ...d, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const systems = data.acSystems === "5+" ? 5 : Number(data.acSystems) || 0;
 
   const submit = async (e) => {
     e.preventDefault();
     setStatus("submitting");
-    const payload = { ...data, fillMs: loadedAt.current ? Date.now() - loadedAt.current : null, pageUrl: window.location.href };
+    const payload = { ...data, fillMs: loadedAt.current ? Date.now() - loadedAt.current : null, pageUrl: window.location.href, referrer: document.referrer };
     try {
       const res = await fetch(LEAD_ENDPOINT, {
         method: "POST",
@@ -1124,8 +1131,18 @@ function LeadForm() {
     return (
       <div style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 40, textAlign: "center" }}>
         <div style={{ fontSize: 36, color: C.lime, marginBottom: 12 }}>✓</div>
-        <div style={{ fontWeight: 700, fontSize: 18, color: C.text, marginBottom: 8 }}>Thanks — we got it.</div>
-        <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, margin: 0 }}>One of our team will reach out within one business day to schedule your free duct leakage test.</p>
+        <div style={{ fontWeight: 700, fontSize: 18, color: C.text, marginBottom: 8 }}>Thanks, {data.name.split(" ")[0] || "we got it"}!</div>
+        {systems > 0 && (
+          <div style={{ margin: "4px 0 14px" }}>
+            <div style={{ fontSize: 13, color: C.muted }}>Aeroseal duct sealing for {systems} AC system{systems > 1 ? "s" : ""}{data.acSystems === "5+" ? " or more" : ""}</div>
+            <div style={{ fontSize: 34, fontWeight: 800, color: C.text, letterSpacing: "-0.02em" }}>{usd(priceFor(systems))}{data.acSystems === "5+" ? "+" : ""}</div>
+          </div>
+        )}
+        <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, margin: 0 }}>
+          Next, we'll need a few photos to confirm your price: your indoor AC unit, a vent, the ducts in your attic, and the label on your outdoor unit.
+          {data.smsService ? " Check your texts for the list." : " We'll email you the list within one business day."}
+          {" "}Then we confirm everything on a quick 15-minute call.
+        </p>
       </div>
     );
   }
@@ -1139,13 +1156,26 @@ function LeadForm() {
 
   return (
     <form onSubmit={submit} style={{ position: "relative", background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
-      <div style={{ fontWeight: 700, fontSize: 16, color: C.text, marginBottom: 4 }}>Request your assessment</div>
+      <div style={{ fontWeight: 700, fontSize: 16, color: C.text, marginBottom: 4 }}>Get your price</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <input required aria-label="Name" autoComplete="name" placeholder="Name" value={data.name} onChange={update("name")} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
         <input required type="tel" aria-label="Phone" autoComplete="tel" inputMode="tel" placeholder="Phone" value={data.phone} onChange={update("phone")} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
       </div>
       <input required type="email" aria-label="Email" autoComplete="email" placeholder="Email" value={data.email} onChange={update("email")} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
       <input aria-label="ZIP code" autoComplete="postal-code" inputMode="numeric" placeholder="ZIP code" value={data.zip} onChange={update("zip")} style={inputStyle} onFocus={onFocus} onBlur={onBlur} />
+      <select required aria-label="Number of AC systems" value={data.acSystems} onChange={update("acSystems")} style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
+        <option value="">How many AC systems does your home have?</option>
+        <option value="1">1 system</option>
+        <option value="2">2 systems</option>
+        <option value="3">3 systems</option>
+        <option value="4">4 systems</option>
+        <option value="5+">5 or more</option>
+      </select>
+      {systems > 0 && (
+        <div aria-live="polite" style={{ fontSize: 14, color: C.muted, padding: "2px 2px" }}>
+          Aeroseal sealing: <strong style={{ color: C.lime }}>{usd(priceFor(systems))}{data.acSystems === "5+" ? "+" : ""}</strong>, confirmed after we see your photos.
+        </div>
+      )}
       <select aria-label="Main issue" value={data.issue} onChange={update("issue")} style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
         <option value="">What's the main issue? (optional)</option>
         <option value="hotCold">Hot and cold rooms</option>
@@ -1182,7 +1212,7 @@ function LeadForm() {
         fontFamily: "inherit", width: "100%", marginTop: 4,
         opacity: status === "submitting" ? 0.7 : 1,
       }}>
-        {status === "submitting" ? "Sending…" : "Request My Assessment"}
+        {status === "submitting" ? "Sending…" : "Get My Price"}
       </button>
       <div style={{ fontSize: 12, color: C.faint, textAlign: "center", marginTop: 4 }}>We reply within one business day. No spam.</div>
     </form>
@@ -1201,16 +1231,16 @@ function CTA() {
           <div>
             <Label>Get Started</Label>
             <h2 style={{ fontSize: "clamp(2rem, 3.8vw, 2.6rem)", fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.1, marginBottom: 18 }}>
-              Book your<br /><GradText>free duct leakage test.</GradText>
+              Get your price<br /><GradText>in 30 seconds.</GradText>
             </h2>
             <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, marginBottom: 28 }}>
-              We measure your ducts' leakage and give you the written results either way. If they already meet the target, there's nothing to buy. No pressure, no sales games.
+              Tell us how many AC systems you have and see your price right away. Then send a few photos, and we'll confirm it on a quick call. Nobody comes to your home until you know the price. No pressure, no sales games.
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
               {[
-                "Free leakage test in Dallas–Fort Worth",
-                `Aeroseal® sealing typically ${PRICE_PER_SYSTEM} per HVAC system`,
+                `Aeroseal® sealing: ${PRICE_LINE}`,
+                "Sealed by Aeroseal's own technicians, measured before and after",
                 "We reply within one business day",
               ].map(t => (
                 <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: C.muted }}>
@@ -1238,7 +1268,7 @@ function CTA() {
 // FOOTER
 // ═════════════════════════════════════════════════════════════════════════════
 function Footer() {
-  const services = ["Free Duct Leakage Test","Aeroseal® Duct Sealing","Duct Cleaning","Attic Insulation Upgrade","Before/After Leakage Reports"];
+  const services = ["Duct Leakage Testing","Aeroseal® Duct Sealing","Duct Cleaning","Attic Insulation Upgrade","Before/After Leakage Reports"];
   return (
     <footer style={{ background: "rgba(7,10,15,0.98)", borderTop: `1px solid ${C.border}` }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "56px 24px 36px" }}>
@@ -1260,13 +1290,13 @@ function Footer() {
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Services</div>
             {services.slice(0,6).map(s => (
-              <a key={s} href={s.startsWith("Aeroseal") ? "/aeroseal-duct-sealing-dallas" : s.startsWith("Free Duct") ? "/duct-leakage-testing-dallas" : "#solutions"} style={{ display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" }}
+              <a key={s} href={s.startsWith("Aeroseal") ? "/aeroseal-duct-sealing-dallas" : s.startsWith("Duct Leakage") ? "/duct-leakage-testing-dallas" : "#solutions"} style={{ display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" }}
                 onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{s}</a>
             ))}
           </div>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Company</div>
-            {[["How It Works","how"],["Services","solutions"],["Get Your Score","score"],["Book Free Test","cta"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]].map(([l,id]) => (
+            {[["How It Works","how"],["Services","solutions"],["Get Your Score","score"],["Get Your Price","cta"],["FAQ","faq"],["HVAC Partners","/hvac-partners"]].map(([l,id]) => (
               <a key={id} href={navHref(id)} style={{ display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" }}
                 onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{l}</a>
             ))}
@@ -1317,7 +1347,7 @@ export default function EGComfortWebsite() {
       <Header />
       <nav className="eg-mbar" aria-label="Call or book">
         <a href="tel:+14698636262" style={{ border: `1px solid ${C.border}`, color: C.text }}>Call</a>
-        <a href="#cta" style={{ background: C.grad, color: "#0d1117" }}>Book Free Test</a>
+        <a href="#cta" style={{ background: C.grad, color: "#0d1117" }}>Get Your Price</a>
       </nav>
       <main id="main">
         <Hero />

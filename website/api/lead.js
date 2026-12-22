@@ -42,9 +42,9 @@ export const SMS_MARKETING_TAG = "sms-consent-marketing";
 
 // Keep in sync with the checkbox labels in LeadForm (EGComfortWebsite.jsx).
 // Bump CONSENT_VERSION whenever the wording changes.
-export const CONSENT_VERSION = "2026-12-21";
+export const CONSENT_VERSION = "2026-12-22";
 export const SMS_SERVICE_TEXT =
-  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my assessment request, including scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
+  "I agree to receive text messages from EG Comfort (Energy Guys Comfort, LLC) at the phone number provided about my request, including my price, photo requests, scheduling, appointment reminders, and service updates. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 export const SMS_MARKETING_TEXT =
   "I agree to receive marketing text messages from EG Comfort (Energy Guys Comfort, LLC) about special offers, discounts, and seasonal promotions at the phone number provided. Message frequency varies. Message & data rates may apply. Text HELP for help, reply STOP to opt out. Consent is not a condition of purchase.";
 
@@ -56,6 +56,21 @@ const ISSUE_LABELS = {
   notSure: "Not sure yet",
   hvacPartner: "HVAC partner inquiry",
 };
+
+// Aeroseal pricing (keep in sync with PRICE_FIRST / PRICE_EXTRA in
+// EGComfortWebsite.jsx): first AC system, plus each additional system.
+export const PRICE_FIRST = 3000;
+export const PRICE_EXTRA = 400;
+const AC_SYSTEM_CHOICES = ["1", "2", "3", "4", "5+"];
+
+// Quoted sealing price for the form's AC-system answer, e.g. "2" -> "$3,400",
+// "5+" -> "$4,600+". Empty when not given.
+export function quotedPrice(acSystems) {
+  if (!AC_SYSTEM_CHOICES.includes(acSystems)) return "";
+  const n = acSystems === "5+" ? 5 : Number(acSystems);
+  const total = PRICE_FIRST + PRICE_EXTRA * (n - 1);
+  return "$" + total.toLocaleString("en-US") + (acSystems === "5+" ? "+" : "");
+}
 
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -73,6 +88,7 @@ export function parseLead(body) {
     phone: normalizePhone(b.phone),
     email: str(b.email, 200).toLowerCase(),
     zip: str(b.zip, 10),
+    acSystems: AC_SYSTEM_CHOICES.includes(b.acSystems) ? b.acSystems : "",
     issue: ISSUE_LABELS[b.issue] || "",
     message: str(b.message, 2000),
     smsService: b.smsService === true,
@@ -80,6 +96,7 @@ export function parseLead(body) {
     honeypot: str(b.eg_hp, 200),
     fillMs: Number.isFinite(b.fillMs) ? b.fillMs : null,
     pageUrl: str(b.pageUrl, 300),
+    referrer: str(b.referrer, 300),
   };
   const errors = [];
   if (!lead.name) errors.push("name");
@@ -105,6 +122,7 @@ export function consentRecord(lead, meta) {
     `Consent record (form version ${CONSENT_VERSION}) at ${meta.submittedAt}`,
     `IP: ${meta.ip || "unknown"} | User agent: ${meta.userAgent || "unknown"}`,
     `Page: ${lead.pageUrl || "https://egcomfort.com/"}`,
+    `Came from: ${lead.referrer || "(direct or unknown)"}`,
     `Service texts: ${lead.smsService ? "YES (box checked)" : "NO"}`,
     `Marketing texts: ${lead.smsMarketing ? "YES (box checked)" : "NO"}`,
   ];
@@ -116,6 +134,8 @@ export function consentRecord(lead, meta) {
 function noteBody(lead, meta) {
   return [
     "Website lead (egcomfort.com form)",
+    `AC systems: ${lead.acSystems || "(not given)"}`,
+    `Price shown: ${quotedPrice(lead.acSystems) || "(none)"}`,
     `Main issue: ${lead.issue || "(not given)"}`,
     `ZIP: ${lead.zip || "(not given)"}`,
     `Message: ${lead.message || "(none)"}`,
@@ -194,7 +214,8 @@ export async function sendEmail(lead, env, meta, { subject, problems = [] }) {
     body: JSON.stringify({
       _subject: subject,
       name: lead.name, phone: lead.phone, email: lead.email, zip: lead.zip,
-      issue: lead.issue, message: lead.message,
+      acSystems: lead.acSystems, priceShown: quotedPrice(lead.acSystems),
+      issue: lead.issue, message: lead.message, cameFrom: lead.referrer,
       smsServiceConsent: lead.smsService ? "yes" : "no",
       smsMarketingConsent: lead.smsMarketing ? "yes" : "no",
       consentRecord: consentRecord(lead, meta),
