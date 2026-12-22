@@ -65,7 +65,7 @@ test("pages: path routing and head rewrite", () => {
   const head = `<head><title>Home</title><meta name="description" content="x" /><link rel="canonical" href="https://egcomfort.com/" /><meta property="og:title" content="x" /><meta property="og:description" content="x" /><meta property="og:url" content="https://egcomfort.com/" /><meta name="twitter:title" content="x" /></head>`;
   assert.equal(pageHead(head, "home"), head);
   const out = pageHead(head, "score");
-  assert.match(out, /<title>Home Efficiency Score: 8 questions, about 1 minute \| EG Comfort<\/title>/);
+  assert.match(out, /<title>Home Efficiency Score: 8 Quick Questions \| EG Comfort<\/title>/);
   assert.match(out, /<link rel="canonical" href="https:\/\/egcomfort.com\/home-efficiency-score" \/>/);
   assert.match(out, /"@type":"BreadcrumbList"/);
   assert.throws(() => pageHead("<head></head>", "score"));
@@ -80,7 +80,34 @@ test("prerender: both pages exist with one H1 and the right canonical", { skip: 
     const canon = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(m => m[1]);
     assert.deepEqual(canon, [`https://egcomfort.com${page.path}`], `${page.file}: canonical`);
     assert.ok(html.includes('<div id="root"><'), `${page.file}: prerendered`);
-    if (key === "home") assert.ok(!html.includes('"FAQPage"'), "homepage has no FAQPage schema");
+    const title = html.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&");
+    const desc = html.match(/<meta name="description" content="([^"]*)"/)[1].replace(/&amp;/g, "&");
+    assert.ok(title.length <= 60, `${page.file}: title ${title.length} chars`);
+    assert.ok(desc.length <= 155, `${page.file}: description ${desc.length} chars`);
+    assert.doesNotMatch(html, /Flat Price/i, `${page.file}: no "Flat Price"`);
+    if (key === "home") {
+      assert.ok(!html.includes('"FAQPage"'), "homepage has no FAQPage schema");
+      assert.equal(title, "Aeroseal Duct Sealing in McKinney & North DFW | EG Comfort");
+      // The H1's two lines need a space between them in the HTML text.
+      const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<!--.*?-->/g, "").replace(/<br\/?>/g, "").replace(/<[^>]+>/g, "");
+      assert.match(h1, /house\? Check the ducts/, h1);
+      // Price only in the hero, the quick price check and the form.
+      const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+      const sections = [...main.matchAll(/<section id="([^"]+)"[\s\S]*?<\/section>/g)];
+      const withPrice = sections.filter(m => /\$3,000/.test(m[0])).map(m => m[1]);
+      assert.deepEqual(withPrice.filter(id => !["hero", "price", "cta"].includes(id)), [], `price repeated in ${withPrice}`);
+      // Shared navigation: same order as the static pages, Get Your Price -> /#price.
+      assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>Aeroseal<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/faq"[^>]*>FAQ<\/a><a href="\/hvac-partners"[^>]*>HVAC Partners<\/a><\/nav>/);
+      assert.ok(!/<a [^>]*aria-current/.test(html), "no current page on the homepage");
+    }
+    if (key === "score") {
+      const menu = html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav>/)[0];
+      assert.match(menu, /<a href="\/home-efficiency-score" aria-current="page">Home Efficiency Score<\/a>/);
+      const main = html.match(/<nav aria-label="Main"[\s\S]*?<\/nav>/)[0];
+      assert.doesNotMatch(main, /aria-current/);
+    }
+    const menuLabels = [...html.match(/<nav id="eg-mobile-menu"[\s\S]*?<\/nav>/)[0].matchAll(/<a [^>]*>([^<]*(?:<!-- -->[^<]*)*)<\/a>/g)].map(m => m[1].replace(/<!-- -->/g, ""));
+    assert.deepEqual(menuLabels, ["Get Your Price", "Aeroseal", "Duct Leakage Testing", "Results", "Pricing", "FAQ", "Home Efficiency Score", "Savings Estimate", "HVAC Partners", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
     if (key === "score") {
       assert.ok(html.includes(`<title>${PAGES.score.title}</title>`));
       for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);

@@ -57,6 +57,7 @@ export const SMS_MARKETING_TEXT =
 
 const ISSUE_LABELS = {
   hotCold: "Hot and cold rooms",
+  oneRoom: "One room is too hot or too cold",
   highBills: "High energy bills",
   dust: "Excessive dust",
   runtime: "System runs constantly",

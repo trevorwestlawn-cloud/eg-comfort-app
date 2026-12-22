@@ -191,3 +191,8 @@ test("parseLead keeps only known AC-system answers", () => {
   assert.equal(parseLead({ ...LEAD, acSystems: "2" }).lead.acSystems, "2");
   assert.equal(parseLead({ ...LEAD, acSystems: "<script>" }).lead.acSystems, "");
 });
+
+test("parseLead keeps the one-room issue from the homepage form", () => {
+  assert.equal(parseLead({ ...LEAD, issue: "oneRoom" }).lead.issue, "One room is too hot or too cold");
+  assert.equal(parseLead({ ...LEAD, issue: "nope" }).lead.issue, "");
+});

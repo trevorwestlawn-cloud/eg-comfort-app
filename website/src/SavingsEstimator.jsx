@@ -16,7 +16,7 @@ const CONFIDENCE_TEXT = {
 
 const EMPTY_HOME = { heating: "", systems: "", acAge: "unknown", sqft: "", ducts: "unknown", history: "unknown", pool: false };
 const EMPTY_PLAN = { solar: false, credits: false };
-const emptyBill = (fuel) => ({ unit: UNITS[fuel][0], usage: "", periodEnd: "", periodDays: "", currentCharges: "", fixedCharges: "", months: {}, source: "none" });
+const emptyBill = (fuel) => ({ unit: UNITS[fuel][0], usage: "", periodEnd: "", periodDays: "", currentCharges: "", fixedCharges: "", months: {} });
 
 const usd = (n) => "$" + Math.round(n).toLocaleString("en-US");
 // Accepts "2,100" and "$171.40". null when blank or not a number.
@@ -26,7 +26,7 @@ const isBad = (s) => String(s ?? "").trim() !== "" && num(s) == null;
 function toService(f) {
   const history = Object.keys(f.months).filter((m) => num(f.months[m]) != null).map((month) => ({ month, usage: num(f.months[month]) }));
   if (num(f.usage) == null && !history.length) return null;
-  return { unit: f.unit, usage: num(f.usage), periodEnd: f.periodEnd || null, periodDays: num(f.periodDays) || null, currentCharges: num(f.currentCharges), fixedCharges: num(f.fixedCharges), history, historySource: f.source };
+  return { unit: f.unit, usage: num(f.usage), periodEnd: f.periodEnd || null, periodDays: num(f.periodDays), currentCharges: num(f.currentCharges), fixedCharges: num(f.fixedCharges), history };
 }
 
 // The 12 months to show, ending with the bill's month (or this month).
@@ -72,7 +72,6 @@ function BillForm({ fuel, form, setForm }) {
       </div>
       <h3>Usage by month ({filled} of 12)</h3>
       <p className="muted">From the usage chart on your bill or your online account. This matters most, so fill in what you can.</p>
-      {form.source === "read_from_chart" && <p className="est-warn">We read these from the bar chart, so they're approximate. Please compare them with your bill.</p>}
       <div className="est-months">
         {keys.map((k) => (
           <Field key={k} label={`${MONTHS[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}`} inputMode="decimal" value={form.months[k] || ""}
@@ -90,6 +89,13 @@ function Result({ result, systems }) {
     catch { setCopied("Your browser blocked copying."); }
     setTimeout(() => setCopied(""), 4000);
   };
+  if (result.implausible) {
+    return (
+      <section className="card est-stack" aria-live="polite">
+        <p className="est-warn" role="status">{result.notes[0]}</p>
+      </section>
+    );
+  }
   if (!result.ok) {
     return (
       <section className="card est-stack" aria-live="polite">

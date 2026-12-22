@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useImperativeHandle } from "react";
 import { track } from "@vercel/analytics";
-import { QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, DIM_LABELS, ENERGY_STAR_WORDING, quizResult, SAMPLE_RESULT } from "./lib/quiz.js";
+import { QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, DIM_LABELS, ENERGY_STAR_WORDING, quizResult, rangeLabel, SAMPLE_RESULT } from "./lib/quiz.js";
 import { PHONE_DISPLAY, PHONE_TEL } from "./lib/business.js";
-import { PRICE_FIRST, PRICE_EXTRA, AC_SYSTEM_CHOICES, priceFor, systemsCount, priceLine, prefillFromSearch, prefillSearch, validateLead, firstInvalid, mapApiErrors, MESSAGES, photoMailto, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
+import { PRICE_FIRST, PRICE_EXTRA, AC_SYSTEM_CHOICES, priceFor, systemsCount, priceLine, quotedPrice, prefillFromSearch, prefillSearch, validateLead, firstInvalid, mapApiErrors, MESSAGES, photoMailto, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
 import { PHOTO_KINDS, REQUESTED_KINDS, MAX_PHOTOS, MAX_BYTES, JPEG_QUALITY, decodeTokenPayload, tokenUsable, photoPathname, systemsNote, extForType, scaledSize } from "./lib/photos.js";
 import { leadSession, saveLeadSession, loadLeadSession, clearLeadSession, timeoutSignal } from "./lib/session.js";
 
@@ -87,7 +87,7 @@ const BtnPrimary = ({ children, onClick, href, style = {} }) => {
   };
   const hover = e => { e.currentTarget.style.filter = "brightness(1.08)"; if (!reduceMotion()) e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 8px 32px rgba(56,189,248,0.35)"; };
   const leave = e => { e.currentTarget.style.filter = "none"; e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "0 4px 24px rgba(56,189,248,0.25)"; };
-  if (href) return <a href={href} style={base} onMouseEnter={hover} onMouseLeave={leave}>{children}</a>;
+  if (href) return <a href={href} onClick={onClick} style={base} onMouseEnter={hover} onMouseLeave={leave}>{children}</a>;
   return <button style={base} onClick={onClick} onMouseEnter={hover} onMouseLeave={leave}>{children}</button>;
 };
 
@@ -124,9 +124,17 @@ const Icon = ({ name, size = 28 }) => (
   </span>
 );
 
-const navHref = id => (id.startsWith("/") ? id : `#${id}`);
-// "Get Your Price": scrolls on the homepage, links to /#cta from other pages.
-const ctaProps = home => (home ? { onClick: () => scrollTo("cta") } : { href: "/#cta" });
+// "Get Your Price" goes to the quick price check (/#price) from every page. On
+// the homepage it scrolls there instead of reloading; once a lead is sent the
+// price check is gone, so it scrolls to the form (#cta).
+const PRICE_HREF = "/#price";
+const goToPrice = e => {
+  const id = document.getElementById("price") ? "price" : "cta";
+  if (!document.getElementById(id)) return;
+  e?.preventDefault();
+  scrollTo(id);
+};
+const ctaProps = home => (home ? { href: PRICE_HREF, onClick: goToPrice } : { href: PRICE_HREF });
 
 const reduceMotion = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
@@ -135,14 +143,21 @@ function scrollTo(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth" });
 }
 
-// Shared navigation: same labels and order as the static pages in public/.
+// Shared navigation: same labels, order and sizes as the static pages in
+// public/ (header 72px tall, content 1100px wide). The current page is marked
+// with aria-current="page" in the nav, the menu and the footer.
 const NAV = [["Aeroseal","/aeroseal-duct-sealing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["HVAC Partners","/hvac-partners"]];
-const MENU_EXTRA = [["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"]];
+const MENU = [["Aeroseal","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"],["HVAC Partners","/hvac-partners"]];
+const FOOTER_PAGES = [["Aeroseal Duct Sealing","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"],["HVAC Partners","/hvac-partners"],["Privacy","/privacy"],["Terms","/terms"]];
+const HEADER_H = 72;
+const WRAP = 1100;
+const cur = (href, current) => (href === current ? { "aria-current": "page" } : {});
 // Upload timeout per photo. Tests may shorten it via window.__egUploadTimeoutMs.
 const UPLOAD_TIMEOUT_MS = 60000;
 const uploadTimeoutMs = () => (typeof window !== "undefined" && Number(window.__egUploadTimeoutMs) > 0 ? Number(window.__egUploadTimeoutMs) : UPLOAD_TIMEOUT_MS);
 // Aeroseal pricing (PRICE_FIRST / PRICE_EXTRA / priceFor) lives in src/lib/leadForm.js.
 const usd = n => "$" + n.toLocaleString("en-US");
+const WARRANTY_BULLET = "10-year Aeroseal limited seal warranty, passed on to you";
 const PRICE_LINE = `${usd(PRICE_FIRST)} for the first AC system, ${usd(PRICE_EXTRA)} for each additional`;
 
 // ─── Logo mark SVG (matches the uploaded logo's shield + house + EG shape) ───
@@ -178,92 +193,71 @@ function AnimNum({ target, suffix = "", trigger }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // HEADER
 // ═════════════════════════════════════════════════════════════════════════════
-function Header({ home = true }) {
-  const [scrolled, setScrolled] = useState(false);
+function Header({ home = true, current = "" }) {
   const [open, setOpen] = useState(false);
   const hamRef = useRef(null);
-  useEffect(() => {
-    const h = () => setScrolled(window.scrollY > 48);
-    window.addEventListener("scroll", h, { passive: true });
-    return () => window.removeEventListener("scroll", h);
-  }, []);
-  // Escape closes the mobile menu and returns focus to the menu button.
+  // Escape closes the menu and returns focus to the menu button.
   useEffect(() => {
     if (!open) return;
     const onKey = e => { if (e.key === "Escape") { setOpen(false); hamRef.current?.focus(); } };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+  const btn = { display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 12, padding: "9px 16px", fontWeight: 700, fontSize: 14, textDecoration: "none", fontFamily: "inherit", whiteSpace: "nowrap" };
 
   return (
-    <header style={{
-      position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
-      background: scrolled || open ? "rgba(13,17,23,0.94)" : "transparent",
-      backdropFilter: scrolled ? "blur(16px)" : "none",
-      borderBottom: scrolled ? `1px solid ${C.border}` : "1px solid transparent",
-      transition: "all 0.3s",
-    }}>
-      <div className="eg-head" style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px", height: 88, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        {/* Logo */}
-        <a href="/" aria-label="EG Comfort home" className="eg-logo" style={{ display: "flex", alignItems: "center", gap: 14, textDecoration: "none", fontFamily: "inherit", flexShrink: 0 }}>
-          <LogoIcon size={64} />
-          <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: 19, fontWeight: 700, color: C.text, letterSpacing: "-0.01em", lineHeight: 1.15, whiteSpace: "nowrap" }}>EG Comfort</div>
-            <div style={{ fontSize: 12, color: C.sky, letterSpacing: "0.14em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Energy Guys</div>
+    <header style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, background: "rgba(13,17,23,0.92)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+      <div className="eg-head" style={{ maxWidth: WRAP, margin: "0 auto", padding: "0 24px", height: HEADER_H, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+        <a href="/" aria-label="EG Comfort home" className="eg-brand">
+          <img src="/logo-192.webp" width={48} height={48} alt="" />
+          <span>EG Comfort<small>Energy Guys</small></span>
+        </a>
+
+        <nav aria-label="Main" className="eg-nav">
+          {NAV.map(([l, href]) => <a key={href} href={href} {...cur(href, current)}>{l}</a>)}
+        </nav>
+
+        <div className="eg-hrow" data-track-loc="header">
+          <a href={`tel:${PHONE_TEL}`} className="eg-hide-sm" style={{ ...btn, border: "1px solid rgba(255,255,255,0.12)", color: C.text }}>{PHONE_DISPLAY}</a>
+          <a {...ctaProps(home)} className="eg-hide-xs" style={{ ...btn, background: C.grad, color: "#0d1117" }}>Get Your Price</a>
+          <div className="eg-mnav">
+            <button ref={hamRef} type="button" onClick={() => setOpen(o => !o)}
+              aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="eg-mobile-menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width={22} height={22} aria-hidden="true">
+                {open ? <path d="M6 18 18 6M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+              </svg>
+            </button>
+            <nav id="eg-mobile-menu" className="eg-mpanel" aria-label="Menu" hidden={!open} data-track-loc="mobile_menu">
+              <a {...ctaProps(home)} onClick={e => { setOpen(false); if (home) goToPrice(e); }} className="eg-mcta">Get Your Price</a>
+              {MENU.map(([l, href]) => <a key={href} href={href} onClick={() => setOpen(false)} {...cur(href, current)}>{l}</a>)}
+              <a href={`tel:${PHONE_TEL}`}>Call {PHONE_DISPLAY}</a>
+              <a href="mailto:admin@egcomfort.com">Email admin@egcomfort.com</a>
+            </nav>
           </div>
-        </a>
-
-        {/* Desktop nav (1024px and up) */}
-        <nav aria-label="Main" style={{ display: "flex" }} className="eg-nav">
-          {NAV.map(([l,id]) => (
-            <a key={id} href={navHref(id)} style={{ color: C.muted, fontSize: 14, fontWeight: 500, textDecoration: "none", padding: "12px 4px", transition: "color 0.2s", whiteSpace: "nowrap" }}
-              onMouseEnter={e => e.currentTarget.style.color = C.text}
-              onMouseLeave={e => e.currentTarget.style.color = C.muted}>{l}</a>
-          ))}
-        </nav>
-
-        <div style={{ display: "flex", gap: 10, flexShrink: 0 }} className="eg-cta" data-track-loc="header">
-          <BtnGhost href={`tel:${PHONE_TEL}`} style={{ fontSize: 13, padding: "9px 16px" }}>{PHONE_DISPLAY}</BtnGhost>
-          <BtnPrimary {...ctaProps(home)} style={{ fontSize: 13, padding: "9px 18px" }}>Get Your Price</BtnPrimary>
-        </div>
-
-        <a href={`tel:${PHONE_TEL}`} className="eg-mcall" data-track-loc="header_mobile" aria-label={`Call EG Comfort at ${PHONE_DISPLAY}`}
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: "auto", marginRight: 6, background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 13, textDecoration: "none", borderRadius: 999, padding: "8px 14px" }}>
-          <svg viewBox="0 0 24 24" width={15} height={15} fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
-          Call
-        </a>
-        <button ref={hamRef} type="button" onClick={() => setOpen(o => !o)} className="eg-ham"
-          aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="eg-mobile-menu"
-          style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, padding: 11, margin: -5 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width={22} height={22} aria-hidden="true">
-            {open ? <path strokeLinecap="round" d="M6 18 18 6M6 6l12 12" /> : <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />}
-          </svg>
-        </button>
-      </div>
-
-      <div id="eg-mobile-menu" className="eg-mmenu" hidden={!open} data-track-loc="mobile_menu"
-        style={{ background: "rgba(13,17,23,0.98)", borderBottom: `1px solid ${C.border}`, padding: "8px 24px 20px" }}>
-        <nav aria-label="Menu">
-          {[...NAV, ...MENU_EXTRA].map(([l,id]) => (
-            <a key={id} href={navHref(id)} onClick={() => setOpen(false)}
-              style={{ display: "block", color: C.muted, fontSize: 15, textDecoration: "none", padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
-              {l}
-            </a>
-          ))}
-        </nav>
-        <BtnPrimary {...(home ? { onClick: () => { scrollTo("cta"); setOpen(false); } } : { href: "/#cta" })} style={{ marginTop: 14, width: "100%", justifyContent: "center" }}>Get Your Price</BtnPrimary>
-        <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
-          <BtnGhost href={`tel:${PHONE_TEL}`} style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Call {PHONE_DISPLAY}</BtnGhost>
-          <BtnGhost href="mailto:admin@egcomfort.com" style={{ flex: 1, padding: "12px 10px", fontSize: 14 }}>Email us</BtnGhost>
         </div>
       </div>
 
       <style>{`
-        .eg-nav{gap:26px}
-        @media(min-width:1024px){.eg-ham,.eg-mcall,.eg-mmenu{display:none!important}}
-        @media(min-width:1024px) and (max-width:1179px){.eg-nav{gap:16px}.eg-logo{gap:10px!important}}
-        @media(max-width:1023px){.eg-nav,.eg-cta{display:none!important}}
-        @media(max-width:374px){.eg-head{padding:0 12px!important;gap:8px!important}.eg-logo{gap:10px!important}.eg-logo > div:first-child{width:48px!important;height:48px!important}.eg-mcall{margin-right:0!important}}
+        .eg-brand{color:#f8fafc;font-weight:700;text-decoration:none;font-size:18px;display:flex;align-items:center;gap:12px;line-height:1.15;white-space:nowrap;flex-shrink:0}
+        .eg-brand img{width:48px;height:48px;border-radius:11px;border:1px solid rgba(56,189,248,.2);display:block}
+        .eg-brand small{display:block;color:#38bdf8;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+        .eg-nav{display:flex;gap:20px}
+        .eg-nav a{color:#94a3b8;text-decoration:none;font-size:14px;font-weight:500;padding:12px 2px;white-space:nowrap}
+        .eg-nav a:hover{color:#f8fafc}
+        .eg-nav a[aria-current="page"],.eg-mpanel a[aria-current="page"]{color:#f8fafc;font-weight:600;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+        .eg-hrow{display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
+        .eg-mnav{position:relative;display:none}
+        .eg-mnav > button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:none;color:#cbd5e1;cursor:pointer;padding:0}
+        .eg-mnav > button:hover{color:#f8fafc}
+        .eg-mpanel{position:absolute;right:0;top:54px;min-width:240px;background:rgba(13,17,23,.98);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 18px 12px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+        .eg-mpanel[hidden]{display:none}
+        .eg-mpanel a{display:block;color:#cbd5e1;text-decoration:none;font-size:15px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
+        .eg-mpanel a:last-child{border-bottom:0}
+        .eg-mpanel a:hover{color:#f8fafc}
+        .eg-mpanel a.eg-mcta{display:flex;justify-content:center;margin:10px 0 6px;padding:12px 16px;border:0;border-radius:12px;background:${C.grad};color:#0d1117;font-weight:700}
+        @media(max-width:1023px){.eg-nav{display:none}.eg-mnav{display:block}}
+        @media(max-width:767px){.eg-brand img{width:40px;height:40px}}
+        @media(max-width:560px){.eg-hide-sm,.eg-hide-xs{display:none!important}}
       `}</style>
     </header>
   );
@@ -292,12 +286,12 @@ function Hero() {
         </div>
 
         <h1 style={{ fontSize: "clamp(2.4rem, 4.4vw, 3.6rem)", fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.03em", maxWidth: 680, marginBottom: 22 }}>
-          {heatingSeason() ? "Cold rooms?" : "Hot rooms?"} High bills? Dusty house?<br />
+          {heatingSeason() ? "Cold rooms?" : "Hot rooms?"} High bills? Dusty house?{" "}<br />
           <GradText>Check the ducts before you replace anything.</GradText>
         </h1>
 
         <a className="eg-hero-proof" href="/results" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", background: "rgba(132,204,22,0.08)", border: "1px solid rgba(132,204,22,0.3)", borderRadius: 14, padding: "12px 14px", marginBottom: 22, textDecoration: "none" }}>
-          <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Our own home: <strong style={{ color: C.limeLight }}>75% less duct leakage, measured.</strong> The furnace stopped running nonstop. <span style={{ color: C.sky }}>See the results →</span></span>
+          <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Our own home: <strong style={{ color: C.limeLight }}>75% less duct leakage, measured.</strong> Our furnace no longer runs nonstop (our observation). <span style={{ color: C.sky }}>See the results →</span></span>
         </a>
 
         <p style={{ fontSize: "1.15rem", color: C.muted, lineHeight: 1.75, maxWidth: 520, marginBottom: 36 }}>
@@ -307,7 +301,7 @@ function Hero() {
         </p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
-          <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
+          <BtnPrimary {...ctaProps(true)}>Get Your Price</BtnPrimary>
           <BtnGhost href={`tel:${PHONE_TEL}`}>Call {PHONE_DISPLAY}</BtnGhost>
         </div>
         <a href="/home-efficiency-score" style={{ display: "inline-block", color: C.sky, fontSize: 14, marginBottom: 48, textDecoration: "none", padding: "4px 0" }}>
@@ -334,8 +328,8 @@ function Hero() {
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginTop: 4 }}><span>Before 296 CFM → after 75 CFM</span><span>measured</span></div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
-            {[["75%", "less duct leakage (measured)"], ["Nonstop → normal", "Furnace run time (our observation)"], ["No more cold spots", "(our observation)"]].map(([b, t], i) => (
-              <div key={t} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px", gridColumn: i === 0 ? "1 / -1" : undefined }}>
+            {[["Nonstop → normal", "Furnace run time (our observation)"], ["No more cold spots", "(our observation)"]].map(([b, t]) => (
+              <div key={t} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px" }}>
                 <div style={{ fontSize: "1.45rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>{b}</div>
                 <div style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{t}</div>
               </div>
@@ -435,9 +429,11 @@ function CompareTeaser() {
               {o.ours && <div style={{ position: "absolute", top: -11, left: 18, background: C.grad, color: "#0d1117", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>Start here</div>}
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "0 12px" }}>
                 <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}>{o.name}</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: o.ours ? C.lime : C.text, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{o.cost}</div>
+                {o.ours
+                  ? <a href="/pricing" style={{ fontSize: 16, fontWeight: 700, color: C.lime, lineHeight: 1.6, textDecoration: "none" }}>See our price →</a>
+                  : <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{o.cost}</div>}
               </div>
-              <div style={{ fontSize: 13, color: C.muted, marginBottom: 8 }}>{o.per}</div>
+              <div style={{ fontSize: 13, color: C.muted, marginBottom: 8 }}>{o.ours ? o.note : o.per}</div>
               <div style={{ fontSize: 12, color: C.faint, textTransform: "uppercase", letterSpacing: "0.08em", fontFamily: "monospace" }}>Hot or cold rooms</div>
               <div style={{ fontSize: 14, marginTop: 2, color: o.rooms === "Doesn't fix duct leaks" ? C.faint : o.ours ? C.text : C.muted }}>{o.rooms}</div>
             </div>
@@ -491,7 +487,7 @@ function VideoFacade({ id, title, label, video, location }) {
 // WATCH (early real-process video, right after the hero)
 // ═════════════════════════════════════════════════════════════════════════════
 function WatchBand() {
-  const points = ["No tearing out walls or ducts", "Leakage measured before and after", "Written before/after report", "10-year Aeroseal seal warranty"];
+  // The "what's included" checklist lives once, next to the form (#cta).
   return (
     <section id="watch" style={{ background: C.surface, padding: "72px 0", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }} className="eg-watch">
@@ -507,12 +503,8 @@ function WatchBand() {
           <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.7, marginBottom: 18 }}>
             Aeroseal seals your ducts from the inside, so nothing gets torn out. And you don't have to take a video's word for it: your leakage is measured before and after, and you get the numbers in writing.
           </p>
-          <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "grid", gap: 8 }}>
-            {points.map(t => <li key={t} style={{ color: C.text, fontSize: 15 }}><span style={{ color: C.lime, marginRight: 8 }}>✓</span>{t}</li>)}
-          </ul>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <BtnPrimary onClick={() => scrollTo("cta")}>Get Your Price</BtnPrimary>
-            <span style={{ color: C.muted, fontSize: 14 }}>{usd(PRICE_FIRST)} for your first system, {usd(PRICE_EXTRA)} each additional.</span>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+            <BtnPrimary {...ctaProps(true)}>Get Your Price</BtnPrimary>
           </div>
         </div>
       </div>
@@ -523,7 +515,7 @@ function WatchBand() {
 
 function HowItWorks() {
   const steps = [
-    ["Get your price", `Your ZIP and how many AC systems: ${PRICE_LINE}.`],
+    ["Get your price", <>Your ZIP and how many AC systems, and your price shows right away. <a href="/pricing" style={{ color: C.sky }}>See pricing</a>.</>],
     ["Send 4 photos", "Indoor unit, return grille, outdoor unit label and attic ducts (only if safe to reach), from your phone. We review them within one business day."],
     ["A quick 15-minute call", "We go over your photos, confirm your price and answer your questions by phone or video."],
     ["Sealing day", "Aeroseal-certified technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report."],
@@ -541,7 +533,7 @@ function HowItWorks() {
           </p>
           <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 16 }}>
             {steps.map(([t, b], i) => (
-              <li key={t} style={{ display: "flex", gap: 14 }}>
+              <li key={i} style={{ display: "flex", gap: 14 }}>
                 <div style={{ fontFamily: "monospace", fontSize: 12, color: C.sky, paddingTop: 3 }}>0{i + 1}</div>
                 <div>
                   <div style={{ fontWeight: 700, color: C.text, marginBottom: 3 }}>{t}</div>
@@ -708,7 +700,7 @@ function ScoreTeaser() {
           <div style={{ maxWidth: 640 }}>
             <Label>Not sure yet?</Label>
             <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: C.text, lineHeight: 1.3, marginBottom: 6 }}>Take the Home Efficiency Score</h2>
-            <p style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{QUIZ_LENGTH_COPY[0].toUpperCase()}{QUIZ_LENGTH_COPY.slice(1)}. A score across five areas and a rough estimate from your own bills. No email needed.</p>
+            <p style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{QUIZ_LENGTH_COPY[0].toUpperCase()}{QUIZ_LENGTH_COPY.slice(1)}. A score across five areas and what to check first. No email needed.</p>
           </div>
           <BtnGhost href="/home-efficiency-score">Take the quiz →</BtnGhost>
         </div>
@@ -736,7 +728,7 @@ function ScoreTool({ page = false }) {
     const card = cardRef.current;
     if (card) {
       const r = card.getBoundingClientRect();
-      if (r.top < 88 || r.top > window.innerHeight * 0.5) {
+      if (r.top < HEADER_H || r.top > window.innerHeight * 0.5) {
         const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       }
@@ -778,8 +770,7 @@ function ScoreTool({ page = false }) {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {[
                 `${QUIZ_LENGTH_COPY[0].toUpperCase()}${QUIZ_LENGTH_COPY.slice(1)}`,
-                "Instant score across 5 areas",
-                "Rough yearly estimate from your own bills",
+                "A score across five areas and what to check first",
                 "Clear recommended next steps",
                 "No obligation to book",
               ].map(t => (
@@ -792,23 +783,20 @@ function ScoreTool({ page = false }) {
 
           {/* Right: quiz card */}
           <div>
-            <div ref={cardRef} className="eg-score-card" style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.08)", maxWidth: 480, scrollMarginTop: 96 }}>
+            <div ref={cardRef} className="eg-score-card" style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 24, padding: 32, boxShadow: "0 0 48px rgba(56,189,248,0.08)", maxWidth: 480, scrollMarginTop: HEADER_H + 8 }}>
 
               {/* INTRO */}
               {isIntro && (
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
-                    <div>
-                      <div style={{ fontFamily: "monospace", fontSize: 12, color: C.sky, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 4 }}>Home Efficiency Score</div>
-                      <h3 ref={focusRef} tabIndex={-1} style={{ ...headStyle, fontWeight: 700, color: C.text, fontSize: 16 }}>{QUIZ_LENGTH_COPY}</h3>
-                    </div>
-                    <span style={{ fontFamily: "monospace", fontSize: 9, padding: "3px 8px", borderRadius: 4, background: "rgba(56,189,248,0.1)", color: C.sky, border: `1px solid ${C.borderGlow}`, letterSpacing: "0.08em" }}>FREE</span>
+                  <div style={{ marginBottom: 24 }}>
+                    <div style={{ fontFamily: "monospace", fontSize: 12, color: C.sky, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 4 }}>Home Efficiency Score</div>
+                    <h3 ref={focusRef} tabIndex={-1} style={{ ...headStyle, fontWeight: 700, color: C.text, fontSize: 16 }}>{QUIZ_LENGTH_COPY}</h3>
                   </div>
-                  {/* Sample result: a real run of the quiz (SAMPLE_ANSWER_INDEXES in lib/quiz.js) */}
-                  <div style={{ background: C.surfaceAlt, borderRadius: 16, padding: 20, marginBottom: 20 }}>
+                  {/* Sample only: a real run of the quiz (SAMPLE_ANSWER_INDEXES in lib/quiz.js), no dollar figure */}
+                  <div style={{ background: C.surfaceAlt, borderRadius: 16, padding: 20, marginBottom: 20, border: "1px dashed rgba(148,163,184,0.35)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
                       <div>
-                        <div style={{ fontFamily: "monospace", fontSize: 12, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em" }}>Sample result</div>
+                        <div style={{ fontFamily: "monospace", fontSize: 12, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em" }}>Sample only</div>
                         <div style={{ fontSize: "2.8rem", fontWeight: 800, color: C.text, lineHeight: 1 }}>{sample.overall}</div>
                       </div>
                       <ScoreRing value={sample.overall} stroke={C.sky} />
@@ -816,10 +804,7 @@ function ScoreTool({ page = false }) {
                     {DIMENSIONS.map(k => (
                       <ScoreBar key={k} label={DIM_LABELS[k]} value={sample.dims[k]} color={DIM_COLORS[k]} />
                     ))}
-                    <div style={{ marginTop: 12, padding: "10px 12px", background: "rgba(56,189,248,0.06)", borderRadius: 8, textAlign: "center" }}>
-                      <span style={{ fontSize: 12, color: C.faint, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>Sample estimate · </span>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: C.limeLight, whiteSpace: "nowrap" }}>{usd(sample.estimate.annualLow)}–{usd(sample.estimate.annualHigh)}/yr</span>
-                    </div>
+                    <div style={{ marginTop: 10, fontSize: 12, color: C.faint, lineHeight: 1.5 }}>An example of what the result looks like. Yours depends on your answers.</div>
                   </div>
                   <BtnPrimary onClick={() => go(1)} style={{ width: "100%", justifyContent: "center" }}>Start the Quiz →</BtnPrimary>
                 </div>
@@ -872,15 +857,15 @@ function ScoreTool({ page = false }) {
                     {est ? (
                       <>
                         <div style={{ fontSize: "1.9rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>
-                          {usd(est.annualLow)}–{usd(est.annualHigh)}<span style={{ fontSize: "1rem", fontWeight: 600, color: C.muted }}> / yr</span>
+                          {rangeLabel([est.annualLow, est.annualHigh], "")}<span style={{ fontSize: "1rem", fontWeight: 600, color: C.muted }}> / yr</span>
                         </div>
-                        <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>about {usd(est.monthlyLow)}–{usd(est.monthlyHigh)} per month</div>
+                        <div style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>about {est.monthlyLow === est.monthlyHigh ? usd(est.monthlyHigh) : `${usd(est.monthlyLow)}–${usd(est.monthlyHigh)}`} per month</div>
                         {est.elec && est.gas && (
                           <div style={{ display: "flex", justifyContent: "center", gap: 18, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
                             {[["Electric", est.elec, C.sky], ["Gas", est.gas, C.limeLight]].map(([l, [lo, hi], c]) => (
                               <div key={l} style={{ textAlign: "center" }}>
                                 <div style={{ fontSize: 12, color: C.faint, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>{l}</div>
-                                <div style={{ fontSize: 13, fontWeight: 700, color: c }}>{usd(lo)}–{usd(hi)}/yr</div>
+                                <div style={{ fontSize: 13, fontWeight: 700, color: c }}>{rangeLabel([lo, hi])}</div>
                               </div>
                             ))}
                           </div>
@@ -907,12 +892,14 @@ function ScoreTool({ page = false }) {
                   </div>
 
                   <BtnPrimary {...ctaProps(!page)} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get My Price</BtnPrimary>
-                  <a href="/savings-estimate" style={{ display: "block", textAlign: "center", color: C.sky, fontSize: 14, padding: "10px 0" }}>Try an estimate from your own bills</a>
                   <button onClick={reset} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", padding: "8px 0" }}>Retake quiz</button>
                 </div>
               )}
 
             </div>
+            <p style={{ maxWidth: 480, margin: "16px 0 0", fontSize: 14.5, color: C.muted, lineHeight: 1.6 }}>
+              Want a dollar range from your actual bills? <a href="/savings-estimate" style={{ color: C.sky, fontWeight: 600 }}>Use the Savings Estimate →</a>
+            </p>
           </div>
         </div>
       </div>
@@ -925,12 +912,14 @@ function ScoreTool({ page = false }) {
 // FAQ
 // ═════════════════════════════════════════════════════════════════════════════
 // All questions; /faq (public/faq.html) shows every one, the homepage the
-// FAQ_HOME subset. Keep the warranty question's wording identical on /faq and /pricing.
+// FAQ_HOME subset. Keep the warranty wording identical on /faq, /pricing, the
+// Aeroseal page and llms.txt (public/), and WARRANTY_BULLET below.
 const FAQS = [
     { q: "What is the first step?", a: `Get your price: tell us your ZIP and how many AC systems you have. Then send 4 photos (the indoor unit (furnace or air handler), the return grille where the filter goes, the outdoor unit label and the attic ducts (only if you can safely reach them)) and we'll go over them on a quick 15-minute call. Nobody comes to your home until you know the price. Not sure yet? Take the Home Efficiency Score (${QUIZ_LENGTH_COPY}).` },
-    { q: "Is there a warranty?", a: "Yes. Aeroseal warrants the seal in residential duct systems for 10 years, and we pass that warranty on to you. It covers the seal itself; it doesn't cover later damage to the ducts, normal wear, or ductwork that's changed or replaced after sealing. You get the written warranty terms with your report." },
+    { q: "Is there a warranty?", a: "Yes. Aeroseal's 10-year limited warranty on the seal in residential duct systems is passed on to you. It covers the seal itself. It doesn't cover later damage to the ducts or ductwork that's changed or replaced after sealing. Ask us for a copy of the warranty terms before you book; you also get them with your report." },
+    { q: "Will sealing fix my hot upstairs room?", a: "Sometimes, and we'll tell you which before you pay anything. If that room's ducts leak or come apart in the attic, sealing gets more of the cooled air to the room, and the before and after test shows the change. If the cause is attic insulation, sun on west-facing windows or a duct too small for the room, sealing alone won't fix it, and we'll say so on the call. Tell us which room it is when you send your photos." },
     { q: "Who does the sealing?", a: "Aeroseal-certified technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
-    { q: "Is this just another HVAC sales pitch?", a: "No. We only do ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
+    { q: "Is this just another HVAC sales pitch?", a: "No. We focus on ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
     { q: "How does Aeroseal duct sealing work?", a: "Aeroseal-certified technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
     { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,000, 2 are $3,400 and 3 are $3,800. Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.` },
     { q: "Is the sealant safe, and how long does it take?", a: "The sealant is water-based and cures in place inside the ducts. Most homes are done in one day." },
@@ -941,7 +930,9 @@ const FAQS = [
     // OWNER-APPROVAL: FAQs on payment timing, lead time, sealing-day logistics, ducts that test tight and
     // "why not call Aeroseal directly" need owner/Aeroseal/legal answers before they can be added (audit §5 P1 #9).
 ];
-const FAQ_HOME = ["What is the first step?", "What does it cost?", "Is there a warranty?", "Who does the sealing?", "Is the sealant safe, and how long does it take?"];
+// "What does it cost?" stays on /faq: the homepage shows the price in the hero,
+// the quick price check and the form only.
+const FAQ_HOME = ["What is the first step?", "Will sealing fix my hot upstairs room?", "Is there a warranty?", "Who does the sealing?", "Is the sealant safe, and how long does it take?"];
 
 function FAQ() {
   const [open, setOpen] = useState(null);
@@ -1428,7 +1419,7 @@ function LeadForm({ ref, restored, onStage }) {
   const errorCount = Object.keys(errors).length;
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Get your price" style={{ position: "relative", background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 16, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
+    <form id="eg-form" onSubmit={submit} noValidate aria-label="Get your price" style={{ position: "relative", background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 28, display: "flex", flexDirection: "column", gap: 16, boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
       <h3 style={{ fontWeight: 700, fontSize: 16, color: C.text }}>{handoff ? "Where should we send your photo link?" : "See your price"}</h3>
 
       <div>
@@ -1482,6 +1473,7 @@ function LeadForm({ ref, restored, onStage }) {
         <select id="eg-f-issue" value={data.issue} onChange={update("issue")} style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}>
           <option value="">Choose…</option>
           <option value="hotCold">Hot and cold rooms</option>
+          <option value="oneRoom">One room is too hot or too cold</option>
           <option value="highBills">High energy bills</option>
           <option value="dust">Excessive dust</option>
           <option value="runtime">System runs constantly</option>
@@ -1546,6 +1538,8 @@ function QuickPrice({ onContinue }) {
   const [err, setErr] = useState({});
   const line = priceLine(acSystems);
   const cut = line.indexOf(". ");
+  const n = systemsCount(acSystems);
+  const what = acSystems === "5+" ? "5 or more systems" : n === 1 ? "1 system" : `${n} systems`;
   const submit = e => {
     e.preventDefault();
     const z = zip.trim();
@@ -1568,7 +1562,7 @@ function QuickPrice({ onContinue }) {
           <div>
             <Label>Quick price check</Label>
             <h2 id="eg-q-title" style={{ fontSize: "clamp(1.5rem, 2.8vw, 2rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, marginBottom: 8 }}>See your price in seconds.</h2>
-            <p style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>No visit, no obligation. {PRICE_LINE}.</p>
+            <p style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{PRICE_LINE}.</p>
           </div>
           <div>
             <fieldset style={{ border: 0, padding: 0, margin: "0 0 14px" }} aria-describedby={err.acSystems ? "eg-q-e-sys" : undefined}>
@@ -1585,6 +1579,14 @@ function QuickPrice({ onContinue }) {
               </div>
               {err.acSystems && <div id="eg-q-e-sys" style={{ fontSize: 13, color: "#fca5a5", marginTop: 6 }}>{err.acSystems}</div>}
             </fieldset>
+            <div aria-live="polite" style={{ marginBottom: line ? 16 : 0 }}>
+              {line && <>
+                <div className="eg-quick-price" style={{ fontSize: "clamp(1.5rem, 5vw, 2rem)", fontWeight: 800, color: C.text, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+                  {what}: <span style={{ color: C.lime }}>{quotedPrice(acSystems)} total</span>
+                </div>
+                <div style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.55, marginTop: 6 }}>{line.slice(cut + 2)}</div>
+              </>}
+            </div>
             <div className="eg-quick-row">
               <div>
                 <label htmlFor="eg-q-zip" style={{ display: "block", fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>ZIP code</label>
@@ -1596,9 +1598,7 @@ function QuickPrice({ onContinue }) {
               </div>
               <button type="submit" style={{ alignSelf: "end", minHeight: 48, background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 15, border: "none", borderRadius: 12, padding: "12px 24px", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 24px rgba(56,189,248,0.25)" }}>Continue</button>
             </div>
-            <div aria-live="polite" style={{ fontSize: 14, color: C.muted, lineHeight: 1.55, marginTop: line ? 12 : 0 }}>
-              {line && <><strong style={{ color: C.lime }}>{line.slice(0, cut + 1)}</strong>{line.slice(cut + 1)}</>}
-            </div>
+            <p style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.55, margin: "12px 0 0" }}>Next: your name and number so we can review your photos. No visit, no obligation.</p>
           </div>
         </form>
       </div>
@@ -1630,7 +1630,7 @@ function CTA({ formRef, restored, onStage }) {
                 `Aeroseal® sealing: ${PRICE_LINE}`,
                 "Sealed by Aeroseal-certified technicians, measured before and after",
                 "Written before/after leakage report included",
-                "10-year Aeroseal seal warranty",
+                WARRANTY_BULLET,
               ].map(t => (
                 <div key={t} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: C.muted }}>
                   <span style={{ color: C.lime, fontWeight: 700, fontSize: 12 }}>✓</span>{t}
@@ -1656,12 +1656,11 @@ function CTA({ formRef, restored, onStage }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // FOOTER
 // ═════════════════════════════════════════════════════════════════════════════
-function Footer() {
-  const pages = [["Aeroseal Duct Sealing","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"],["HVAC Partners","/hvac-partners"],["Privacy","/privacy"],["Terms","/terms"]];
+function Footer({ current = "" }) {
   const link = { display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" };
   return (
     <footer data-track-loc="footer" style={{ background: "rgba(7,10,15,0.98)", borderTop: `1px solid ${C.border}` }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "56px 24px 36px" }}>
+      <div style={{ maxWidth: WRAP, margin: "0 auto", padding: "56px 24px 36px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 40, marginBottom: 48 }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
@@ -1680,8 +1679,8 @@ function Footer() {
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Pages</div>
             <nav aria-label="Footer" className="eg-foot-nav">
-              {pages.map(([l, href]) => (
-                <a key={href} href={href} style={link}
+              {FOOTER_PAGES.map(([l, href]) => (
+                <a key={href} href={href} {...cur(href, current)} style={href === current ? { ...link, color: C.text } : link}
                   onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{l}</a>
               ))}
             </nav>
@@ -1689,7 +1688,7 @@ function Footer() {
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Service Area</div>
             <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.8, margin: 0 }}>
-              Serving McKinney & North Dallas–Fort Worth: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas and nearby North DFW cities. Not sure? Call us to check your area.
+              Serving McKinney & North Dallas–Fort Worth: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas and nearby North DFW cities.
             </p>
           </div>
         </div>
@@ -1715,7 +1714,20 @@ function trackLocation(el) {
 // Shared frame for the React pages: global styles, skip link, header, sticky
 // mobile bar, footer and click analytics. mbar: "lead" (Call + Get Your Price),
 // "photos" (Call + Send photos) or "done" (hidden).
-function Shell({ home, mbar = "lead", children }) {
+// current: this page's path, for aria-current in the menu and footer.
+function Shell({ home, current = "", mbar = "lead", children }) {
+  // The sticky bar steps aside while the form (or the photo step) is on screen,
+  // so it never covers the fields or the submit button.
+  const [formInView, setFormInView] = useState(false);
+  useEffect(() => {
+    if (mbar === "done" || typeof IntersectionObserver === "undefined") return;
+    const el = document.getElementById(mbar === "photos" ? "eg-photos" : "eg-form");
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setFormInView(e.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => { io.disconnect(); setFormInView(false); };
+  }, [mbar]);
+
   // Analytics: phone taps and "Get Your Price" clicks anywhere on the page.
   useEffect(() => {
     const onClick = e => {
@@ -1733,7 +1745,7 @@ function Shell({ home, mbar = "lead", children }) {
       <style>{`
         * { box-sizing: border-box; margin: 0; padding: 0; }
         @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-        [id] { scroll-margin-top: 96px; }
+        [id] { scroll-margin-top: ${HEADER_H + 8}px; }
         :focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
         .eg-skip { position: absolute; left: -9999px; top: 8px; z-index: 200; background: #38bdf8; color: #0d1117; padding: 10px 14px; border-radius: 8px; font-weight: 700; }
         .eg-skip:focus { left: 8px; }
@@ -1754,17 +1766,17 @@ function Shell({ home, mbar = "lead", children }) {
         ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 3px; }
       `}</style>
       <a href="#main" className="eg-skip">Skip to content</a>
-      <Header home={home} />
-      {mbar !== "done" && (
+      <Header home={home} current={current} />
+      {mbar !== "done" && !formInView && (
         <nav className="eg-mbar" aria-label={mbar === "photos" ? "Call or send photos" : "Call or book"} data-track-loc="mobile_bar">
           <a href={`tel:${PHONE_TEL}`} style={{ border: `1px solid ${C.border}`, color: C.text }}>Call</a>
           {mbar === "photos"
             ? <a href="#eg-photos" style={{ background: C.grad, color: "#0d1117" }}>Send photos</a>
-            : <a href={home ? "#cta" : "/#cta"} style={{ background: C.grad, color: "#0d1117" }}>Get Your Price</a>}
+            : <a {...ctaProps(home)} style={{ background: C.grad, color: "#0d1117" }}>Get Your Price</a>}
         </nav>
       )}
       <main id="main">{children}</main>
-      <Footer />
+      <Footer current={current} />
     </div>
   );
 }
@@ -1793,8 +1805,20 @@ export default function EGComfortWebsite() {
     track("cta_click", { location: "price_check" });
     formRef.current?.prefill(vals);
     try { window.history.replaceState(null, "", `${window.location.pathname}${prefillSearch(vals)}#cta`); } catch { /* ignore */ }
-    document.getElementById("cta")?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-    requestAnimationFrame(() => document.getElementById("eg-f-name")?.focus({ preventScroll: true }));
+    // Scroll the form card itself to just under the header: on phones the
+    // section heading and checklist sit far above it. If the card is taller
+    // than the screen, put the Name field on screen instead.
+    requestAnimationFrame(() => {
+      const form = document.getElementById("eg-form");
+      const name = document.getElementById("eg-f-name");
+      if (!form || !name) return;
+      const behavior = reduceMotion() ? "auto" : "smooth";
+      const top = form.getBoundingClientRect().top + window.scrollY - (HEADER_H + 8);
+      const nameBottom = name.getBoundingClientRect().bottom + window.scrollY;
+      const target = nameBottom - top + 16 > window.innerHeight ? nameBottom + 16 - window.innerHeight : top;
+      window.scrollTo({ top: Math.max(0, target), behavior });
+      name.focus({ preventScroll: true });
+    });
   };
 
   return (
@@ -1818,7 +1842,7 @@ export default function EGComfortWebsite() {
 // dist/home-efficiency-score.html; head tags from src/lib/pages.js).
 export function ScorePage() {
   return (
-    <Shell home={false}>
+    <Shell home={false} current="/home-efficiency-score">
       <ScoreTool page />
       <section aria-label="About the score" style={{ background: C.bg, padding: "56px 0 72px" }}>
         <div style={{ maxWidth: 800, margin: "0 auto", padding: "0 24px" }}>
@@ -1827,7 +1851,7 @@ export function ScorePage() {
             The score is a rough guide. Aeroseal duct sealing is {PRICE_LINE}, with leakage measured before and after and a written report. See your price, send 4 photos, and we confirm everything on a quick 15-minute call. Nobody visits until you know the price.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-            <BtnPrimary href="/#cta">Get Your Price</BtnPrimary>
+            <BtnPrimary href={PRICE_HREF}>Get Your Price</BtnPrimary>
             <BtnGhost href="/aeroseal-duct-sealing-dallas">How Aeroseal works</BtnGhost>
           </div>
         </div>

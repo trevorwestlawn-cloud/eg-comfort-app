@@ -10,8 +10,8 @@ export const PAGES = {
   score: {
     path: "/home-efficiency-score",
     file: "home-efficiency-score.html",
-    title: "Home Efficiency Score: 8 questions, about 1 minute | EG Comfort",
-    description: "Answer 8 quick questions about your home and bills to get a Home Efficiency Score across five areas, plus a rough estimate of what leaky ducts could cost you. No email needed to see your score.",
+    title: "Home Efficiency Score: 8 Quick Questions | EG Comfort",
+    description: "Answer 8 quick questions about your home and bills for a Home Efficiency Score across five areas and what to check first. No email needed.",
     crumb: "Home Efficiency Score",
   },
 };
