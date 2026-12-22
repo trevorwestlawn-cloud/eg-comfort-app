@@ -800,7 +800,7 @@ function BeforeAfterChart({ title, unit, rows, before, after, summary }) {
         {rows.map(r => <span key={r[0]} style={{ flex: 1, textAlign: "center", fontSize: 11, color: C.faint }}>{r[0]}</span>)}
       </div>
       <details style={{ marginTop: 10 }}>
-        <summary style={{ fontSize: 12, color: C.muted, cursor: "pointer" }}>See the numbers</summary>
+        <summary style={{ fontSize: 12, color: C.muted, cursor: "pointer", padding: "6px 0", minHeight: 24 }}>See the numbers</summary>
         <table style={{ width: "100%", fontSize: 12, color: C.muted, borderCollapse: "collapse", marginTop: 8 }}>
           <thead><tr><th style={{ textAlign: "left" }}>Month</th><th style={{ textAlign: "right" }}>{before}</th><th style={{ textAlign: "right" }}>{after}</th></tr></thead>
           <tbody>

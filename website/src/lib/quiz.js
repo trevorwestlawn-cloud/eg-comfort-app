@@ -160,6 +160,9 @@ export function estimateLoss({ elecBill, gasBill }, overall) {
   const [annualLow, annualHigh] = range(hvacCost);
   const elecShare = elec / monthly;
   const split = gas > 0 && elec > 0;
+  // Electric part of a displayed total, kept within each fuel's own cap so the gas remainder is too.
+  const elecCap = hvacCost * elecShare * MAX_BAND, gasCap = cap - elecCap;
+  const elecPart = t => Math.round(Math.min(elecCap, Math.max(t - gasCap, roundMoney(t * elecShare))));
   return {
     annualLow,
     annualHigh,
@@ -169,8 +172,9 @@ export function estimateLoss({ elecBill, gasBill }, overall) {
     band: [lo, hi],
     elecBill: elecBill ?? null,
     gasBill: gasBill ?? null,
-    elec: split ? range(hvacCost * elecShare) : null,
-    gas: split ? range(hvacCost * (1 - elecShare)) : null,
+    // Split the displayed total by bill share so the parts always add up to the total.
+    elec: split ? [elecPart(annualLow), elecPart(annualHigh)] : null,
+    gas: split ? [annualLow - elecPart(annualLow), annualHigh - elecPart(annualHigh)] : null,
   };
 }
 

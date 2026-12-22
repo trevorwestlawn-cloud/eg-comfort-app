@@ -116,3 +116,12 @@ test('preview sample is a real, achievable quiz result: $250–$400/yr with all 
   assert.equal(SAMPLE_RESULT.overall, overallScore(scoreDims(answersFromIndexes(SAMPLE_ANSWER_INDEXES))))
   assert.ok(SAMPLE_RESULT.estimate.annualHigh <= annualCap(SAMPLE_RESULT.home))
 })
+
+test('electric and gas parts always add up to the displayed total', () => {
+  for (const elecBill of [40, 120, 250, 400]) for (const gasBill of [20, 60, 150]) for (const overall of [0, 23, 45, 58, 70, 100]) {
+    const e = estimateLoss({ elecBill, gasBill }, overall)
+    assert.equal(e.elec[0] + e.gas[0], e.annualLow, `low ${elecBill}/${gasBill}/${overall}`)
+    assert.equal(e.elec[1] + e.gas[1], e.annualHigh, `high ${elecBill}/${gasBill}/${overall}`)
+    assert.ok(e.gas[0] >= 0 && e.elec[0] >= 0)
+  }
+})
