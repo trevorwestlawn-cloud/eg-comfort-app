@@ -706,6 +706,87 @@ function Results() {
   );
 }
 
+// ─── Our own home: before/after charts ──────────────────────────────────────
+// Billing months from our Atmos gas and Grayson-Collin electric bills.
+// Sealed Oct 31, 2025. Gas: the 12 billing months before (Nov 2024–Oct 2025)
+// vs the 12 after (Nov 2025–Oct 2026); Nov 2024 is read from the bill's chart.
+// Electricity: Jan–Nov 2025 vs Jan–Nov 2026 (co-op bill history).
+const HOME_GAS = [["Nov",213,182],["Dec",347,372],["Jan",538,431],["Feb",462,269],["Mar",226,181],["Apr",170,167],["May",111,128],["Jun",35,81],["Jul",40,65],["Aug",31,51],["Sep",85,70],["Oct",99,51]];
+const HOME_ELEC = [["Jan",1697,1531],["Feb",2565,1630],["Mar",1982,1057],["Apr",1816,1572],["May",1917,1460],["Jun",2247,2254],["Jul",2261,3154],["Aug",3046,3424],["Sep",3931,3852],["Oct",2737,2833],["Nov",1784,1433]];
+const BEFORE_INK = "#64748b";
+const num = n => n.toLocaleString("en-US");
+
+function Legend({ before, after }) {
+  const sw = c => <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, background: c, marginRight: 6 }} />;
+  return (
+    <div style={{ display: "flex", gap: 16, fontSize: 12, color: C.muted, flexWrap: "wrap" }}>
+      <span>{sw(BEFORE_INK)}{before}</span><span>{sw(C.lime)}{after}</span>
+    </div>
+  );
+}
+
+function BeforeAfterChart({ title, unit, rows, before, after, summary }) {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(...rows.flatMap(r => [r[1], r[2]]));
+  const tb = rows.reduce((a, r) => a + r[1], 0), ta = rows.reduce((a, r) => a + r[2], 0);
+  const h = hover == null ? null : rows[hover];
+  const pct = (b, a) => Math.round((1 - a / b) * 100);
+  const readout = h
+    ? `${h[0]}: ${num(h[1])} → ${num(h[2])} ${unit} (${h[2] <= h[1] ? `${pct(h[1], h[2])}% less` : `${-pct(h[1], h[2])}% more`})`
+    : summary(tb, ta);
+  return (
+    <figure style={{ margin: 0, background: "rgba(255,255,255,0.02)", border: `1px solid ${C.border}`, borderRadius: 14, padding: "18px 18px 12px" }}>
+      <figcaption style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline", marginBottom: 6 }}>
+        <span style={{ fontWeight: 700, color: C.text, fontSize: 15 }}>{title}</span>
+        <Legend before={before} after={after} />
+      </figcaption>
+      <div aria-live="polite" style={{ fontSize: 13, color: C.text, minHeight: 20, marginBottom: 10 }}>{readout}</div>
+      <div role="img" aria-label={`${title}: ${summary(tb, ta)}`} style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 170, borderBottom: `1px solid ${C.border}` }} onMouseLeave={() => setHover(null)}>
+        {rows.map((r, i) => (
+          <button key={r[0]} type="button" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setHover(i)}
+            aria-label={`${r[0]}: before ${num(r[1])}, after ${num(r[2])} ${unit}`}
+            style={{ flex: 1, height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 2, background: hover === i ? "rgba(255,255,255,0.05)" : "transparent", border: 0, padding: "0 1px", cursor: "pointer", borderRadius: 4 }}>
+            <span style={{ width: "45%", height: `${(r[1] / max) * 100}%`, background: BEFORE_INK, borderRadius: "4px 4px 0 0" }} />
+            <span style={{ width: "45%", height: `${(r[2] / max) * 100}%`, background: C.lime, borderRadius: "4px 4px 0 0" }} />
+          </button>
+        ))}
+      </div>
+      <div aria-hidden="true" style={{ display: "flex", gap: 4, marginTop: 6 }}>
+        {rows.map(r => <span key={r[0]} style={{ flex: 1, textAlign: "center", fontSize: 11, color: C.faint }}>{r[0]}</span>)}
+      </div>
+      <details style={{ marginTop: 10 }}>
+        <summary style={{ fontSize: 12, color: C.muted, cursor: "pointer" }}>See the numbers</summary>
+        <table style={{ width: "100%", fontSize: 12, color: C.muted, borderCollapse: "collapse", marginTop: 8 }}>
+          <thead><tr><th style={{ textAlign: "left" }}>Month</th><th style={{ textAlign: "right" }}>{before}</th><th style={{ textAlign: "right" }}>{after}</th></tr></thead>
+          <tbody>
+            {rows.map(r => <tr key={r[0]}><td>{r[0]}</td><td style={{ textAlign: "right" }}>{num(r[1])}</td><td style={{ textAlign: "right" }}>{num(r[2])}</td></tr>)}
+            <tr><td style={{ color: C.text }}>Total</td><td style={{ textAlign: "right", color: C.text }}>{num(tb)}</td><td style={{ textAlign: "right", color: C.text }}>{num(ta)}</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  );
+}
+
+function LeakageBars() {
+  const row = (label, v, w, color) => (
+    <div style={{ display: "grid", gridTemplateColumns: "64px 1fr", alignItems: "center", gap: 10, marginBottom: 8 }}>
+      <span style={{ fontSize: 12, color: C.muted }}>{label}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ width: `${w}%`, height: 22, background: color, borderRadius: "0 4px 4px 0" }} />
+        <span style={{ fontSize: 13, color: C.text, whiteSpace: "nowrap" }}>{v} CFM</span>
+      </div>
+    </div>
+  );
+  return (
+    <figure style={{ margin: 0, background: "rgba(255,255,255,0.02)", border: `1px solid ${C.border}`, borderRadius: 14, padding: 18 }}>
+      <figcaption style={{ fontWeight: 700, color: C.text, fontSize: 15, marginBottom: 12 }}>Duct leakage, measured by Aeroseal's computer: <span style={{ color: C.limeLight }}>74.6% less</span></figcaption>
+      {row("Before", "296", 80, BEFORE_INK)}
+      {row("After", "75", 80 * 75.4 / 296.2, C.lime)}
+    </figure>
+  );
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // TRUST
 // ═════════════════════════════════════════════════════════════════════════════
@@ -743,8 +824,9 @@ function Trust() {
           <div className="eg-homecase" style={{ display: "grid", gap: 14, marginBottom: 24 }}>
             {[
               ["~$850 / yr", "less gas and electricity used, priced at our December 2026 utility rates"],
-              ["10% less gas", "per day, a full year after sealing vs the full year before (Atmos meter reads)"],
+              ["20% less gas", "in heating season (Nov–Mar): 1,786 → 1,435 CCF"],
               ["1,783 kWh less", "electricity, Jan–Nov 2026 vs Jan–Nov 2025 (7% lower)"],
+              ["~3½ years", "for savings like ours to add up to a $3,000 sealing job"],
             ].map(([big, small]) => (
               <div key={big} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 14, padding: "16px 18px" }}>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.15 }}>{big}</div>
@@ -753,16 +835,26 @@ function Trust() {
             ))}
           </div>
 
+          <div style={{ marginBottom: 14 }}><LeakageBars /></div>
+          <div className="eg-homecharts" style={{ display: "grid", gap: 14, marginBottom: 24 }}>
+            <BeforeAfterChart title="Gas, every billing month" unit="CCF" rows={HOME_GAS}
+              before="Year before sealing" after="Year after sealing"
+              summary={(b, a) => `${num(b)} → ${num(a)} CCF for the year: ${num(b - a)} CCF less (10% less per day). Tap a month.`} />
+            <BeforeAfterChart title="Electricity, Jan–Nov" unit="kWh" rows={HOME_ELEC}
+              before="2025 (before)" after="2026 (after)"
+              summary={(b, a) => `${num(b)} → ${num(a)} kWh: ${num(b - a)} kWh less. Tap a month.`} />
+          </div>
+
           <blockquote style={{ margin: "0 0 20px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
             <p style={{ color: C.text, fontSize: "1.1rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
             <footer style={{ color: C.muted, fontSize: 13 }}>Stonebridge Ranch homeowner, McKinney</footer>
           </blockquote>
 
           <div style={{ fontSize: 12, color: C.faint, lineHeight: 1.65 }}>
-            This is our own home: we had it sealed on October 31, 2025, before we offered Aeroseal to anyone else. One home. Bills compared as metered, not adjusted for weather: winter 2026 was milder than 2025, which helped the gas numbers, and the hotter summer of 2026 used more electricity than 2025. Dollar value = gas saved × $2.36 per CCF plus electricity saved × $0.156 per kWh, including taxes and fees on our December 2026 bills; utility rates rose during 2026, so the same savings were worth less at last year's rates. Your home, weather and usage will differ; we don't promise a savings amount.
+            This is our own home: we had it sealed on October 31, 2025, before we offered Aeroseal to anyone else. One home. Bills compared as metered, not adjusted for weather: winter 2026 was milder than 2025, which helped the gas numbers, and the hotter summer of 2026 used more electricity than 2025 (you can see it in July and August). Summer gas rose for reasons unrelated to the ducts. November 2024 gas is read from the bill's chart; October 2026 was a short 17-day bill, so the gas comparison is per day. Dollar value = gas saved × $2.36 per CCF plus electricity saved × $0.156 per kWh, including taxes and fees on our December 2026 bills; utility rates rose during 2026, so the same savings were worth less at last year's rates. Your home, weather and usage will differ; we don't promise a savings amount.
           </div>
         </div>
-        <style>{`@media(min-width:760px){.eg-homecase{grid-template-columns:repeat(3,1fr)}}`}</style>
+        <style>{`@media(min-width:600px){.eg-homecase{grid-template-columns:1fr 1fr}}@media(min-width:1000px){.eg-homecase{grid-template-columns:repeat(4,1fr)}}@media(min-width:900px){.eg-homecharts{grid-template-columns:1fr 1fr}}`}</style>
       </div>
     </section>
   );
