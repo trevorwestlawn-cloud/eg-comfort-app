@@ -50,7 +50,7 @@ test("happy path: upsert WITHOUT tags, then merge tags, note, notify workflow", 
   assert.equal(up.body.email, "jane@example.com");
 
   const [tags] = byPath("/contacts/c1/tags");
-  assert.deepEqual(tags.body.tags, ["website-lead", "sms-consent-service"]);
+  assert.deepEqual(tags.body.tags, ["website-lead", "sms-consent-service", "market-tx"]);
 
   const [wf] = byPath("/contacts/c1/workflow/wf1");
   assert.ok(wf, "team-alert workflow enrollment on every submission");
@@ -72,19 +72,19 @@ test("repeat submission still enrolls the team-alert workflow", async () => {
   assert.equal(byPath("/workflow/wf1").length, 1);
 });
 
-test("no consent: only website-lead tag", async () => {
+test("no consent: only website-lead and market tags", async () => {
   await handleLead({ ...LEAD, smsService: false }, ENV);
-  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead"]);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "market-tx"]);
 });
 
 test("marketing consent adds its own tag", async () => {
   await handleLead({ ...LEAD, smsMarketing: true }, ENV);
-  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "sms-consent-marketing"]);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "sms-consent-marketing", "market-tx"]);
 });
 
 test("consent must be literal true", async () => {
   await handleLead({ ...LEAD, smsService: "true" }, ENV);
-  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead"]);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "market-tx"]);
 });
 
 test("version header is configurable", async () => {
@@ -172,17 +172,17 @@ test("parseLead caps lengths", () => {
 test("HVAC partner inquiry gets the partner tag, not the homeowner tag, and its own email subject", async () => {
   const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
   await handleLead({ ...LEAD, issue: "hvacPartner", smsService: false }, env);
-  assert.deepEqual(byPath("/tags")[0].body.tags, ["hvac-partner-lead"]);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["hvac-partner-lead", "market-tx"]);
   assert.equal(byPath("/workflow/wf1").length, 1);
   assert.equal(byPath("formspree")[0].body._subject, "New HVAC partner inquiry");
 });
 
-test("quotedPrice: $3,000 first system + $400 each additional", async () => {
+test("quotedPrice: $3,250 first system + $500 each additional", async () => {
   const { quotedPrice } = await import("../api/lead.js");
-  assert.equal(quotedPrice("1"), "$3,000");
-  assert.equal(quotedPrice("2"), "$3,400");
-  assert.equal(quotedPrice("3"), "$3,800");
-  assert.equal(quotedPrice("5+"), "$4,600+");
+  assert.equal(quotedPrice("1"), "$3,250");
+  assert.equal(quotedPrice("2"), "$3,750");
+  assert.equal(quotedPrice("3"), "$4,250");
+  assert.equal(quotedPrice("5+"), "$5,250+");
   assert.equal(quotedPrice(""), "");
   assert.equal(quotedPrice("9"), "");
 });
@@ -195,4 +195,73 @@ test("parseLead keeps only known AC-system answers", () => {
 test("parseLead keeps the one-room issue from the homepage form", () => {
   assert.equal(parseLead({ ...LEAD, issue: "oneRoom" }).lead.issue, "One room is too hot or too cold");
   assert.equal(parseLead({ ...LEAD, issue: "nope" }).lead.issue, "");
+});
+
+test("market: Nevada leads get the market-nv tag, a Market line and an [NV] subject", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
+  const r = await handleLead({ ...LEAD, zip: "89052", market: "NV" }, env, META);
+  assert.equal(r.status, 200);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-nv"]);
+  assert.match(byPath("/notes")[0].body.body, /^Market: Nevada$/m);
+  const [fs] = byPath("formspree");
+  assert.equal(fs.body._subject, "[NV] New website lead");
+  assert.equal(fs.body.market, "Nevada");
+});
+
+test("market: Texas is the default and is labelled in the email and note", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
+  await handleLead(LEAD, env, META);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-tx"]);
+  assert.match(byPath("/notes")[0].body.body, /^Market: Texas$/m);
+  const [fs] = byPath("formspree");
+  assert.equal(fs.body._subject, "New website lead");
+  assert.equal(fs.body.market, "Texas");
+  await handleLead({ ...LEAD, market: "TX" }, env, META);
+  assert.deepEqual(byPath("/tags")[1].body.tags, ["website-lead", "sms-consent-service", "market-tx"]);
+});
+
+test("market: unknown values are accepted as Texas and noted; case and spaces are forgiven", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
+  for (const bad of ["CA", "nevada", 5, {}, "<b>"]) {
+    calls.length = 0;
+    const r = await handleLead({ ...LEAD, market: bad }, env, META);
+    assert.equal(r.status, 200, String(bad));
+    assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-tx"], String(bad));
+    const note = byPath("/notes")[0].body.body;
+    assert.match(note, /^Market: Texas$/m);
+    assert.match(note, /^Market check: Market value .* not recognized; treated as Texas$/m, String(bad));
+    assert.match(byPath("formspree")[0].body.marketCheck, /not recognized; treated as Texas/);
+  }
+  assert.equal(parseLead({ ...LEAD, market: "x".repeat(500) }).lead.marketNotes[0].length < 80, true, "note stays short");
+  assert.equal(parseLead({ ...LEAD, market: " nv " }).lead.market, "NV");
+  assert.equal(parseLead({ ...LEAD, market: null }).lead.market, "TX");
+  assert.deepEqual(parseLead({ ...LEAD, market: "TX" }).lead.marketNotes, []);
+});
+
+test("market: a Nevada ZIP on a Texas lead is accepted, noted and tagged market-check", async () => {
+  const { LEAD_EMAIL_COPY: _omit, ...env } = ENV;
+  for (const zip of ["89052", "88901", "89149-1234"]) {
+    calls.length = 0;
+    const r = await handleLead({ ...LEAD, zip }, env, META);
+    assert.equal(r.status, 200, zip);
+    assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-tx", "market-check"], zip);
+    assert.match(byPath("/notes")[0].body.body, /^Market check: ZIP looks like Nevada$/m);
+    assert.equal(byPath("formspree")[0].body.marketCheck, "ZIP looks like Nevada");
+  }
+  // Nevada leads with Nevada ZIPs and Texas leads with Texas ZIPs: no check.
+  calls.length = 0;
+  await handleLead({ ...LEAD, zip: "89052", market: "NV" }, env, META);
+  assert.deepEqual(byPath("/tags")[0].body.tags, ["website-lead", "sms-consent-service", "market-nv"]);
+  assert.doesNotMatch(byPath("/notes")[0].body.body, /Market check/);
+  assert.equal(byPath("formspree")[0].body.marketCheck, undefined);
+  assert.equal(parseLead(LEAD).lead.marketCheck, false);
+});
+
+test("market: Nevada problems and spam copies keep the [NV] prefix", async () => {
+  responder = (c) => (c.url.includes("leadconnectorhq") ? { status: 500 } : { json: {} });
+  await handleLead({ ...LEAD, market: "NV" }, ENV);
+  assert.equal(byPath("formspree")[0].body._subject, "[NV] New website lead (GHL needs attention)");
+  calls.length = 0;
+  await handleLead({ ...LEAD, market: "NV", eg_hp: "x" }, ENV);
+  assert.match(byPath("formspree")[0].body._subject, /^\[NV\] \[Suspected spam/);
 });

@@ -97,7 +97,7 @@ test("impossible numbers: no result, just a check-your-numbers message", () => {
 test("result note: a rough range, not a promise, and no comparison with the price", () => {
   assert.equal(DISCLAIMER, "This is a rough range, not a promise. The only way to know your leakage is to measure it, which is part of every sealing job.");
   const text = summaryText(estimateSavings({ home: gasHome, electric: ownElec, gas: ownGas, condition: "typical" }));
-  assert.doesNotMatch(text, /3,000|3,400|\$400\b|pays? (for )?itself|payback|price/i);
+  assert.doesNotMatch(text, /3,000|3,250|3,400|3,750|4,250|pays? (for )?itself|payback|price/i);
 });
 
 test("units: MCF and therms match CCF", () => {

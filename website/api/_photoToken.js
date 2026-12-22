@@ -7,7 +7,8 @@
 // can upload, and only into leads/{ref}/.
 //
 // Format: base64url(JSON payload) + "." + base64url(HMAC-SHA256).
-// Payload: { ref, cid, fn, zip, sys, exp } - no email or phone. The payload is
+// Payload: { ref, cid, fn, zip, sys, mkt, exp } - no email or phone. mkt is
+// the lead's market ("TX" or "NV"), so the photo email can be marked [NV]. The payload is
 // readable by the browser (it shows the ref); only the signature is secret.
 //
 // Key: PHOTO_TOKEN_SECRET, else BLOB_READ_WRITE_TOKEN. Neither set -> no token,
@@ -33,7 +34,7 @@ export function newRef() {
 const sign = (body, secret) => createHmac("sha256", secret).update(DOMAIN + body).digest("base64url");
 
 // Returns the token, or null when no secret is configured.
-export function signPhotoToken({ ref = newRef(), cid = null, fn = "", zip = "", sys = "" } = {}, env = process.env, nowMs = Date.now()) {
+export function signPhotoToken({ ref = newRef(), cid = null, fn = "", zip = "", sys = "", mkt = "TX" } = {}, env = process.env, nowMs = Date.now()) {
   const secret = photoTokenSecret(env);
   if (!secret) return null;
   const payload = {
@@ -42,6 +43,7 @@ export function signPhotoToken({ ref = newRef(), cid = null, fn = "", zip = "", 
     fn: String(fn || "").slice(0, 40),
     zip: String(zip || "").slice(0, 5),
     sys: String(sys || ""),
+    mkt: mkt === "NV" ? "NV" : "TX",
     exp: Math.floor(nowMs / 1000) + TOKEN_TTL_S,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");

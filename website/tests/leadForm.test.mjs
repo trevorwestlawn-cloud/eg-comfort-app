@@ -66,10 +66,10 @@ test("systems from the query string: 1..5 preselect, anything else is ignored", 
 });
 
 test("price line for 1, 2, 3 and 5+ systems", () => {
-  assert.match(priceLine("1"), /^\$3,000 for 1 system\. Includes before\/after leakage tests and a written report\. Changes only if your photos show a repair or cleaning is needed first, quoted before any work\.$/);
-  assert.match(priceLine("2"), /^\$3,400 for 2 systems\./);
-  assert.match(priceLine("3"), /^\$3,800 for 3 systems\./);
-  assert.match(priceLine("5+"), /^\$4,600\+ for 5 or more systems\./);
+  assert.match(priceLine("1"), /^\$3,250 for 1 system\. Includes before\/after leakage tests and a written report\. Changes only if your photos show a repair or cleaning is needed first, quoted before any work\.$/);
+  assert.match(priceLine("2"), /^\$3,750 for 2 systems\./);
+  assert.match(priceLine("3"), /^\$4,250 for 3 systems\./);
+  assert.match(priceLine("5+"), /^\$5,250\+ for 5 or more systems\./);
   assert.equal(priceLine(""), "");
   assert.equal(priceLine("6"), "");
 });
@@ -101,7 +101,7 @@ test("photo mailto: encoded subject with first name and ZIP only, 4-photo body",
   for (const pii of ["4698636262", "863", "jane@example.com", "Homeowner"]) assert.ok(!href.includes(encodeURIComponent(pii)) && !href.includes(pii), `no ${pii}`);
   assert.match(body, /1\. Indoor unit \(furnace or air handler\)/);
   assert.match(body, /4\. Attic ducts \(only if you can safely reach them\)/);
-  assert.match(body, /\$3,400/);
+  assert.match(body, /\$3,750/);
   // Missing pieces degrade gracefully.
   assert.equal(new URL(photoMailto({ name: "", zip: "" })).searchParams.get("subject"), "Photos");
   assert.equal(new URL(photoMailto({ name: "Al", zip: "7507" })).searchParams.get("subject"), "Photos – Al");

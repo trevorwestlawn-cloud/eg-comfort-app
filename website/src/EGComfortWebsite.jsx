@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, useImperativeHandle } from "react";
 import { track } from "@vercel/analytics";
 import { QUIZ, QUIZ_LENGTH_COPY, DIMENSIONS, DIM_LABELS, ENERGY_STAR_WORDING, quizResult, rangeLabel, SAMPLE_RESULT } from "./lib/quiz.js";
-import { PHONE_DISPLAY, PHONE_TEL } from "./lib/business.js";
+import { MARKETS, MARKET_SWITCH, FOOTER_MARKETS, NV_LIVE, marketOf, zipNote, showMarketLinks, nvPhoneNote } from "./lib/market.js";
+import { nvLicenseLine } from "./lib/business.js";
 import { PRICE_FIRST, PRICE_EXTRA, AC_SYSTEM_CHOICES, priceFor, systemsCount, priceLine, quotedPrice, prefillFromSearch, prefillSearch, validateLead, firstInvalid, mapApiErrors, MESSAGES, photoMailto, PHONE_PATTERN, ZIP_PATTERN } from "./lib/leadForm.js";
 import { PHOTO_KINDS, REQUESTED_KINDS, MAX_PHOTOS, MAX_BYTES, JPEG_QUALITY, decodeTokenPayload, tokenUsable, photoPathname, systemsNote, extForType, scaledSize } from "./lib/photos.js";
+import { FAQS_NV, FAQ_NV_HOME } from "./lib/faqNv.js";
 import { leadSession, saveLeadSession, loadLeadSession, clearLeadSession, timeoutSignal } from "./lib/session.js";
 
 // ─── Brand tokens extracted from logo ────────────────────────────────────────
@@ -52,31 +54,6 @@ const Label = ({ children }) => (
   </div>
 );
 
-const Card = ({ children, style = {}, glow = false }) => (
-  <div style={{
-    background: C.surface,
-    border: `1px solid ${glow ? C.borderGlow : C.border}`,
-    borderRadius: 20,
-    padding: 28,
-    boxShadow: glow ? "0 0 32px rgba(56,189,248,0.07)" : "none",
-    transition: "border-color 0.2s, transform 0.2s, box-shadow 0.2s",
-    ...style,
-  }}
-    onMouseEnter={e => {
-      e.currentTarget.style.borderColor = "rgba(56,189,248,0.3)";
-      if (!reduceMotion()) e.currentTarget.style.transform = "translateY(-2px)";
-      e.currentTarget.style.boxShadow = "0 12px 32px rgba(0,0,0,0.3)";
-    }}
-    onMouseLeave={e => {
-      e.currentTarget.style.borderColor = glow ? C.borderGlow : C.border;
-      e.currentTarget.style.transform = "translateY(0)";
-      e.currentTarget.style.boxShadow = glow ? "0 0 32px rgba(56,189,248,0.07)" : "none";
-    }}
-  >
-    {children}
-  </div>
-);
-
 const BtnPrimary = ({ children, onClick, href, style = {} }) => {
   const base = {
     display: "inline-flex", alignItems: "center", justifyContent: "center",
@@ -116,25 +93,30 @@ const ICON_PATHS = {
   chart:   "M4 20V10M10 20V4M16 20v-7M22 20H2",
   handshake: "M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z",
 };
-const Icon = ({ name, size = 28 }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: size + 16, height: size + 16, borderRadius: 12, background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.18)" }}>
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={C.sky} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+// One icon style everywhere: 48px tile, 26px stroke icon (Problem, Trust, guarantee).
+const Icon = ({ name, style = {} }) => (
+  <span className="eg-icon" style={style}>
+    <svg viewBox="0 0 24 24" width={26} height={26} fill="none" stroke={C.sky} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICON_PATHS[name]} />
     </svg>
   </span>
 );
 
-// "Get Your Price" goes to the quick price check (/#price) from every page. On
-// the homepage it scrolls there instead of reloading; once a lead is sent the
-// price check is gone, so it scrolls to the form (#cta).
-const PRICE_HREF = "/#price";
+// "Get your price" goes to the quick price check (/#price, or /las-vegas#price
+// on the Nevada pages) from every page. On the landing page itself it scrolls
+// there instead of reloading; once a lead is sent the price check is gone, so
+// it scrolls to the form (#cta).
+const PRICE_HREF = MARKETS.TX.priceHref;
 const goToPrice = e => {
   const id = document.getElementById("price") ? "price" : "cta";
   if (!document.getElementById(id)) return;
   e?.preventDefault();
   scrollTo(id);
 };
-const ctaProps = home => (home ? { href: PRICE_HREF, onClick: goToPrice } : { href: PRICE_HREF });
+const ctaProps = (home, market = "TX") => {
+  const href = MARKETS[marketOf(market)].priceHref;
+  return home ? { href, onClick: goToPrice } : { href };
+};
 
 const reduceMotion = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
@@ -145,10 +127,8 @@ function scrollTo(id) {
 
 // Shared navigation: same labels, order and sizes as the static pages in
 // public/ (header 72px tall, content 1100px wide). The current page is marked
-// with aria-current="page" in the nav, the menu and the footer.
-const NAV = [["Aeroseal","/aeroseal-duct-sealing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["HVAC Partners","/hvac-partners"]];
-const MENU = [["Aeroseal","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"],["HVAC Partners","/hvac-partners"]];
-const FOOTER_PAGES = [["Aeroseal Duct Sealing","/aeroseal-duct-sealing-dallas"],["Duct Leakage Testing","/duct-leakage-testing-dallas"],["Results","/results"],["Pricing","/pricing"],["FAQ","/faq"],["Home Efficiency Score","/home-efficiency-score"],["Savings Estimate","/savings-estimate"],["HVAC Partners","/hvac-partners"],["Privacy","/privacy"],["Terms","/terms"]];
+// with aria-current="page" in the nav, the menu and the footer. Each market
+// (src/lib/market.js) has its own links, phone and service area.
 const HEADER_H = 72;
 const WRAP = 1100;
 const cur = (href, current) => (href === current ? { "aria-current": "page" } : {});
@@ -159,6 +139,7 @@ const uploadTimeoutMs = () => (typeof window !== "undefined" && Number(window.__
 const usd = n => "$" + n.toLocaleString("en-US");
 const WARRANTY_BULLET = "10-year Aeroseal limited seal warranty, passed on to you";
 const PRICE_LINE = `${usd(PRICE_FIRST)} for the first AC system, ${usd(PRICE_EXTRA)} for each additional`;
+const HERO_PRICE = `${usd(PRICE_FIRST)} for the first AC system · ${usd(PRICE_EXTRA)} each additional`;
 
 // ─── Logo mark SVG (matches the uploaded logo's shield + house + EG shape) ───
 function LogoIcon({ size = 40 }) {
@@ -193,7 +174,23 @@ function AnimNum({ target, suffix = "", trigger }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // HEADER
 // ═════════════════════════════════════════════════════════════════════════════
-function Header({ home = true, current = "" }) {
+// "Texas | Nevada": in the header and at the top of the compact menu (React
+// and static pages), on Nevada pages always and on Texas pages once NV_LIVE
+// (src/lib/market.js). The current market is marked aria-current="true".
+// The menu copy is labelled "Market (menu)": two landmarks, two names.
+function MarketSwitch({ market, className, label = "Market" }) {
+  if (!showMarketLinks(market)) return null;
+  return (
+    <nav aria-label={label} className={className}>
+      {MARKET_SWITCH.map(([l, href, k], i) => (
+        <span key={k}>{i > 0 && <span aria-hidden="true" className="eg-mkt-sep">|</span>}<a href={href} {...(k === market ? { "aria-current": "true" } : {})}>{l}</a></span>
+      ))}
+    </nav>
+  );
+}
+
+function Header({ home = true, current = "", market = "TX" }) {
+  const M = MARKETS[marketOf(market)];
   const [open, setOpen] = useState(false);
   const hamRef = useRef(null);
   // Escape closes the menu and returns focus to the menu button.
@@ -208,18 +205,19 @@ function Header({ home = true, current = "" }) {
   return (
     <header style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, background: "rgba(13,17,23,0.92)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
       <div className="eg-head" style={{ maxWidth: WRAP, margin: "0 auto", padding: "0 24px", height: HEADER_H, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        <a href="/" aria-label="EG Comfort home" className="eg-brand">
+        <a href={M.home} aria-label={M.key === "NV" ? "EG Comfort Las Vegas home" : "EG Comfort home"} className="eg-brand">
           <img src="/logo-192.webp" width={48} height={48} alt="" />
           <span>EG Comfort<small>Energy Guys</small></span>
         </a>
 
         <nav aria-label="Main" className="eg-nav">
-          {NAV.map(([l, href]) => <a key={href} href={href} {...cur(href, current)}>{l}</a>)}
+          {M.nav.map(([l, href]) => <a key={href} href={href} {...cur(href, current)}>{l}</a>)}
         </nav>
 
         <div className="eg-hrow" data-track-loc="header">
-          <a href={`tel:${PHONE_TEL}`} className="eg-hide-sm" style={{ ...btn, border: "1px solid rgba(255,255,255,0.12)", color: C.text }}>{PHONE_DISPLAY}</a>
-          <a {...ctaProps(home)} className="eg-hide-xs" style={{ ...btn, background: C.grad, color: "#0d1117" }}>Get Your Price</a>
+          <MarketSwitch market={M.key} className="eg-mkt" />
+          <a href={`tel:${M.phoneTel}`} className="eg-hide-sm" style={{ ...btn, border: "1px solid rgba(255,255,255,0.12)", color: C.text }}>{M.phoneDisplay}</a>
+          <a {...ctaProps(home, M.key)} className="eg-hide-xs" style={{ ...btn, background: C.grad, color: "#0d1117" }}>Get your price</a>
           <div className="eg-mnav">
             <button ref={hamRef} type="button" onClick={() => setOpen(o => !o)}
               aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="eg-mobile-menu">
@@ -228,9 +226,10 @@ function Header({ home = true, current = "" }) {
               </svg>
             </button>
             <nav id="eg-mobile-menu" className="eg-mpanel" aria-label="Menu" hidden={!open} data-track-loc="mobile_menu">
-              <a {...ctaProps(home)} onClick={e => { setOpen(false); if (home) goToPrice(e); }} className="eg-mcta">Get Your Price</a>
-              {MENU.map(([l, href]) => <a key={href} href={href} onClick={() => setOpen(false)} {...cur(href, current)}>{l}</a>)}
-              <a href={`tel:${PHONE_TEL}`}>Call {PHONE_DISPLAY}</a>
+              <MarketSwitch market={M.key} className="eg-mkt eg-mkt-menu" label="Market (menu)" />
+              <a {...ctaProps(home, M.key)} onClick={e => { setOpen(false); if (home) goToPrice(e); }} className="eg-mcta">Get your price</a>
+              {M.menu.map(([l, href]) => <a key={href} href={href} onClick={() => setOpen(false)} {...cur(href, current)}>{l}</a>)}
+              <a href={`tel:${M.phoneTel}`}>Call {M.phoneDisplay}</a>
               <a href="mailto:admin@egcomfort.com">Email admin@egcomfort.com</a>
             </nav>
           </div>
@@ -258,6 +257,15 @@ function Header({ home = true, current = "" }) {
         @media(max-width:1023px){.eg-nav{display:none}.eg-mnav{display:block}}
         @media(max-width:767px){.eg-brand img{width:40px;height:40px}}
         @media(max-width:560px){.eg-hide-sm,.eg-hide-xs{display:none!important}}
+        .eg-mkt{display:flex;align-items:center;font-size:12.5px;white-space:nowrap;flex-shrink:0}
+        .eg-mkt a{color:#94a3b8;text-decoration:none;padding:12px 3px;font-weight:500}
+        .eg-mkt a:hover{color:#f8fafc}
+        .eg-mkt a[aria-current]{color:#f8fafc;font-weight:700}
+        .eg-mkt-sep{color:#475569;padding:0 3px}
+        .eg-mpanel .eg-mkt-menu{display:none;justify-content:center;border-bottom:1px solid rgba(255,255,255,.08);padding:2px 0}
+        .eg-mpanel .eg-mkt-menu a{display:inline-block;border:0;padding:10px 6px;font-size:14px}
+        @media(max-width:379px){.eg-hrow > .eg-mkt{display:none}.eg-mpanel .eg-mkt-menu{display:flex}}
+        @media(min-width:561px) and (max-width:719px){.eg-hrow > .eg-mkt{display:none}.eg-mpanel .eg-mkt-menu{display:flex}}
       `}</style>
     </header>
   );
@@ -266,85 +274,121 @@ function Header({ home = true, current = "" }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // HERO
 // ═════════════════════════════════════════════════════════════════════════════
-// DFW heating season (Nov–Mar) leads with cold rooms, the rest of the year with
-// hot rooms. Uses the visitor's own date; the prerendered HTML uses the build date.
-const heatingSeason = (d = new Date()) => [10, 11, 0, 1, 2].includes(d.getMonth());
+// Nevada has no jobs of its own yet: its proof is our own McKinney, Texas home,
+// labelled as such, and only the MEASURED leakage drop (the McKinney gas and
+// furnace results were a winter-heating result; Las Vegas is a cooling market).
+// On /las-vegas the McKinney proof is shown in full once, in #results: the hero
+// card only carries the measured number and points there.
+const NV_PHONE_NOTE = nvPhoneNote();
+const PhoneNote = ({ style }) => (NV_PHONE_NOTE ? <p className="eg-pnote" style={{ fontSize: 12.5, color: C.faint, lineHeight: 1.5, margin: 0, ...style }}>{NV_PHONE_NOTE}</p> : null);
 
-function Hero() {
+// A round lime check, used in the hero case-study card.
+const CHECK_BG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3e635' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E\")";
+
+function Hero({ market = "TX" }) {
+  const M = MARKETS[marketOf(market)];
+  const nv = M.key === "NV";
+  const toResults = e => { if (document.getElementById("results")) { e.preventDefault(); scrollTo("results"); } };
+  const resultsLink = nv ? { href: "#results", onClick: toResults } : { href: "/results" };
+  // Texas: the measured drop plus what the homeowner reports. Nevada: the
+  // measured drop only, labelled as our own Texas home.
+  const wins = nv ? ["74.6% less duct leakage"] : ["75% less duct leakage", "More comfortable home", "Even heating", "Less dust"];
   return (
-    <section id="hero" style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", overflow: "hidden", background: C.bg }}>
+    <section id="hero" style={{ position: "relative", overflow: "hidden", background: C.bg }}>
       {/* Radial glows */}
       <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 60% 50% at 70% 30%, rgba(14,165,233,0.12) 0%, transparent 60%), radial-gradient(ellipse 40% 40% at 20% 80%, rgba(132,204,22,0.08) 0%, transparent 50%)", pointerEvents: "none" }} />
       {/* Dot grid */}
       <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle, rgba(56,189,248,0.06) 1px, transparent 1px)", backgroundSize: "32px 32px", pointerEvents: "none" }} />
 
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "100px 24px 80px", width: "100%", position: "relative", zIndex: 1 }} className="eg-hero-inner">
-        {/* Pill badge */}
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.2)", borderRadius: 999, padding: "6px 14px", marginBottom: 28, justifySelf: "start", width: "fit-content" }}>
-          <div style={{ width: 6, height: 6, borderRadius: "50%", background: C.lime, boxShadow: `0 0 8px ${C.lime}` }} />
-          <span style={{ fontSize: 12, fontWeight: 600, color: C.sky, letterSpacing: "0.12em", textTransform: "uppercase" }}>Aeroseal® duct sealing · McKinney & North Dallas–Fort Worth</span>
-        </div>
-
-        <h1 style={{ fontSize: "clamp(2.4rem, 4.4vw, 3.6rem)", fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.03em", maxWidth: 680, marginBottom: 22 }}>
-          {heatingSeason() ? "Cold rooms?" : "Hot rooms?"} High bills? Dusty house?{" "}<br />
-          <GradText>Check the ducts before you replace anything.</GradText>
-        </h1>
-
-        <a className="eg-hero-proof" href="/results" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", background: "rgba(132,204,22,0.08)", border: "1px solid rgba(132,204,22,0.3)", borderRadius: 14, padding: "12px 14px", marginBottom: 22, textDecoration: "none" }}>
-          <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>Our own home: <strong style={{ color: C.limeLight }}>75% less duct leakage, measured.</strong> Our furnace no longer runs nonstop (our observation). <span style={{ color: C.sky }}>See the results →</span></span>
-        </a>
-
-        <p style={{ fontSize: "1.15rem", color: C.muted, lineHeight: 1.75, maxWidth: 520, marginBottom: 36 }}>
-          Aeroseal® seals your ducts from the inside: {usd(PRICE_FIRST)} for your first AC system, {usd(PRICE_EXTRA)} for each additional.
-          Leakage is measured before and after, with a written report. You see your price and send photos before anyone visits,
-          and it works with the system you already have.
-        </p>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
-          <BtnPrimary {...ctaProps(true)}>Get Your Price</BtnPrimary>
-          <BtnGhost href={`tel:${PHONE_TEL}`}>Call {PHONE_DISPLAY}</BtnGhost>
-        </div>
-        <a href="/home-efficiency-score" style={{ display: "inline-block", color: C.sky, fontSize: 14, marginBottom: 48, textDecoration: "none", padding: "4px 0" }}>
-          Not sure yet? Take the Home Efficiency Score ({QUIZ_LENGTH_COPY}) →
-        </a>
-
-        {/* Trust trio */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px" }} className="eg-trust-row">
-          {["Price posted, no surprises", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
-            <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: C.muted }}>
-              <span style={{ color: C.lime, fontWeight: 700 }}>✓</span>{t}
-            </div>
-          ))}
-        </div>
-
-        {/* Real results from our own home: the proof, above the fold on desktop */}
-        <aside className="eg-hero-card" aria-label="Real results from our own home" style={{ background: "rgba(22,28,39,0.85)", border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: 24, boxShadow: "0 0 60px rgba(56,189,248,0.10)", marginTop: 40 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, fontFamily: "monospace", color: C.sky, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>Our own home, measured</div>
-          <div style={{ fontSize: 13, color: C.muted, marginBottom: 18 }}>McKinney, 3,700 sq ft, two systems. Duct leakage measured before and after sealing.</div>
-          <div style={{ marginBottom: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.muted, marginBottom: 6 }}><span>Duct leakage</span><span style={{ color: C.limeLight, fontWeight: 700 }}>74.6% less</span></div>
-            <div style={{ height: 14, width: "100%", background: "#64748b", borderRadius: "0 4px 4px 0", marginBottom: 4 }} />
-            <div style={{ height: 14, width: "25.5%", background: C.lime, borderRadius: "0 4px 4px 0" }} />
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginTop: 4 }}><span>Before 296 CFM → after 75 CFM</span><span>measured</span></div>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: `${HEADER_H + 72}px 24px 64px`, width: "100%", position: "relative", zIndex: 1 }} className="eg-hero-inner">
+        <div>
+          {/* Pill badge */}
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.2)", borderRadius: 999, padding: "6px 14px", marginBottom: 28, width: "fit-content" }}>
+            <div style={{ width: 6, height: 6, borderRadius: "50%", background: C.lime, boxShadow: `0 0 8px ${C.lime}` }} />
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.sky, lineHeight: 1.35 }}>{nv ? "Aeroseal® duct sealing · Las Vegas Valley, Nevada" : "Aeroseal® duct sealing · McKinney & North Dallas–Fort Worth"}</span>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
-            {[["Nonstop → normal", "Furnace run time (our observation)"], ["No more cold spots", "(our observation)"]].map(([b, t]) => (
-              <div key={t} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${C.border}`, borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: "1.45rem", fontWeight: 800, background: C.gradText, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", lineHeight: 1.1 }}>{b}</div>
-                <div style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{t}</div>
+
+          <h1 style={{ fontSize: "clamp(2.2rem, 4.4vw, 3.5rem)", fontWeight: 800, lineHeight: 1.06, letterSpacing: "-0.03em", maxWidth: 680, marginBottom: 22 }}>
+            {nv ? "Hot rooms? Huge summer bills? Dust everywhere?" : "Hot or cold rooms? High bills? Dusty house?"}{" "}<br />
+            <GradText>{nv ? "Check the ducts before you replace anything." : "Your leaky ducts are losing the air you pay for."}</GradText>
+          </h1>
+          {nv && <p className="eg-hero-nv" style={{ fontSize: "1.08rem", color: C.text, lineHeight: 1.6, maxWidth: 560, marginBottom: 22 }}>
+            Upstairs too hot by 4 p.m.? AC running nonstop through an NV Energy summer? Leaky attic ducts are a common cause, and we measure yours before and after sealing.
+          </p>}
+
+          {/* Phones and tablets: the case study as one line (the card is desktop only). */}
+          <a className="eg-hero-proof" {...resultsLink}>
+            {nv
+              ? <>Marquee case study, our own home in McKinney, Texas: <strong>74.6% less duct leakage, measured.</strong> <span>See how →</span></>
+              : <>Marquee case study: <strong>75% less duct leakage.</strong> <span>See the results →</span></>}
+          </a>
+
+          {/* Phones get the short version so the buttons fit on the first screen. */}
+          <p className="eg-hero-p eg-hero-short">
+            Aeroseal seals your ducts from the inside, even leaks behind walls and ceilings. <strong>Leakage is measured live while it seals</strong>, so you see the leaks close.
+          </p>
+          <p className="eg-hero-p eg-hero-long">
+            Aeroseal pressurizes your closed duct system and injects an aerosolized sealant. Escaping air carries the particles to the leaks, where they build up at the edges of the opening until it closes, sealing holes up to about 5/8 inch from the inside, including ones behind walls and ceilings. <strong>Leakage is measured live while it seals</strong>, so you see the leaks close.
+          </p>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: nv && NV_PHONE_NOTE ? 10 : 16 }}>
+            <BtnPrimary {...ctaProps(true, M.key)}>Get your price</BtnPrimary>
+            <BtnGhost href={`tel:${M.phoneTel}`}>Call {M.phoneDisplay}</BtnGhost>
+          </div>
+          {nv && <PhoneNote style={{ maxWidth: 520 }} />}
+          <p className="eg-hero-price">{HERO_PRICE}</p>
+
+          {/* Trust row */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 28px", marginTop: 36 }} className="eg-trust-row">
+            {["Price posted up front", "Written before/after report", "Sealed from the inside", "We never sell HVAC equipment"].map(t => (
+              <div key={t} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: C.muted }}>
+                <span style={{ color: C.lime, fontWeight: 700 }}>✓</span>{t}
               </div>
             ))}
           </div>
-          <a href="/results" style={{ color: C.sky, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>See the leakage report and a year of bills →</a>
-          <div style={{ fontSize: 11, color: C.faint, marginTop: 10, lineHeight: 1.5 }}>One home, ours. Leakage is measured; the furnace and comfort changes are our observation. Your results will vary.</div>
+        </div>
+
+        {/* The marquee case study, beside the headline on desktop. */}
+        <aside className="eg-marquee" aria-labelledby="eg-mq-h">
+          <p className="eg-mq-h" id="eg-mq-h">Marquee case study</p>
+          {nv && <p className="eg-mq-where">Our own home in McKinney, Texas</p>}
+          <ul>
+            {wins.map(w => <li key={w}><strong>{w}</strong></li>)}
+          </ul>
+          <a className="eg-mq-see" {...resultsLink}>{nv ? "See the result →" : "See the results →"}</a>
+          <p className="eg-mq-note">{nv
+            ? "Leakage measured by Aeroseal's certified report. We don't have Las Vegas jobs to show yet."
+            : "Leakage measured by Aeroseal's certified report; comfort results reported by the homeowner."}</p>
         </aside>
       </div>
 
       <style>{`
-        @media(max-width:899px){.eg-hero-card,.eg-trust-row{display:none!important}}
-        @media(min-width:900px){.eg-hero-proof{display:none!important}.eg-hero-inner{display:grid;grid-template-columns:1fr 420px;align-items:center;column-gap:64px}.eg-hero-card{grid-column:2!important;grid-row:1 / span 7;margin-top:0!important}}
-        .eg-hero-inner > *:not(.eg-hero-card){grid-column:1}
-        .eg-trust-row{grid-column:1}
+        .eg-hero-inner{display:grid}
+        .eg-hero-p{font-size:1.1rem;color:${C.muted};line-height:1.75;max-width:540px;margin-bottom:32px}
+        .eg-hero-p strong{color:${C.text};font-weight:600}
+        .eg-hero-price{font-size:15px;font-weight:600;color:${C.text};margin:4px 0 0}
+        @media(max-width:899px){
+          .eg-hero-long{display:none}
+          .eg-hero-inner{padding-top:${HEADER_H + 36}px!important}
+          .eg-hero-inner>div:first-child{display:flex;flex-direction:column}
+          .eg-hero-nv{order:1;margin:20px 0 0!important}
+        }
+        @media(min-width:900px){.eg-hero-short{display:none}}
+        .eg-hero-proof{display:block;background:rgba(132,204,22,.1);border:1px solid rgba(132,204,22,.45);border-radius:14px;padding:13px 15px;margin-bottom:24px;text-decoration:none;color:${C.text};font-size:14.5px;line-height:1.45;box-shadow:0 0 24px rgba(132,204,22,.12)}
+        .eg-hero-proof strong{color:${C.limeLight}}
+        .eg-hero-proof span{color:${C.sky};font-weight:600;white-space:nowrap}
+        .eg-marquee{position:relative;background:linear-gradient(160deg,rgba(22,28,39,.95),rgba(26,34,53,.95));border:1.5px solid rgba(132,204,22,.55);border-radius:22px;padding:28px 28px 22px;box-shadow:0 0 0 6px rgba(132,204,22,.06),0 0 70px rgba(56,189,248,.18),0 0 40px rgba(132,204,22,.12)}
+        .eg-mq-h{font-size:15px;font-weight:800;color:${C.limeLight};margin-bottom:16px}
+        .eg-mq-where{font-size:14px;color:${C.muted};margin:-8px 0 14px}
+        .eg-marquee ul{list-style:none;display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+        .eg-marquee li{display:flex;gap:12px;align-items:center;font-size:1.3rem;font-weight:800;line-height:1.2;color:${C.text}}
+        .eg-marquee li:first-child{font-size:1.75rem}
+        .eg-marquee li:first-child strong{background:${C.gradText};-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+        .eg-marquee li::before{content:"";flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(132,204,22,.15) ${CHECK_BG} center/14px no-repeat;border:1px solid rgba(132,204,22,.4)}
+        .eg-mq-see{display:inline-flex;font-size:16px;font-weight:700;color:${C.sky};text-decoration:none;padding:4px 0}
+        .eg-mq-note{font-size:12px;color:${C.faint};line-height:1.6;margin-top:12px}
+        @media(max-width:899px){.eg-marquee,.eg-trust-row{display:none!important}}
+        @media(min-width:900px){.eg-hero-proof{display:none!important}.eg-hero-inner{grid-template-columns:1fr 420px;column-gap:64px;align-items:start}.eg-marquee{margin-top:58px}}
       `}</style>
     </section>
   );
@@ -353,99 +397,204 @@ function Hero() {
 // ═════════════════════════════════════════════════════════════════════════════
 // PROBLEM
 // ═════════════════════════════════════════════════════════════════════════════
-function Problem() {
-  const problems = [
-    { icon: "thermo", title: "Uneven temperatures", body: "One room is fine, another is always too hot or too cold. Leaky attic ducts are a common cause." },
-    { icon: "bill", title: "High bills, AC that never stops", body: "Cooled air that leaks into the attic never reaches your rooms, so the system runs longer and you pay for it." },
-    { icon: "dust", title: "Dust and air quality", body: "Dust back in two days? Leaky return ducts can pull attic air in and blow it through every room." },
-    { icon: "unit", title: "Told you need a new unit", body: "A new system still pushes air through the same ducts. If they leak, sealing costs a fraction of a replacement." },
-  ];
+const PROBLEMS = {
+  TX: {
+    h2: <>Many comfort and energy problems<br />start in the ducts.</>,
+    lead: "In many homes across America, the ducts run through the attic, and many of them leak. A new unit won't seal leaky ducts. Sealing does.",
+    cards: [
+      { icon: "thermo", title: "Uneven temperatures", body: "One room is fine, another is always too hot or too cold. Leaky attic ducts are a common cause." },
+      { icon: "bill", title: "High bills, AC that never stops", body: "Cooled air that leaks into the attic never reaches your rooms, so the system runs longer and you pay for it." },
+      { icon: "dust", title: "Dust and air quality", body: "Dust back in two days? Leaky return ducts can pull attic air in and blow it through every room." },
+      { icon: "unit", title: "Told you need a new unit", body: "A new system still pushes air through the same ducts. If they leak, sealing costs a fraction of a replacement." },
+    ],
+  },
+  NV: {
+    h2: <>In Las Vegas, the ducts often sit<br />in the hottest part of the house.</>,
+    lead: "In many Las Vegas Valley homes the ducts run through a vented attic, one of the hottest places in the house on a summer afternoon. Cooled air that leaks out there never reaches your rooms. A new unit won't seal the leaks. Sealing does.",
+    cards: [
+      { icon: "bill", title: "AC running all afternoon", body: "When cooled air leaks into a hot attic, the system runs longer to keep up, and you pay for it." },
+      { icon: "thermo", title: "Rooms far from the unit", body: "The room at the end of the longest duct run is often the hottest. Leaks along the way are a common cause." },
+      { icon: "dust", title: "Desert dust inside", body: "Leaky return ducts can pull dusty attic air in. Sealing them can mean less of it gets in, but it isn't a filter." },
+      { icon: "unit", title: "Told you need a new unit", body: "A new system still pushes air through the same ducts. If they leak, sealing costs a fraction of a replacement." },
+    ],
+  },
+};
 
+// Section shell shared by the homepage sections: id, background, 1200px wrap.
+const Section = ({ id, bg = C.bg, wrap = 1200, children, ...rest }) => (
+  <section id={id} style={{ background: bg, padding: "72px 0" }} {...rest}>
+    <div style={{ maxWidth: wrap, margin: "0 auto", padding: "0 24px" }}>{children}</div>
+  </section>
+);
+// One H2 size for every homepage section: 28px on phones, 40px on desktop.
+// The first-step heading may go to 44px.
+const H2_SIZE = "clamp(1.75rem, 1rem + 2.5vw, 2.5rem)";
+const H2_FIRST = "clamp(1.75rem, 1rem + 2.8vw, 2.75rem)";
+const H2 = ({ children, size = H2_SIZE, style = {}, id }) => (
+  <h2 id={id} style={{ fontSize: size, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14, ...style }}>{children}</h2>
+);
+const Lead = ({ children, style = {} }) => (
+  <p style={{ color: C.muted, fontSize: "1.03rem", lineHeight: 1.7, maxWidth: 640, marginBottom: 28, ...style }}>{children}</p>
+);
+
+// Icon cards: the Problem and Trust sections use the same card, icon and type.
+function IconGrid({ items }) {
   return (
-    <section id="problem" style={{ background: C.surfaceAlt, padding: "64px 0" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        <Label>The Real Problem</Label>
-        <h2 style={{ fontSize: "clamp(1.9rem, 3.5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-          Many comfort and energy problems<br />start in the ducts.
-        </h2>
-        <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, maxWidth: 560, marginBottom: 32 }}>
-          In many DFW homes the ducts run through the attic, and many of them leak. A new unit won't seal leaky ducts. Sealing does.
-        </p>
+    <div className="eg-icon-grid">
+      {items.map(p => (
+        <article key={p.title} className="eg-icon-card">
+          <Icon name={p.icon} />
+          <h3>{p.title}</h3>
+          <p>{p.body}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
 
-        <div className="eg-problem-grid" style={{ display: "grid", gridTemplateColumns: "minmax(min(300px,100%),1fr)", gap: 10 }}>
-          {problems.map(p => (
-            <Card key={p.title} style={{ padding: "16px 18px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-                <Icon name={p.icon} size={20} />
-                <div style={{ fontWeight: 600, color: C.text, fontSize: 15 }}>{p.title}</div>
-              </div>
-              <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, margin: 0 }}>{p.body}</p>
-            </Card>
-          ))}
-        </div>
-      </div>
-      <style>{`@media(min-width:640px){.eg-problem-grid{grid-template-columns:1fr 1fr!important}}@media(min-width:1100px){.eg-problem-grid{grid-template-columns:repeat(4,1fr)!important}}`}</style>
-    </section>
+function Problem({ market = "TX" }) {
+  const P = PROBLEMS[marketOf(market)];
+  return (
+    <Section id="problem" bg={C.surfaceAlt}>
+      <H2>{P.h2}</H2>
+      <Lead>{P.lead}</Lead>
+      <IconGrid items={P.cards} />
+    </Section>
   );
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// COMPARE: what homeowners spend trying to fix the same complaints
+// FIRST STEP: do nothing, do something (seal first) or do everything
+// ═════════════════════════════════════════════════════════════════════════════
+function FirstStep({ market = "TX" }) {
+  const paths = [
+    { tag: "Costs nothing today", h: "Do nothing.", body: "The hot room stays hot, the dust keeps coming back, and you keep paying to cool and heat air that leaks into the attic." },
+    { tag: `From ${usd(PRICE_FIRST)} · The best first step`, h: <>Do something: <GradText>seal first.</GradText></>, pick: true,
+      body: "If leaky ducts are the cause, fix the root of the problem for a fraction of the cost of new equipment, with nothing torn out. Leakage is measured before and after, so you see the difference in writing." },
+    { tag: "Costs tens of thousands", h: "Do everything.", body: "New AC, new windows, solar. Tens of thousands of dollars, and the new equipment still pushes air through the same leaky ducts." },
+  ];
+  return (
+    <Section id="first-step">
+      <div style={{ maxWidth: 760 }}>
+        <H2 size={H2_FIRST}>For many homes, Aeroseal is the best first step <GradText>to total home comfort.</GradText></H2>
+        <Lead style={{ maxWidth: 760 }}>An efficient system starts with sealed ducts. Your furnace, AC, insulation and windows all depend on the ducts to deliver the air you pay for. Sealing fixes the root of the problem first, and it doesn't rule anything out: if you want a new furnace, AC or windows later, sealed ducts help them deliver the air you pay for.</Lead>
+      </div>
+      <p style={{ fontWeight: 700, fontSize: "1.15rem", color: C.text, margin: "8px 0 16px" }}>When your home has these problems, you have three options.</p>
+      <div className="eg-paths">
+        {paths.map(p => (
+          <article key={p.tag} className={p.pick ? "eg-path eg-path-pick" : "eg-path"}>
+            <div className="eg-path-tag">{p.tag}</div>
+            <h3>{p.h}</h3>
+            <p>{p.body}</p>
+            {p.pick && <><div style={{ height: 18 }} /><BtnPrimary {...ctaProps(true, market)} style={{ marginTop: "auto", alignSelf: "flex-start" }}>Get your price</BtnPrimary></>}
+          </article>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// COMPARE: a checkmark chart of the same problems, sealing vs a new AC vs solar.
 // Cost ranges are sourced; the full table and sources are on /pricing#compare
 // (public/pricing.html). Keep both in step.
 // ═════════════════════════════════════════════════════════════════════════════
-const OPTIONS = [
-  { name: "New AC system", cost: "$4,000–$16,000", per: "per system (many DFW homes have two)",
-    rooms: "Only if the old unit was the problem", bills: "If the old unit was inefficient", dust: "Only if the installer also seals the connections where the ducts meet the unit", proof: "Efficiency rating (SEER2)" },
-  { name: "Solar panels", cost: "$20,000–$30,000", per: "typical cash price",
-    rooms: "Doesn't fix duct leaks", bills: "Lowers what you pay for power", dust: "Doesn't fix duct leaks", proof: "Production estimate" },
-  { name: "New windows", cost: "$4,500–$20,000", per: "whole house",
-    rooms: "Helps sun-facing rooms", bills: "Some", dust: "Doesn't fix duct leaks", proof: "Rating on the glass" },
-  { name: "Aeroseal duct sealing", cost: usd(PRICE_FIRST), per: `first system, +${usd(PRICE_EXTRA)} each additional`, ours: true,
-    note: "Includes the before and after leakage tests and a written report.",
-    rooms: "Often helps when leaky ducts are the cause", bills: "Less of the air you pay for is lost in the attic", dust: "Less attic dust pulled in through leaky return ducts", proof: "Leakage measured before and after" },
+const COMPARE_COLS = ["Aeroseal duct sealing", "New AC system", "Solar panels"];
+// Each cell: [mark, visible text, accessible label, footnote]. mark: yes | part | no.
+const COMPARE_ROWS = [
+  ["Uneven temperatures / hot & cold rooms", [
+    ["yes", "When leaky ducts are the cause", "Yes: helps when leaky ducts are the cause", 1],
+    ["part", "Partly: can't fix duct leaks", "Partly: can't fix duct leaks"],
+    ["no", "No", "No: doesn't address it"],
+  ]],
+  ["High energy bills", [
+    ["part", "Can help", "Partly: can help, varies by home", 2],
+    ["part", "Partly: more efficient equipment", "Partly: more efficient equipment"],
+    ["part", "Partly: offsets cost", "Partly: offsets electric cost, doesn't reduce waste"],
+  ]],
+  ["Dust & air quality", [
+    ["yes", "Less dust pulled in through return leaks", "Yes: reduces dust pulled in through return leaks", 3],
+    ["part", "Partly: better filtration, doesn't stop return leaks", "Partly: better filtration, doesn't stop return leaks"],
+    ["no", "No", "No: doesn't address it"],
+  ]],
+  ["No equipment replacement or construction", [
+    ["yes", "Sealed from the inside", "Yes: sealed from the inside, nothing replaced"],
+    ["no", "Replaces the equipment", "No: replaces the equipment"],
+    ["no", "Roof installation", "No: roof installation"],
+  ]],
 ];
+const COMPARE_COST = [
+  [`${usd(priceFor(1))}–${usd(priceFor(3))}`, "1–3 systems, tests and report included"],
+  ["$4,000–$16,000", "per system (many homes have two)"],
+  ["$20,000–$30,000", "typical cash price"],
+];
+const MARK_SYM = { yes: "✓", part: "~", no: "✗" };
 
-// Homepage teaser: three options, the full comparison lives on /pricing#compare.
-const TEASER_OPTIONS = ["New AC system", "Solar panels", "Aeroseal duct sealing"];
-
-function CompareTeaser() {
+function CompareChart() {
   return (
-    <section id="compare" style={{ background: C.bg, padding: "72px 0" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        <Label>Compare Your Options</Label>
-        <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12, maxWidth: 820 }}>
-          Before you spend thousands on a new AC or solar, <GradText>find out if it's the ducts.</GradText>
-        </h2>
-        <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.65, maxWidth: 640, marginBottom: 28 }}>
-          If the air you pay to cool is leaking into the attic, a new unit or panels won't stop the leak. Sealing costs a fraction of either.
-        </p>
-        <div className="eg-compare" style={{ display: "grid", gap: 12 }}>
-          {OPTIONS.filter(o => TEASER_OPTIONS.includes(o.name)).map(o => (
-            <div key={o.name} className={o.ours ? "eg-compare-ours" : undefined} style={{
-              background: o.ours ? "linear-gradient(135deg, rgba(14,165,233,0.10) 0%, rgba(132,204,22,0.06) 100%)" : C.surface,
-              border: `1px solid ${o.ours ? C.borderGlow : C.border}`, borderRadius: 16, padding: "16px 18px", position: "relative",
-            }}>
-              {o.ours && <div style={{ position: "absolute", top: -11, left: 18, background: C.grad, color: "#0d1117", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>Start here</div>}
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "0 12px" }}>
-                <div style={{ fontWeight: 700, color: C.text, fontSize: 15 }}>{o.name}</div>
-                {o.ours
-                  ? <a href="/pricing" style={{ fontSize: 16, fontWeight: 700, color: C.lime, lineHeight: 1.6, textDecoration: "none" }}>See our price →</a>
-                  : <div style={{ fontSize: 22, fontWeight: 800, color: C.text, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{o.cost}</div>}
-              </div>
-              <div style={{ fontSize: 13, color: C.muted, marginBottom: 8 }}>{o.ours ? o.note : o.per}</div>
-              <div style={{ fontSize: 12, color: C.faint, textTransform: "uppercase", letterSpacing: "0.08em", fontFamily: "monospace" }}>Hot or cold rooms</div>
-              <div style={{ fontSize: 14, marginTop: 2, color: o.rooms === "Doesn't fix duct leaks" ? C.faint : o.ours ? C.text : C.muted }}>{o.rooms}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", alignItems: "center", marginTop: 20 }}>
-          <a href="/pricing#compare" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", padding: "6px 0" }}>Sealing vs a new AC: full comparison →</a>
-          <span style={{ fontSize: 12, color: C.faint }}>Typical 2026 installed costs from public price guides; sources with the full comparison.</span>
-        </div>
+    <Section id="compare">
+      <H2 style={{ maxWidth: 820 }}>Seal first. <GradText>Then upgrade anything else.</GradText></H2>
+      <Lead>A new AC or solar panels can be worth it, but neither one stops the air leaking out of your ducts. Here's how each one does on the problems above, and why sealing comes first.</Lead>
+
+      <div className="eg-chart-card">
+        <table className="eg-chart">
+          <caption>✓ solves or helps · ~ partly · ✗ doesn't address</caption>
+          <thead>
+            <tr>
+              <td />
+              {COMPARE_COLS.map((c, i) => <th key={c} scope="col" className={i === 0 ? "eg-ours" : undefined}>{i === 0 && <small>Start here</small>}{c}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARE_ROWS.map(([row, cells]) => (
+              <tr key={row}>
+                <th scope="row">{row}</th>
+                {cells.map(([mark, txt, label, note], i) => (
+                  <td key={i} className={i === 0 ? "eg-ours" : undefined} data-col={COMPARE_COLS[i]}>
+                    <span className={`eg-mark eg-${mark}`} role="img" aria-label={label}>
+                      <span className="eg-sym" aria-hidden="true">{MARK_SYM[mark]}</span>
+                      <span className="eg-txt" aria-hidden="true">{txt}{note && <sup>{note}</sup>}</span>
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Typical cost</th>
+              {COMPARE_COST.map(([cost, sub], i) => (
+                <td key={i} className={i === 0 ? "eg-ours" : undefined} data-col={COMPARE_COLS[i]}>
+                  <span className="eg-cost">{cost}<small>{sub}</small></span>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <style>{`@media(max-width:719px){.eg-compare-ours{order:-1;margin-top:10px}}@media(min-width:720px){.eg-compare{grid-template-columns:repeat(3,1fr)}}`}</style>
-    </section>
+
+      <div className="eg-chart-foot">
+        <p className="eg-promise"><b aria-hidden="true">✓</b>We guarantee your price before we ever visit.</p>
+        <BtnPrimary {...ctaProps(true)}>Get your price</BtnPrimary>
+      </div>
+      <div className="eg-notes">
+        <p><sup>1</sup> Only when leaky ducts are the cause; we'll tell you on the call if your photos point elsewhere. <sup>2</sup> Varies by home; we don't promise savings. <sup>3</sup> Reduces dust pulled in through return leaks; it isn't a filter.</p>
+        <FinePrint className="eg-fine-wide" />
+        <details className="eg-fine-sm">
+          <summary>Sources and fine print</summary>
+          <FinePrint />
+        </details>
+      </div>
+    </Section>
+  );
+}
+
+// Price fine print and the cost sources under the chart: always shown on
+// desktop, folded into "Sources and fine print" on phones.
+function FinePrint({ className }) {
+  return (
+    <div className={className}>
+      <p>The price we confirm on your call is the price you pay. It only changes if your photos show a repair or cleaning is needed first (quoted separately, before any work), or your home has 5 or more systems.</p>
+      <p>Typical 2026 installed costs from public price guides; your quotes will vary. New AC: Modernize, Texas (average $5,900; most $3,900–$9,100) and North Texas Home Guide, DFW ($7,000–$16,000). Solar: EnergySage and SolarReviews, Texas averages before any incentives. <a href="/pricing#compare" style={{ color: C.sky }}>Full comparison and sources →</a></p>
+    </div>
   );
 }
 
@@ -453,6 +602,8 @@ function CompareTeaser() {
 // HOW AEROSEAL WORKS (click-to-load video keeps the page fast)
 // ═════════════════════════════════════════════════════════════════════════════
 const AEROSEAL_VIDEO_ID = "u_duaY-CP28"; // "Aeroseal Duct Sealing Animation", official Aeroseal channel
+// Berkeley Lab's own page on the aerosol duct-sealing technology it developed.
+const LBNL_SOURCE = "https://ipo.lbl.gov/berkeley-lab-duct-sealing-innovation-saves-energy-in-buildings-around-the-world/";
 const PROCESS_VIDEO_ID = "1IV73sz3Ht0"; // "Aeroseal Duct Sealing Process", official Aeroseal channel
 
 // Click-to-load YouTube player: nothing from YouTube loads until the visitor taps play.
@@ -486,7 +637,7 @@ function VideoFacade({ id, title, label, video, location }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // WATCH (early real-process video, right after the hero)
 // ═════════════════════════════════════════════════════════════════════════════
-function WatchBand() {
+function WatchBand({ market = "TX" }) {
   // The "what's included" checklist lives once, next to the form (#cta).
   return (
     <section id="watch" style={{ background: C.surface, padding: "72px 0", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
@@ -496,16 +647,14 @@ function WatchBand() {
           <div style={{ fontSize: 12, color: C.faint, marginTop: 10 }}>Video: Aeroseal, LLC, not our crew or a customer's home. <a href={`https://www.youtube.com/watch?v=${PROCESS_VIDEO_ID}`} style={{ color: C.muted }}>Watch on YouTube</a>.</div>
         </div>
         <div>
-          <Label>See it done</Label>
-          <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 14 }}>
-            Skeptical? <GradText>Watch it done.</GradText>
-          </h2>
-          <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.7, marginBottom: 18 }}>
-            Aeroseal seals your ducts from the inside, so nothing gets torn out. And you don't have to take a video's word for it: your leakage is measured before and after, and you get the numbers in writing.
-          </p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
-            <BtnPrimary {...ctaProps(true)}>Get Your Price</BtnPrimary>
+          <H2>A cutting-edge fix <GradText>for an age-old problem.</GradText></H2>
+          <Lead style={{ marginBottom: 8 }}>Aeroseal technology, developed at Lawrence Berkeley National Laboratory, seals your ducts from the inside, so nothing gets torn out.</Lead>
+          <p style={{ fontSize: 13, color: C.faint, lineHeight: 1.6, marginBottom: 20 }}>Source: <a href={LBNL_SOURCE} style={{ color: C.muted }}>Berkeley Lab, duct sealing innovation</a>.</p>
+          <div className="eg-guarantee">
+            <Icon name="shield" style={{ flexShrink: 0 }} />
+            <p><strong>Our guarantee: you'll see the results for yourself.</strong>We measure leakage before and after, and you get the numbers in writing.</p>
           </div>
+          <BtnPrimary {...ctaProps(true, market)}>Get your price</BtnPrimary>
         </div>
       </div>
       <style>{`.eg-watch{display:grid;gap:32px}@media(min-width:900px){.eg-watch{grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}}`}</style>
@@ -513,9 +662,10 @@ function WatchBand() {
   );
 }
 
-function HowItWorks() {
+function HowItWorks({ market = "TX" }) {
+  const nv = marketOf(market) === "NV";
   const steps = [
-    ["Get your price", <>Your ZIP and how many AC systems, and your price shows right away. <a href="/pricing" style={{ color: C.sky }}>See pricing</a>.</>],
+    ["Get your price", <>Your ZIP and how many AC systems, and your price shows right away. <a href={nv ? "/las-vegas/pricing" : "/pricing"} style={{ color: C.sky }}>See pricing</a>.</>],
     ["Send 4 photos", "Indoor unit, return grille, outdoor unit label and attic ducts (only if safe to reach), from your phone. We review them within one business day."],
     ["A quick 15-minute call", "We go over your photos, confirm your price and answer your questions by phone or video."],
     ["Sealing day", "Aeroseal-certified technicians measure your duct leakage, seal the leaks from the inside, then re-test. You get a written before/after report."],
@@ -524,8 +674,7 @@ function HowItWorks() {
     <section id="how" style={{ background: C.surfaceAlt, padding: "72px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }} className="eg-how">
         <div>
-          <Label>How It Works</Label>
-          <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
+          <h2 style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
             You know the price <GradText>before anyone visits.</GradText>
           </h2>
           <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.65, maxWidth: 520, marginBottom: 24 }}>
@@ -545,7 +694,9 @@ function HowItWorks() {
           <p style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.6, margin: "18px 0 0" }}>
             Duct cleaning and attic insulation are quoted after photos if your home needs them.
           </p>
-          <a href="/aeroseal-duct-sealing-dallas" style={{ display: "inline-block", color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", padding: "10px 0 0" }}>Full process →</a>
+          {nv
+            ? <a href="/las-vegas/faq" style={{ display: "inline-block", color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", padding: "10px 0 0" }}>Questions about the process →</a>
+            : <a href="/aeroseal-duct-sealing-dallas" style={{ display: "inline-block", color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", padding: "10px 0 0" }}>Full process →</a>}
         </div>
         <div>
           <VideoFacade id={AEROSEAL_VIDEO_ID} title="How Aeroseal sealant finds and seals leaks (animation)" label="How the sealant finds leaks" video="mechanism" location="how" />
@@ -562,7 +713,12 @@ function HowItWorks() {
 // ═════════════════════════════════════════════════════════════════════════════
 // The full report (run table, sealing graph, a year of bills and the complete
 // disclosure) lives on /results (public/results.html).
-function Results() {
+// Nevada: measured leakage only, labelled as our own Texas home. No gas-bill
+// result (a winter-heating result) and no testimonial (it is about the furnace).
+// Required testimonial disclosure: the quote and results are from our own home.
+const CASE_STUDY_HOME = "Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025.";
+function Results({ market = "TX" }) {
+  const nv = marketOf(market) === "NV";
   const tiles = [
     ["74.6%", "less duct leakage (measured)"],
     ["296 → 75", "CFM at 25 Pa, whole home, from Aeroseal's certified report"],
@@ -570,12 +726,13 @@ function Results() {
   return (
     <section id="results" style={{ background: C.bg, padding: "72px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        <Label>Our own McKinney home</Label>
-        <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
-          We had our own home sealed first. <GradText>75% less duct leakage, measured.</GradText>
+        <h2 style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
+          Marquee case study: <GradText>{nv ? "74.6% less duct leakage, measured." : "75% less duct leakage, measured."}</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.65, maxWidth: 640, marginBottom: 24 }}>
-          A 3,700 sq ft McKinney home with two HVAC systems, sealed in one day, before we offered Aeroseal to anyone else.
+          {nv
+            ? "Our own home in McKinney, Texas: 3,700 sq ft, two HVAC systems, sealed in one day. We don't have Las Vegas jobs to show yet, so this is the proof we have: Aeroseal's certified leakage report, before and after."
+            : "A 3,700 sq ft McKinney home with two HVAC systems, sealed in one day."}
         </p>
         <div className="eg-results-grid">
           <div>
@@ -595,6 +752,18 @@ function Results() {
               ))}
             </div>
           </div>
+          {nv ? (
+          <div>
+            <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 14px" }}>
+              Whole-home duct leakage went from 296.2 to 75.4 CFM at 25 Pa, measured by Aeroseal's equipment before and after sealing.
+            </p>
+            <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 18px" }}>
+              Your Las Vegas home gets the same test: leakage measured before sealing and again after, with a written report. That measured number is what we stand behind, not a promised bill.
+            </p>
+            <a href="/results" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", display: "inline-block", padding: "6px 0" }}>See the full McKinney report →</a>
+            <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>{CASE_STUDY_HOME} Leakage is measured. Its bill results were mostly about gas heating in a Texas winter and say little about a Las Vegas cooling bill, so we don't quote them here. Your results will vary; we don't promise a savings amount.</p>
+          </div>
+          ) : (
           <div>
             <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 18px" }}>
               <strong>Observed:</strong> in the year after sealing we used about 10% less gas per day, roughly $580 a year at today's rate. That's a household result, not weather-adjusted, and not all of it is from sealing.
@@ -603,9 +772,10 @@ function Results() {
               <p style={{ color: C.text, fontSize: "1.05rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
               <footer style={{ color: C.muted, fontSize: 13 }}>— Stonebridge Ranch homeowner, McKinney</footer>
             </blockquote>
-            <a href="/results" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", display: "inline-block", padding: "6px 0" }}>See the full report and a year of bills →</a>
-            <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>One home, ours. Leakage is measured; bills are observed and have several causes. Your results will vary; we don't promise a savings amount.</p>
+            <a href="/results" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", display: "inline-block", padding: "6px 0" }}>See the full results →</a>
+            <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>{CASE_STUDY_HOME} One home. Leakage is measured; bills are observed and have several causes. Your results will vary; we don't promise a savings amount.</p>
           </div>
+          )}
         </div>
       </div>
       <style>{`.eg-results-grid{display:grid;gap:28px;align-items:start}.eg-results-grid>*{min-width:0}@media(min-width:900px){.eg-results-grid{grid-template-columns:1fr 1fr;gap:48px}}.eg-homecase{grid-template-columns:1fr 1fr}`}</style>
@@ -616,8 +786,14 @@ function Results() {
 // ═════════════════════════════════════════════════════════════════════════════
 // TRUST
 // ═════════════════════════════════════════════════════════════════════════════
-function Trust() {
-  const pillars = [
+function Trust({ market = "TX" }) {
+  const nv = marketOf(market) === "NV";
+  const pillars = nv ? [
+    { icon: "shield", title: "Nothing else to sell", body: "We don't sell HVAC equipment. If something needs repair before sealing, your own HVAC contractor handles it." },
+    { icon: "chart", title: "Measured, not promised", body: "Your leakage is measured before and after, with a written report. We don't promise a bill savings number." },
+    { icon: "options", title: "10-year seal warranty", body: `${WARRANTY_BULLET}. We'll send you the warranty terms before you book.` },
+    { icon: "handshake", title: "Straight answers", body: "If your photos show sealing isn't likely to help, we'll tell you on the call. No countdown timer, no pressure." },
+  ] : [
     { icon: "shield", title: "Nothing else to sell", body: "We don't sell HVAC equipment. If something needs repair, a licensed HVAC contractor (yours, or one we refer) handles it." },
     { icon: "chart", title: "Measured, not promised", body: "Your leakage is measured before and after, with a written report. We don't promise a bill savings number." },
     { icon: "options", title: "Straight answers", body: "If your photos show sealing isn't likely to help, we'll tell you on the call." },
@@ -626,23 +802,14 @@ function Trust() {
   return (
     <section id="trust" style={{ background: C.surfaceAlt, padding: "72px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        <Label>Why EG Comfort</Label>
-        <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 28, maxWidth: 900 }}>
+        <h2 style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: nv ? 14 : 28, maxWidth: 900 }}>
           We don't sell HVAC equipment. <GradText>We sell a result we can measure.</GradText>
         </h2>
-        <div className="eg-trust-grid" style={{ display: "grid", gap: "18px 32px" }}>
-          {pillars.map(p => (
-            <div key={p.title} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-              <Icon name={p.icon} size={20} />
-              <div>
-                <div style={{ fontWeight: 700, color: C.text, fontSize: 15, marginBottom: 4 }}>{p.title}</div>
-                <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, margin: 0 }}>{p.body}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        {nv && <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.7, maxWidth: 720, marginBottom: 28 }}>
+          New to the Las Vegas Valley, same setup as Texas: same price, same Aeroseal-certified technicians, same before-and-after test and written report. All the work happens inside your ducts, so nothing on the outside of your home changes.
+        </p>}
+        <IconGrid items={pillars} />
       </div>
-      <style>{`@media(min-width:720px){.eg-trust-grid{grid-template-columns:1fr 1fr}}`}</style>
     </section>
   );
 }
@@ -696,13 +863,21 @@ function ScoreTeaser() {
   return (
     <section id="score" style={{ background: C.bg, padding: "56px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        <div style={{ borderRadius: 20, border: `1px solid ${C.borderGlow}`, background: "linear-gradient(135deg, rgba(14,165,233,0.08) 0%, rgba(132,204,22,0.05) 100%)", padding: "24px 26px", display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ maxWidth: 640 }}>
-            <Label>Not sure yet?</Label>
-            <h2 style={{ fontSize: "1.35rem", fontWeight: 700, color: C.text, lineHeight: 1.3, marginBottom: 6 }}>Take the Home Efficiency Score</h2>
-            <p style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{QUIZ_LENGTH_COPY[0].toUpperCase()}{QUIZ_LENGTH_COPY.slice(1)}. A score across five areas and what to check first. No email needed.</p>
+        <div className="eg-quiz">
+          <div className="eg-gauge" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width={56} height={56} fill="none" strokeLinecap="round">
+              <path d="M8 34a16 16 0 1 1 32 0" stroke="#1e293b" strokeWidth="5" />
+              <path d="M8 34a16 16 0 0 1 27.3-11.3" stroke="url(#eg-gauge-grad)" strokeWidth="5" />
+              <path d="M24 34l8-10" stroke="#f8fafc" strokeWidth="2.5" />
+              <circle cx="24" cy="34" r="3" fill="#f8fafc" />
+              <defs><linearGradient id="eg-gauge-grad" x1="0" x2="1"><stop offset="0" stopColor="#38bdf8" /><stop offset="1" stopColor="#a3e635" /></linearGradient></defs>
+            </svg>
           </div>
-          <BtnGhost href="/home-efficiency-score">Take the quiz →</BtnGhost>
+          <div>
+            <h2>Not sure yet? <GradText>Get your Home Efficiency Score.</GradText></h2>
+            <p>{QUIZ.length} quick questions, about a minute, no email needed.</p>
+          </div>
+          <BtnPrimary href="/home-efficiency-score" style={{ fontSize: 16, padding: "16px 30px" }}>Take the quiz →</BtnPrimary>
         </div>
       </div>
     </section>
@@ -891,7 +1066,7 @@ function ScoreTool({ page = false }) {
                     ))}
                   </div>
 
-                  <BtnPrimary {...ctaProps(!page)} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get My Price</BtnPrimary>
+                  <BtnPrimary {...ctaProps(!page)} style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}>Get your price</BtnPrimary>
                   <button onClick={reset} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", color: C.faint, fontSize: 13, fontFamily: "inherit", padding: "8px 0" }}>Retake quiz</button>
                 </div>
               )}
@@ -921,7 +1096,7 @@ const FAQS = [
     { q: "Who does the sealing?", a: "Aeroseal-certified technicians. EG Comfort manages your project from your first photo to your final report, and you work with us, and pay us, start to finish." },
     { q: "Is this just another HVAC sales pitch?", a: "No. We focus on ducts. We don't sell, install or service HVAC equipment, so we have no reason to push a new system. We get your ducts sealed with Aeroseal, and we add cleaning or attic insulation only when your home needs it." },
     { q: "How does Aeroseal duct sealing work?", a: "Aeroseal-certified technicians cover your vents, protect the furnace, coil and blower, then pressurize the duct system and inject a sealant mist. It sticks only where air escapes, building up until the leaks close, including leaks no one can see or reach. They re-test, and you get a written before-and-after report." },
-    { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,000, 2 are $3,400 and 3 are $3,800. Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.` },
+    { q: "What does it cost?", a: `Aeroseal duct sealing is ${PRICE_LINE} system in the same home. So 1 system is $3,250, 2 are $3,750 and 3 are $4,250. Your price is confirmed on a quick call after we see your photos. It only changes if your photos show your ducts need a repair or cleaning first (quoted separately, before any work), or your home has 5 or more systems. The price we confirm on the call is the price you pay.` },
     { q: "Is the sealant safe, and how long does it take?", a: "The sealant is water-based and cures in place inside the ducts. Most homes are done in one day." },
     { q: "What if my ducts are crushed or disconnected?", a: "Aeroseal seals holes and gaps up to about 5/8 inch; it can't reconnect a duct. If your photos show damage, a licensed HVAC contractor (yours, or one we refer) repairs it before sealing." },
     { q: "Do I need a new HVAC unit?", a: "Not necessarily, and either way it's not something we sell. In many DFW homes leaky attic ducts are a big part of the problem. Your photos, and the leakage test on sealing day, show whether yours are." },
@@ -934,15 +1109,15 @@ const FAQS = [
 // the quick price check and the form only.
 const FAQ_HOME = ["What is the first step?", "Will sealing fix my hot upstairs room?", "Is there a warranty?", "Who does the sealing?", "Is the sealant safe, and how long does it take?"];
 
-function FAQ() {
+function FAQ({ market = "TX" }) {
+  const nv = marketOf(market) === "NV";
   const [open, setOpen] = useState(null);
-  const faqs = FAQ_HOME.map(q => FAQS.find(f => f.q === q));
+  const faqs = nv ? FAQ_NV_HOME.map(q => FAQS_NV.find(f => f.q === q)) : FAQ_HOME.map(q => FAQS.find(f => f.q === q));
 
   return (
     <section id="faq" style={{ background: C.surfaceAlt, padding: "72px 0" }}>
       <div style={{ maxWidth: 800, margin: "0 auto", padding: "0 24px" }}>
-        <Label>FAQ</Label>
-        <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.4rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 28 }}>
+        <h2 style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 28 }}>
           Common questions.
         </h2>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -961,7 +1136,7 @@ function FAQ() {
             </div>
           ))}
         </div>
-        <a href="/faq" style={{ display: "inline-block", color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", padding: "16px 0 0" }}>All questions →</a>
+        <a href={nv ? "/las-vegas/faq" : "/faq"} style={{ display: "inline-block", color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", padding: "16px 0 0" }}>All questions →</a>
       </div>
     </section>
   );
@@ -1254,10 +1429,26 @@ function PhotoUpload({ token, mailtoHref, onSent }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // LEAD FORM
 // ═════════════════════════════════════════════════════════════════════════════
+// Non-blocking note under a ZIP field when the ZIP looks like it's outside
+// this page's market (src/lib/market.js). Never stops the form. The live
+// region is always in the page (empty until there's something to say) so
+// screen readers announce the text when it appears; the ZIP input points at
+// it with aria-describedby.
+function ZipNote({ market, zip, id, off = false }) {
+  const n = off ? null : zipNote(market, zip);
+  return (
+    <div id={id} role="status" aria-live="polite" style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginTop: n ? 6 : 0 }}>
+      {n && <>{n.text}{n.linkText && <><a href={n.href} style={{ color: C.sky }}>{n.linkText}</a>.</>}</>}
+    </div>
+  );
+}
+
 // ref: { prefill({ acSystems, zip }) } for the quick price check.
 // restored: a saved lead (src/lib/session.js) to reopen on the photo step.
 // onStage: "photos" after a lead succeeds, "done" once photos are sent.
-function LeadForm({ ref, restored, onStage }) {
+// market: "TX" or "NV", sent with the lead (api/lead.js tags and routes it).
+function LeadForm({ ref, restored, onStage, market = "TX" }) {
+  const M = MARKETS[marketOf(market)];
   // ?systems=1..5 (service pages' price tables) and ?zip= (the quick price
   // check) prefill the form.
   const [data, setData] = useState(() => {
@@ -1316,14 +1507,14 @@ function LeadForm({ ref, restored, onStage }) {
     setErrors({});
     setStatus("submitting");
     const succeed = (token = "") => {
-      track("lead_submitted", { systems: data.acSystems });
-      saveLeadSession(leadSession({ token, name: data.name, acSystems: data.acSystems, zip: data.zip }));
+      track("lead_submitted", { systems: data.acSystems, market: M.key });
+      saveLeadSession(leadSession({ token, name: data.name, acSystems: data.acSystems, zip: data.zip, market: M.key }));
       focusSuccess.current = true;
       setStatus("success");
       onStage?.("photos");
     };
     const fail = () => { focusTarget.current = "alert"; setStatus("error"); };
-    const payload = { ...data, fillMs: loadedAt.current ? Date.now() - loadedAt.current : null, pageUrl: window.location.href, referrer: document.referrer };
+    const payload = { ...data, market: M.key, fillMs: loadedAt.current ? Date.now() - loadedAt.current : null, pageUrl: window.location.href, referrer: document.referrer };
     try {
       const res = await fetch(LEAD_ENDPOINT, {
         method: "POST",
@@ -1349,7 +1540,7 @@ function LeadForm({ ref, restored, onStage }) {
       const res = await fetch(FORMSPREE_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ...payload, _subject: "New website lead (site API down)" }),
+        body: JSON.stringify({ ...payload, _subject: `${M.key === "NV" ? "[NV] " : ""}New website lead (site API down)` }),
       });
       if (res.ok) succeed(); else fail();
     } catch {
@@ -1410,7 +1601,7 @@ function LeadForm({ ref, restored, onStage }) {
   const fieldProps = f => ({
     id: `eg-f-${f}`,
     "aria-invalid": errors[f] ? true : undefined,
-    "aria-describedby": errors[f] ? `eg-e-${f}` : (f === "acSystems" ? "eg-h-acSystems" : undefined),
+    "aria-describedby": errors[f] ? `eg-e-${f}` : ({ acSystems: "eg-h-acSystems", zip: "eg-f-zipnote" })[f],
     value: data[f], onChange: update(f), style: styleFor(f), onFocus, onBlur: blurFor(f),
   });
   const fieldError = f => errors[f] ? (
@@ -1447,6 +1638,7 @@ function LeadForm({ ref, restored, onStage }) {
         <label htmlFor="eg-f-zip" style={labelStyle}>ZIP code</label>
         <input required autoComplete="postal-code" inputMode="numeric" pattern={ZIP_PATTERN} maxLength={10} placeholder="5-digit ZIP" {...fieldProps("zip")} />
         {fieldError("zip")}
+        <ZipNote market={M.key} zip={data.zip} id="eg-f-zipnote" off={Boolean(errors.zip)} />
       </div>
 
       <div>
@@ -1509,7 +1701,7 @@ function LeadForm({ ref, restored, onStage }) {
       )}
       {status === "error" && (
         <div ref={alertRef} tabIndex={-1} role="alert" data-track-loc="form_error" style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#fca5a5" }}>
-          Couldn't submit — please call <a href={`tel:${PHONE_TEL}`} style={{ color: "#fca5a5" }}>{PHONE_DISPLAY}</a> or email <a href="mailto:admin@egcomfort.com" style={{ color: "#fca5a5" }}>admin@egcomfort.com</a>.
+          Couldn't submit — please call <a href={`tel:${M.phoneTel}`} style={{ color: "#fca5a5" }}>{M.phoneDisplay}</a> or email <a href="mailto:admin@egcomfort.com" style={{ color: "#fca5a5" }}>admin@egcomfort.com</a>.
         </div>
       )}
       <button type="submit" disabled={status === "submitting"} style={{
@@ -1521,7 +1713,7 @@ function LeadForm({ ref, restored, onStage }) {
         fontFamily: "inherit", width: "100%",
         opacity: status === "submitting" ? 0.7 : 1,
       }}>
-        {status === "submitting" ? "Sending…" : "Start My Photo Review"}
+        {status === "submitting" ? "Sending…" : "Start my photo review"}
       </button>
       {/* OWNER-APPROVAL: "one business day" reply time is an owner commitment carried over from the existing form copy. */}
       <div style={{ fontSize: 12.5, color: C.faint, textAlign: "center", marginTop: -6 }}>No visit, no obligation. We reply within one business day.</div>
@@ -1532,7 +1724,7 @@ function LeadForm({ ref, restored, onStage }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // QUICK PRICE CHECK (step 1; step 2 is the main form at #cta, prefilled)
 // ═════════════════════════════════════════════════════════════════════════════
-function QuickPrice({ onContinue }) {
+function QuickPrice({ onContinue, market = "TX" }) {
   const [acSystems, setAcSystems] = useState("");
   const [zip, setZip] = useState("");
   const [err, setErr] = useState({});
@@ -1560,8 +1752,7 @@ function QuickPrice({ onContinue }) {
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <form onSubmit={submit} noValidate aria-labelledby="eg-q-title" className="eg-quick" style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 20, padding: "24px 24px 22px", boxShadow: "0 0 48px rgba(56,189,248,0.06)" }}>
           <div>
-            <Label>Quick price check</Label>
-            <h2 id="eg-q-title" style={{ fontSize: "clamp(1.5rem, 2.8vw, 2rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, marginBottom: 8 }}>See your price in seconds.</h2>
+            <h2 id="eg-q-title" style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 8 }}>Get your price in seconds.</h2>
             <p style={{ color: C.muted, fontSize: 14.5, lineHeight: 1.6, margin: 0 }}>{PRICE_LINE}.</p>
           </div>
           <div>
@@ -1592,12 +1783,13 @@ function QuickPrice({ onContinue }) {
                 <label htmlFor="eg-q-zip" style={{ display: "block", fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 6 }}>ZIP code</label>
                 <input id="eg-q-zip" autoComplete="postal-code" inputMode="numeric" maxLength={10} placeholder="5-digit ZIP" value={zip}
                   onChange={e => { setZip(e.target.value); setErr(x => ({ ...x, zip: undefined })); }}
-                  aria-invalid={err.zip ? true : undefined} aria-describedby={err.zip ? "eg-q-e-zip" : undefined}
+                  aria-invalid={err.zip ? true : undefined} aria-describedby={err.zip ? "eg-q-e-zip" : "eg-q-zipnote"}
                   style={{ width: "100%", padding: "12px 14px", background: C.surfaceAlt, border: `1px solid ${err.zip ? "#f87171" : C.border}`, borderRadius: 10, color: C.text, fontFamily: "inherit", fontSize: 16 }} />
                 {err.zip && <div id="eg-q-e-zip" style={{ fontSize: 13, color: "#fca5a5", marginTop: 6 }}>{err.zip}</div>}
               </div>
               <button type="submit" style={{ alignSelf: "end", minHeight: 48, background: C.grad, color: "#0d1117", fontWeight: 700, fontSize: 15, border: "none", borderRadius: 12, padding: "12px 24px", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 24px rgba(56,189,248,0.25)" }}>Continue</button>
             </div>
+            <ZipNote market={market} zip={zip} id="eg-q-zipnote" off={Boolean(err.zip)} />
             <p style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.55, margin: "12px 0 0" }}>Next: your name and number so we can review your photos. No visit, no obligation.</p>
           </div>
         </form>
@@ -1610,16 +1802,16 @@ function QuickPrice({ onContinue }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // CTA
 // ═════════════════════════════════════════════════════════════════════════════
-function CTA({ formRef, restored, onStage }) {
+function CTA({ formRef, restored, onStage, market = "TX" }) {
+  const M = MARKETS[marketOf(market)];
   return (
-    <section id="cta" style={{ background: C.surfaceAlt, padding: "72px 0", position: "relative", overflow: "hidden" }}>
+    <section id="cta" style={{ background: C.bg, padding: "72px 0", position: "relative", overflow: "hidden" }}>
       <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 60% 80% at 50% 50%, rgba(14,165,233,0.08) 0%, transparent 70%)", pointerEvents: "none" }} />
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px", position: "relative", zIndex: 1 }}>
         <div className="eg-cta-grid" style={{ display: "grid", gridTemplateColumns: "1fr", gap: 48, alignItems: "start" }}>
           <div>
-            <Label>Get Started</Label>
-            <h2 style={{ fontSize: "clamp(2rem, 3.8vw, 2.6rem)", fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.1, marginBottom: 18 }}>
-              Your price,<br /><GradText>then a quick photo check.</GradText>
+            <h2 style={{ fontSize: H2_SIZE, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.1, marginBottom: 18 }}>
+              Take the best first step.<br /><GradText>Your price, then a quick photo check.</GradText>
             </h2>
             <p style={{ color: C.muted, fontSize: "1.05rem", lineHeight: 1.7, marginBottom: 28 }}>
               Your price appears as soon as you choose your AC systems. Then send 4 photos from your phone, and we confirm everything on a quick 15-minute call. No pressure, no sales games.
@@ -1639,13 +1831,14 @@ function CTA({ formRef, restored, onStage }) {
             </div>
 
             <div className="eg-cta-talk" style={{ borderTop: `1px solid ${C.border}`, paddingTop: 24 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, fontFamily: "monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Prefer to talk?</div>
-              <a href={`tel:${PHONE_TEL}`} style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>{PHONE_DISPLAY}</a>
+              <div style={{ fontSize: 14, fontWeight: 600, color: C.faint, marginBottom: 10 }}>Prefer to talk?</div>
+              <a href={`tel:${M.phoneTel}`} style={{ color: C.text, fontSize: 20, fontWeight: 700, textDecoration: "none", display: "block", marginBottom: 4 }}>{M.phoneDisplay}</a>
+              {M.key === "NV" && <PhoneNote style={{ marginBottom: 6 }} />}
               <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 14, textDecoration: "none" }}>admin@egcomfort.com</a>
             </div>
           </div>
 
-          <LeadForm ref={formRef} restored={restored} onStage={onStage} />
+          <LeadForm ref={formRef} restored={restored} onStage={onStage} market={M.key} />
         </div>
       </div>
       <style>{`@media(max-width:899px){.eg-cta-talk{display:none}.eg-cta-grid{gap:28px!important}}@media(min-width:900px){.eg-cta-grid{grid-template-columns:1fr 1fr!important;gap:64px!important}}.eg-form-2{display:grid;gap:16px}@media(min-width:520px){.eg-form-2{grid-template-columns:1fr 1fr}}`}</style>
@@ -1656,7 +1849,8 @@ function CTA({ formRef, restored, onStage }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // FOOTER
 // ═════════════════════════════════════════════════════════════════════════════
-function Footer({ current = "" }) {
+function Footer({ current = "", market = "TX" }) {
+  const M = MARKETS[marketOf(market)];
   const link = { display: "block", color: C.faint, fontSize: 13, textDecoration: "none", padding: "5px 0", transition: "color 0.2s" };
   return (
     <footer data-track-loc="footer" style={{ background: "rgba(7,10,15,0.98)", borderTop: `1px solid ${C.border}` }}>
@@ -1670,16 +1864,19 @@ function Footer({ current = "" }) {
                 <div style={{ fontSize: 12, color: C.sky, letterSpacing: "0.14em", textTransform: "uppercase" }}>Energy Guys</div>
               </div>
             </div>
-            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>EG Comfort (Energy Guys Comfort, LLC) is a Texas-based residential energy-efficiency company offering Aeroseal® duct sealing, managed start to finish. Duct cleaning and attic insulation quoted after photos when needed.</p>
-            <a href={`tel:${PHONE_TEL}`} style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
-              onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>{PHONE_DISPLAY}</a>
+            <p style={{ color: C.faint, fontSize: 13, lineHeight: 1.65, margin: "0 0 14px" }}>{M.key === "NV"
+              ? "EG Comfort (Energy Guys Comfort, LLC) offers Aeroseal® duct sealing for homes across the Las Vegas Valley, managed start to finish. Duct cleaning and attic insulation quoted after photos when needed."
+              : "EG Comfort (Energy Guys Comfort, LLC) is a Texas-based residential energy-efficiency company offering Aeroseal® duct sealing, managed start to finish. Duct cleaning and attic insulation quoted after photos when needed."}</p>
+            <a href={`tel:${M.phoneTel}`} style={{ color: C.muted, fontSize: 13, display: "block", marginBottom: 6, textDecoration: "none" }}
+              onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>{M.phoneDisplay}</a>
+            {M.key === "NV" && <PhoneNote style={{ fontSize: 12, marginBottom: 6 }} />}
             <a href="mailto:admin@egcomfort.com" style={{ color: C.muted, fontSize: 13, textDecoration: "none" }}
               onMouseEnter={e => e.currentTarget.style.color = C.text} onMouseLeave={e => e.currentTarget.style.color = C.muted}>admin@egcomfort.com</a>
           </div>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Pages</div>
             <nav aria-label="Footer" className="eg-foot-nav">
-              {FOOTER_PAGES.map(([l, href]) => (
+              {M.footer.map(([l, href]) => (
                 <a key={href} href={href} {...cur(href, current)} style={href === current ? { ...link, color: C.text } : link}
                   onMouseEnter={e => e.currentTarget.style.color = C.muted} onMouseLeave={e => e.currentTarget.style.color = C.faint}>{l}</a>
               ))}
@@ -1687,14 +1884,21 @@ function Footer({ current = "" }) {
           </div>
           <div>
             <div style={{ fontSize: 12, fontWeight: 600, color: C.faint, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 14 }}>Service Area</div>
-            <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.8, margin: 0 }}>
-              Serving McKinney & North Dallas–Fort Worth: McKinney, Frisco, Allen, Plano, Prosper, Celina, Fairview, Lucas and nearby North DFW cities.
+            <p style={{ color: C.faint, fontSize: 12, lineHeight: 1.8, margin: "0 0 10px" }}>
+              {M.area}
             </p>
+            {showMarketLinks(M.key) && <nav aria-label="Markets" className="eg-foot-mkts">
+              {FOOTER_MARKETS.map(([l, href, k]) => (
+                <a key={k} href={href} {...(k === M.key ? { "aria-current": "true" } : {})} style={{ ...link, color: k === M.key ? C.text : C.muted }}>{l}</a>
+              ))}
+            </nav>}
           </div>
         </div>
         <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${C.border}, transparent)`, marginBottom: 20 }} />
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 10 }}>
           <p style={{ color: C.faint, fontSize: 12, margin: 0 }}>© {new Date().getFullYear()} Energy Guys Comfort, LLC. All rights reserved.</p>
+          {/* Nevada license line: only once Nevada is live (tests require the license constants then). */}
+          {M.key === "NV" && NV_LIVE && nvLicenseLine() && <p style={{ color: C.faint, fontSize: 12, margin: 0, flexBasis: "100%" }}>{nvLicenseLine()}</p>}
           <p style={{ color: C.faint, fontSize: 12, margin: 0 }}>Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
         </div>
       </div>
@@ -1711,11 +1915,92 @@ function trackLocation(el) {
   return el.closest("[data-track-loc]")?.dataset.trackLoc || el.closest("section[id]")?.id || "page";
 }
 
+// Homepage section styles (Problem/Trust icon cards, first-step options,
+// compare chart, guarantee, quiz teaser). Inline styles can't do media queries.
+const HOME_CSS = `
+  .eg-icon{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18)}
+  .eg-icon-grid{display:grid;gap:12px}
+  @media(min-width:640px){.eg-icon-grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:1100px){.eg-icon-grid{grid-template-columns:repeat(4,1fr)}}
+  .eg-icon-card{background:${C.surface};border:1px solid ${C.border};border-radius:20px;padding:22px 22px 20px;transition:border-color .2s}
+  .eg-icon-card:hover{border-color:rgba(56,189,248,.3)}
+  .eg-icon-card .eg-icon{margin-bottom:14px}
+  .eg-icon-card h3{font-size:1.3rem;font-weight:700;line-height:1.25;letter-spacing:-.01em;margin-bottom:8px;color:${C.text}}
+  .eg-icon-card p{color:${C.muted};font-size:14.5px;line-height:1.6}
+  .eg-guarantee{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(135deg,rgba(132,204,22,.12),rgba(56,189,248,.08));border:1.5px solid rgba(132,204,22,.5);border-radius:16px;padding:18px 20px;margin:4px 0 24px}
+  .eg-guarantee p{font-size:15.5px;line-height:1.6;color:${C.text}}
+  .eg-guarantee strong{color:${C.limeLight};font-size:1.12rem;display:block;margin-bottom:2px}
+  .eg-paths{display:grid;gap:16px;margin-top:8px}
+  @media(min-width:900px){.eg-paths{grid-template-columns:1fr 1.15fr 1fr;align-items:stretch}}
+  .eg-path{background:${C.surface};border:1px solid ${C.border};border-radius:18px;padding:24px 22px;display:flex;flex-direction:column}
+  .eg-path-tag{font-size:14px;font-weight:700;color:${C.faint};margin-bottom:10px}
+  .eg-path h3{font-size:1.35rem;line-height:1.25;margin-bottom:10px;color:${C.text}}
+  .eg-path p{color:${C.muted};font-size:15px;line-height:1.65}
+  .eg-path-pick{border:1.5px solid rgba(132,204,22,.6);background:linear-gradient(160deg,rgba(132,204,22,.10),rgba(56,189,248,.06));box-shadow:0 0 48px rgba(132,204,22,.12)}
+  .eg-path-pick .eg-path-tag{color:${C.limeLight}}
+  .eg-chart-card{background:${C.surface};border:1px solid ${C.border};border-radius:20px;padding:8px;overflow:hidden}
+  .eg-chart{width:100%;border-collapse:separate;border-spacing:0;font-size:15px}
+  .eg-chart caption{caption-side:bottom;text-align:left;padding:10px 12px 4px;font-size:13px;color:${C.faint};line-height:1.6}
+  .eg-chart th,.eg-chart td{padding:16px 18px;text-align:center;vertical-align:middle;border-bottom:1px solid ${C.border}}
+  .eg-chart thead th{font-size:15px;font-weight:700;color:${C.text};vertical-align:bottom}
+  .eg-chart tbody th{text-align:left;font-weight:600;color:${C.text};width:32%}
+  .eg-chart tbody tr:last-child th,.eg-chart tbody tr:last-child td{border-bottom:0}
+  .eg-chart .eg-ours{background:linear-gradient(180deg,rgba(14,165,233,.12),rgba(132,204,22,.08));border-left:1.5px solid rgba(56,189,248,.45);border-right:1.5px solid rgba(56,189,248,.45)}
+  .eg-chart thead .eg-ours{border-top:1.5px solid rgba(56,189,248,.45);border-radius:14px 14px 0 0}
+  .eg-chart tbody tr:last-child .eg-ours{border-bottom:1.5px solid rgba(56,189,248,.45);border-radius:0 0 14px 14px}
+  .eg-chart thead .eg-ours small{display:block;font-size:13px;color:${C.limeLight};font-weight:700;margin-bottom:4px}
+  .eg-mark{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+  .eg-sym{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:16px;line-height:1}
+  .eg-yes .eg-sym{background:rgba(132,204,22,.16);color:${C.limeLight};border:1px solid rgba(132,204,22,.45)}
+  .eg-part .eg-sym{background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.4)}
+  .eg-no .eg-sym{background:rgba(248,113,113,.1);color:#fca5a5;border:1px solid rgba(248,113,113,.3)}
+  .eg-txt{font-size:14px;font-weight:600;color:${C.muted};line-height:1.35;max-width:190px}
+  .eg-yes .eg-txt{color:${C.text}}
+  .eg-chart sup,.eg-notes sup{color:${C.sky};font-weight:700}
+  .eg-cost{font-size:1.05rem;font-weight:800;color:${C.text};letter-spacing:-.01em;line-height:1.25}
+  .eg-cost small{display:block;font-size:14px;font-weight:500;color:${C.faint};letter-spacing:0}
+  .eg-ours .eg-cost{color:${C.lime}}
+  .eg-chart-foot{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin-top:22px}
+  .eg-promise{display:flex;gap:10px;align-items:center;font-size:1.05rem;font-weight:700;color:${C.text}}
+  .eg-promise b{color:${C.lime}}
+  .eg-notes{margin-top:18px;display:grid;gap:6px;max-width:900px}
+  .eg-notes p{font-size:13px;color:${C.faint};line-height:1.6}
+  .eg-fine-wide{display:grid;gap:6px}
+  .eg-fine-sm{display:none}
+  .eg-fine-sm summary{cursor:pointer;font-size:14px;font-weight:600;color:${C.muted};padding:10px 0;min-height:44px}
+  .eg-fine-sm[open] summary{margin-bottom:4px}
+  .eg-fine-sm > div{display:grid;gap:6px}
+  @media(max-width:719px){
+    .eg-chart-card{padding:0;background:none;border:0;overflow:visible}
+    .eg-chart thead{display:none}
+    .eg-chart,.eg-chart tbody{display:block}
+    .eg-chart tbody tr{display:grid;grid-template-columns:1fr;background:${C.surface};border:1px solid ${C.border};border-radius:16px;margin-bottom:12px;overflow:hidden}
+    .eg-chart caption{display:block;padding:0 2px 12px;caption-side:top}
+    .eg-chart tbody th{display:block;order:-2;width:auto;padding:14px 16px 10px;font-size:1.05rem;border-bottom:1px solid ${C.border}}
+    .eg-chart tbody td{display:grid;grid-template-columns:minmax(76px,34%) 1fr;align-items:center;gap:12px;text-align:left;padding:11px 16px;border-bottom:1px solid ${C.border}}
+    .eg-chart tbody td::before{content:attr(data-col);font-size:13.5px;font-weight:600;color:${C.muted};line-height:1.3}
+    .eg-chart tbody td.eg-ours{order:-1;border:0;border-bottom:1px solid rgba(56,189,248,.3);border-radius:0!important}
+    .eg-chart tbody td.eg-ours::before{color:${C.text};font-weight:700}
+    .eg-chart tbody tr td:last-child{border-bottom:0}
+    .eg-mark{flex-direction:row-reverse;justify-self:end;gap:8px}
+    .eg-txt{text-align:right;max-width:none}
+    .eg-cost{text-align:right;justify-self:end}
+    .eg-fine-wide{display:none}
+    .eg-fine-sm{display:block}
+  }
+  .eg-quiz{display:grid;gap:22px;align-items:center;border-radius:22px;border:1.5px solid rgba(56,189,248,.45);background:linear-gradient(135deg,rgba(14,165,233,.14) 0%,rgba(132,204,22,.08) 100%);padding:28px;box-shadow:0 0 60px rgba(56,189,248,.12)}
+  @media(min-width:760px){.eg-quiz{grid-template-columns:auto 1fr auto;gap:28px;padding:32px 36px}}
+  .eg-gauge{width:84px;height:84px;border-radius:20px;background:rgba(13,17,23,.6);border:1px solid rgba(56,189,248,.35);display:flex;align-items:center;justify-content:center}
+  .eg-quiz h2{font-size:${H2_SIZE};font-weight:800;line-height:1.2;letter-spacing:-.02em;margin-bottom:8px;color:${C.text}}
+  .eg-quiz p{color:${C.muted};font-size:15.5px;line-height:1.6}
+`;
+
 // Shared frame for the React pages: global styles, skip link, header, sticky
-// mobile bar, footer and click analytics. mbar: "lead" (Call + Get Your Price),
+// mobile bar, footer and click analytics. mbar: "lead" (Call + Get your price),
 // "photos" (Call + Send photos) or "done" (hidden).
 // current: this page's path, for aria-current in the menu and footer.
-function Shell({ home, current = "", mbar = "lead", children }) {
+function Shell({ home, current = "", mbar = "lead", market = "TX", children }) {
+  const M = MARKETS[marketOf(market)];
   // The sticky bar steps aside while the form (or the photo step) is on screen,
   // so it never covers the fields or the submit button.
   const [formInView, setFormInView] = useState(false);
@@ -1728,17 +2013,17 @@ function Shell({ home, current = "", mbar = "lead", children }) {
     return () => { io.disconnect(); setFormInView(false); };
   }, [mbar]);
 
-  // Analytics: phone taps and "Get Your Price" clicks anywhere on the page.
+  // Analytics: phone taps and "Get your price" clicks anywhere on the page.
   useEffect(() => {
     const onClick = e => {
       const el = e.target.closest?.("a, button");
       if (!el) return;
-      if (el.matches('a[href^="tel:"]')) { track("call_click", { location: trackLocation(el) }); return; }
-      if (/^Get (Your|My) Price$/.test(el.textContent.trim())) track("cta_click", { location: trackLocation(el) });
+      if (el.matches('a[href^="tel:"]')) { track("call_click", { location: trackLocation(el), market: M.key }); return; }
+      if (/^Get your price$/i.test(el.textContent.trim())) track("cta_click", { location: trackLocation(el), market: M.key });
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [M.key]);
 
   return (
     <div className="eg-root" style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "'DM Sans', system-ui, -apple-system, sans-serif", WebkitFontSmoothing: "antialiased" }}>
@@ -1759,31 +2044,49 @@ function Shell({ home, current = "", mbar = "lead", children }) {
             padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(13,17,23,0.93); backdrop-filter: blur(8px); border-top: 1px solid rgba(255,255,255,0.08); }
           .eg-mbar a { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; font-weight: 700; font-size: 15px; text-decoration: none; }
           .eg-root { padding-bottom: 72px; }
+          /* Room for the sticky bar under the hero buttons and the calculator. */
+          main > section#hero { padding-bottom: 72px; }
+          main > section#price { padding-bottom: 128px !important; }
         }
+        @media (max-width: 719px) { main > section#price { padding-bottom: 120px !important; } }
         @media (min-width: 600px) and (max-width: 1023px) { .eg-mbar { padding-left: max(16px, calc(50% - 280px)); padding-right: max(16px, calc(50% - 280px)); } }
+        ${HOME_CSS}
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: #0d1117; }
         ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 3px; }
       `}</style>
       <a href="#main" className="eg-skip">Skip to content</a>
-      <Header home={home} current={current} />
+      <Header home={home} current={current} market={M.key} />
       {mbar !== "done" && !formInView && (
         <nav className="eg-mbar" aria-label={mbar === "photos" ? "Call or send photos" : "Call or book"} data-track-loc="mobile_bar">
-          <a href={`tel:${PHONE_TEL}`} style={{ border: `1px solid ${C.border}`, color: C.text }}>Call</a>
+          <a href={`tel:${M.phoneTel}`} style={{ border: `1px solid ${C.border}`, color: C.text }}>Call</a>
           {mbar === "photos"
             ? <a href="#eg-photos" style={{ background: C.grad, color: "#0d1117" }}>Send photos</a>
-            : <a {...ctaProps(home)} style={{ background: C.grad, color: "#0d1117" }}>Get Your Price</a>}
+            : <a {...ctaProps(home, M.key)} style={{ background: C.grad, color: "#0d1117" }}>Get your price</a>}
         </nav>
       )}
       <main id="main">{children}</main>
-      <Footer current={current} />
+      <Footer current={current} market={M.key} />
     </div>
   );
 }
 
 export default function EGComfortWebsite() {
+  return <LandingPage market="TX" />;
+}
+
+// /las-vegas: the Nevada landing page (prerendered to dist/las-vegas.html;
+// head tags and the Nevada business JSON-LD from src/lib/pages.js). Same
+// components as the homepage with market="NV".
+export function LasVegasPage() {
+  return <LandingPage market="NV" />;
+}
+
+function LandingPage({ market }) {
+  const nv = market === "NV";
   // A lead sent earlier in this tab reopens on the photo step after a reload.
-  const [restored] = useState(() => (typeof window !== "undefined" ? loadLeadSession() : null));
+  // Only a lead from this market's page (Texas or Nevada) reopens here.
+  const [restored] = useState(() => (typeof window !== "undefined" ? loadLeadSession(market) : null));
   const [stage, setStage] = useState(restored ? "photos" : "lead");
   const formRef = useRef(null);
 
@@ -1802,7 +2105,7 @@ export default function EGComfortWebsite() {
   // Quick price check -> main form: prefill, keep the answers in the URL (a
   // reload keeps them), scroll to the form and put the cursor in Name.
   const continueToForm = vals => {
-    track("cta_click", { location: "price_check" });
+    track("cta_click", { location: "price_check", market });
     formRef.current?.prefill(vals);
     try { window.history.replaceState(null, "", `${window.location.pathname}${prefillSearch(vals)}#cta`); } catch { /* ignore */ }
     // Scroll the form card itself to just under the header: on phones the
@@ -1822,18 +2125,21 @@ export default function EGComfortWebsite() {
   };
 
   return (
-    <Shell home mbar={stage === "lead" ? "lead" : stage}>
-      <Hero />
-      <WatchBand />
-      {stage === "lead" && <QuickPrice onContinue={continueToForm} />}
-      <Problem />
-      <CompareTeaser />
-      <HowItWorks />
-      <Results />
-      <Trust />
-      <ScoreTeaser />
-      <FAQ />
-      <CTA formRef={formRef} restored={restored} onStage={setStage} />
+    <Shell home mbar={stage === "lead" ? "lead" : stage} market={market} current={nv ? "/las-vegas" : ""}>
+      <Hero market={market} />
+      <WatchBand market={market} />
+      {stage === "lead" && <QuickPrice onContinue={continueToForm} market={market} />}
+      <Problem market={market} />
+      <FirstStep market={market} />
+      {/* The comparison's cost ranges are Texas price guides, and the quiz and
+          savings estimate use North Texas rates: Texas page only. */}
+      {!nv && <CompareChart />}
+      <HowItWorks market={market} />
+      <Results market={market} />
+      <Trust market={market} />
+      {!nv && <ScoreTeaser />}
+      <FAQ market={market} />
+      <CTA formRef={formRef} restored={restored} onStage={setStage} market={market} />
     </Shell>
   );
 }
@@ -1851,7 +2157,7 @@ export function ScorePage() {
             The score is a rough guide. Aeroseal duct sealing is {PRICE_LINE}, with leakage measured before and after and a written report. See your price, send 4 photos, and we confirm everything on a quick 15-minute call. Nobody visits until you know the price.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-            <BtnPrimary href={PRICE_HREF}>Get Your Price</BtnPrimary>
+            <BtnPrimary href={PRICE_HREF}>Get your price</BtnPrimary>
             <BtnGhost href="/aeroseal-duct-sealing-dallas">How Aeroseal works</BtnGhost>
           </div>
         </div>

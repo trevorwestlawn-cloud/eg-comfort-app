@@ -23,9 +23,10 @@ function systemsText(sys) {
   return n ? `${n} system${n > 1 ? "s" : ""}` : "systems not given";
 }
 
+// Nevada leads (token mkt "NV") get "[NV] " in front, like the lead email.
 export function photosSubject(p, count) {
   const parts = ["Photos received", p.fn || "(no name)", p.zip || "(no ZIP)", systemsText(p.sys)];
-  return `${parts.join(" – ")} (${count} photo${count === 1 ? "" : "s"})`;
+  return `${p.mkt === "NV" ? "[NV] " : ""}${parts.join(" – ")} (${count} photo${count === 1 ? "" : "s"})`;
 }
 
 async function sendToGhl(p, photos, env) {
@@ -75,6 +76,7 @@ export async function handlePhotos(body, env = process.env) {
       firstName: p.fn || "",
       zip: p.zip || "",
       acSystems: p.sys || "",
+      market: p.mkt === "NV" ? "Nevada" : "Texas",
       photoCount: String(photos.length),
       photos: photoLines(photos).join("\n"),
       reference: p.ref,
