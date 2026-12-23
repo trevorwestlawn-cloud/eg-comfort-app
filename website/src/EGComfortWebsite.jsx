@@ -356,7 +356,7 @@ function Hero({ market = "TX" }) {
   const resultsLink = nv ? { href: "#results", onClick: toResults } : { href: "/results" };
   // Texas: the measured drop plus what the homeowner reports. Nevada: the
   // measured drop only, labelled as our own Texas home.
-  const wins = nv ? ["74.6% less duct leakage"] : ["75% less duct leakage", "More comfortable home", "Even heating", "Less dust"];
+  const wins = nv ? ["74.5% less duct leakage"] : ["74.5% less duct leakage", "More comfortable home", "Even heating", "Less dust"];
   return (
     <section id="hero" style={{ position: "relative", overflow: "hidden", background: C.bg }}>
       {/* Radial glows */}
@@ -396,8 +396,8 @@ function Hero({ market = "TX" }) {
           {/* Phones and tablets: the case study as one line (the card is desktop only). */}
           <a className="eg-hero-proof" {...resultsLink}>
             {nv
-              ? <>Marquee case study, our own home in McKinney, Texas: <strong>74.6% less duct leakage, measured.</strong> <span>See how →</span></>
-              : <>Marquee case study: <strong>75% less duct leakage.</strong> <span>See the results →</span></>}
+              ? <>Marquee case study, our own home in McKinney, Texas: <strong>74.5% less duct leakage, measured.</strong> <span>See how →</span></>
+              : <>Marquee case study: <strong>74.5% less duct leakage.</strong> <span>See the results →</span></>}
           </a>
         </div>
 
@@ -671,14 +671,14 @@ const CASE_STUDY_HOME = "Case study home: our own home in McKinney, Texas, seale
 function Results({ market = "TX" }) {
   const nv = marketOf(market) === "NV";
   const tiles = [
-    ["74.6%", "less duct leakage (measured)"],
+    ["74.5%", "less duct leakage (measured)"],
     ["296 → 75", "CFM at 25 Pa, whole home, from Aeroseal's certified report"],
   ];
   return (
     <section id="results" style={{ background: C.bg, padding: "72px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <h2 style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
-          Marquee case study: <GradText>{nv ? "74.6% less duct leakage, measured." : "75% less duct leakage, measured."}</GradText>
+          Marquee case study: <GradText>{nv ? "74.5% less duct leakage, measured." : "74.5% less duct leakage, measured."}</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.65, maxWidth: 640, marginBottom: 24 }}>
           {nv
@@ -688,7 +688,7 @@ function Results({ market = "TX" }) {
         <div className="eg-results-grid">
           <div>
             <div style={{ background: C.surface, border: `1px solid ${C.borderGlow}`, borderRadius: 16, padding: "18px 20px", marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.muted, marginBottom: 8 }}><span>Duct leakage, measured</span><span style={{ color: C.limeLight, fontWeight: 700 }}>74.6% less</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.muted, marginBottom: 8 }}><span>Duct leakage, measured</span><span style={{ color: C.limeLight, fontWeight: 700 }}>74.5% less</span></div>
               <div style={{ display: "grid", gridTemplateColumns: "48px 1fr", gap: "6px 10px", alignItems: "center", fontSize: 12, color: C.faint }}>
                 <span>Before</span><div style={{ height: 14, width: "100%", background: "#64748b", borderRadius: "0 4px 4px 0" }} />
                 <span>After</span><div style={{ height: 14, width: "25.5%", background: C.lime, borderRadius: "0 4px 4px 0" }} />
