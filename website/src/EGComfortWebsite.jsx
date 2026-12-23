@@ -338,7 +338,7 @@ function Header({ home = true, current = "", market = "TX" }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // HERO
 // ═════════════════════════════════════════════════════════════════════════════
-// Nevada has no jobs of its own yet: its proof is our own McKinney, Texas home,
+// Nevada has no jobs of its own yet: its proof is the McKinney, Texas case study,
 // labelled as such, and only the MEASURED leakage drop (the McKinney gas and
 // furnace results were a winter-heating result; Las Vegas is a cooling market).
 // On /las-vegas the McKinney proof is shown in full once, in #results: the hero
@@ -355,8 +355,8 @@ function Hero({ market = "TX" }) {
   const toResults = e => { if (document.getElementById("results")) { e.preventDefault(); scrollTo("results"); } };
   const resultsLink = nv ? { href: "#results", onClick: toResults } : { href: "/results" };
   // Texas: the measured drop plus what the homeowner reports. Nevada: the
-  // measured drop only, labelled as our own Texas home.
-  const wins = nv ? ["74.5% less duct leakage"] : ["74.5% less duct leakage", "More comfortable home", "Even heating", "Less dust"];
+  // measured drop only, labelled as the McKinney, Texas case study.
+  const wins = ["74.5% less duct leakage", "More comfortable home", "Even heating", "Less dust"];
   return (
     <section id="hero" style={{ position: "relative", overflow: "hidden", background: C.bg }}>
       {/* Radial glows */}
@@ -396,7 +396,7 @@ function Hero({ market = "TX" }) {
           {/* Phones and tablets: the case study as one line (the card is desktop only). */}
           <a className="eg-hero-proof" {...resultsLink}>
             {nv
-              ? <>Marquee case study, our own home in McKinney, Texas: <strong>74.5% less duct leakage, measured.</strong> <span>See how →</span></>
+              ? <>Marquee case study, McKinney, Texas: <strong>74.5% less duct leakage, measured.</strong> <span>See how →</span></>
               : <>Marquee case study: <strong>74.5% less duct leakage.</strong> <span>See the results →</span></>}
           </a>
         </div>
@@ -404,14 +404,12 @@ function Hero({ market = "TX" }) {
         {/* The marquee case study, beside the headline on desktop. */}
         <aside className="eg-marquee" aria-labelledby="eg-mq-h">
           <p className="eg-mq-h" id="eg-mq-h">Marquee case study</p>
-          {nv && <p className="eg-mq-where">Our own home in McKinney, Texas</p>}
+          {nv && <p className="eg-mq-where">McKinney, Texas</p>}
           <ul>
             {wins.map(w => <li key={w}><strong>{w}</strong></li>)}
           </ul>
-          <a className="eg-mq-see" {...resultsLink}>{nv ? "See the result →" : "See the results →"}</a>
-          <p className="eg-mq-note">{nv
-            ? "Leakage measured by Aeroseal's certified report. We don't have Las Vegas jobs to show yet."
-            : "Leakage measured by Aeroseal's certified report; comfort results reported by the homeowner."}</p>
+          <a className="eg-mq-see" {...resultsLink}>See the results →</a>
+          <p className="eg-mq-note">Leakage measured by Aeroseal's certified report; comfort results reported by the homeowner.</p>
         </aside>
       </div>
 
@@ -664,10 +662,11 @@ function HowItWorks({ market = "TX" }) {
 // ═════════════════════════════════════════════════════════════════════════════
 // The full report (run table, sealing graph, a year of bills and the complete
 // disclosure) lives on /results (public/results.html).
-// Nevada: measured leakage only, labelled as our own Texas home. No gas-bill
-// result (a winter-heating result) and no testimonial (it is about the furnace).
-// Required testimonial disclosure: the quote and results are from our own home.
-const CASE_STUDY_HOME = "Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025.";
+// Nevada shows the same case study (owner's decision), labelled as the
+// McKinney, Texas case study, with a note that Las Vegas savings mix differs.
+// Required testimonial disclosure (FTC material connection): the homeowner is
+// EG Comfort's owner.
+const CASE_STUDY_HOME = "Case study home in McKinney, Texas, sealed Oct 31, 2025. The homeowner is EG Comfort's owner.";
 function Results({ market = "TX" }) {
   const nv = marketOf(market) === "NV";
   const tiles = [
@@ -678,11 +677,11 @@ function Results({ market = "TX" }) {
     <section id="results" style={{ background: C.bg, padding: "72px 0" }}>
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
         <h2 style={{ fontSize: H2_SIZE, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, marginBottom: 12 }}>
-          Marquee case study: <GradText>{nv ? "74.5% less duct leakage, measured." : "74.5% less duct leakage, measured."}</GradText>
+          Marquee case study: <GradText>74.5% less duct leakage, measured.</GradText>
         </h2>
         <p style={{ color: C.muted, fontSize: "1.02rem", lineHeight: 1.65, maxWidth: 640, marginBottom: 24 }}>
           {nv
-            ? "Our own home in McKinney, Texas: 3,700 sq ft, two HVAC systems, sealed in one day. We don't have Las Vegas jobs to show yet, so this is the proof we have: Aeroseal's certified leakage report, before and after."
+            ? "A 3,700 sq ft McKinney, Texas home with two HVAC systems, sealed in one day. We don't have Las Vegas jobs to show yet."
             : "A 3,700 sq ft McKinney home with two HVAC systems, sealed in one day."}
         </p>
         <div className="eg-results-grid">
@@ -703,30 +702,17 @@ function Results({ market = "TX" }) {
               ))}
             </div>
           </div>
-          {nv ? (
-          <div>
-            <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 14px" }}>
-              Whole-home duct leakage went from 296.2 to 75.4 CFM at 25 Pa, measured by Aeroseal's equipment before and after sealing.
-            </p>
-            <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 18px" }}>
-              Your Las Vegas home gets the same test: leakage measured before sealing and again after, with a written report. That measured number is what we stand behind, not a promised bill.
-            </p>
-            <a href="/results" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", display: "inline-block", padding: "6px 0" }}>See the full McKinney report →</a>
-            <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>{CASE_STUDY_HOME} Leakage is measured. Its bill results were mostly about gas heating in a Texas winter and say little about a Las Vegas cooling bill, so we don't quote them here. Your results will vary; we don't promise a savings amount.</p>
-          </div>
-          ) : (
           <div>
             <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 18px" }}>
-              <strong>Observed:</strong> in the year after sealing we used about 10% less gas and 7% less electricity, roughly $860 a year at today's rates. That's a household result, not weather-adjusted, and not all of it is from sealing.
+              <strong>Observed:</strong> in the year after sealing the home used about 10% less gas and 7% less electricity, roughly $860 a year at today's rates. That's a household result, not weather-adjusted, and not all of it is from sealing.
             </p>
             <blockquote style={{ margin: "0 0 18px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
               <p style={{ color: C.text, fontSize: "1.05rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
               <footer style={{ color: C.muted, fontSize: 13 }}>— Stonebridge Ranch homeowner, McKinney</footer>
             </blockquote>
             <a href="/results" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", display: "inline-block", padding: "6px 0" }}>See the full results →</a>
-            <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>{CASE_STUDY_HOME} One home. Leakage is measured; bills are observed and have several causes. Your results will vary; we don't promise a savings amount.</p>
+            <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>{CASE_STUDY_HOME} One home. Leakage is measured; bills are observed and have several causes. {nv ? "Las Vegas homes use more cooling and less heating than this one, so your mix of gas and electric savings will differ. " : ""}Your results will vary; we don't promise a savings amount.</p>
           </div>
-          )}
         </div>
       </div>
       <style>{`.eg-results-grid{display:grid;gap:28px;align-items:start}.eg-results-grid>*{min-width:0}@media(min-width:900px){.eg-results-grid{grid-template-columns:1fr 1fr;gap:48px}}.eg-homecase{grid-template-columns:1fr 1fr}`}</style>

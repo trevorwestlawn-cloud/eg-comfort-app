@@ -324,8 +324,9 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   const body = stripComments(html.slice(html.indexOf("<body")));
   if (!NV_LIVE) assert.doesNotMatch(body, NO_CLAIMS);
   assert.ok(!body.includes("/savings-estimate") && !body.includes("/aeroseal-duct-sealing-dallas") && !body.includes("/home-efficiency-score"));
-  assert.ok(!/Stonebridge|\$580|\$860|less gas|furnace no longer/i.test(body), "no McKinney bill or furnace result");
-  assert.match(body, /our own home in McKinney, Texas/i);
+  assert.match(body, /Marquee case study, McKinney, Texas:/);
+  assert.ok(!/our own (mckinney )?home|our own house|our own ducts|we had our own/i.test(body), "no 'our own home' wording");
+  assert.match(body, /roughly \$860 a year/, "same case study results as Texas (owner's decision)");
   assert.match(body, /Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley\./);
   assert.ok(!/140\s*°F|140°/.test(body), "no 140°F");
   assert.match(body, /In many Las Vegas Valley homes the ducts run through a vented attic, one of the hottest places in the house on a summer afternoon\./);
@@ -337,12 +338,12 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.match(body, /Written before\/after report.*Sealed from the inside.*10-year Aeroseal limited seal warranty.*We never sell HVAC equipment/s);
   // McKinney proof once: the hero only points to #results; the heading uses 74.5%.
   assert.match(body, /Marquee case study: <span[^>]*>74\.5% less duct leakage, measured\.<\/span>/);
-  assert.match(body, /Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025\./);
+  assert.match(body, /Case study home in McKinney, Texas, sealed Oct 31, 2025\. The homeowner is EG Comfort&#x27;s owner\./);
   assert.ok(!/(^|[^.\d])75% less/.test(body), "74.5% everywhere, never 75%");
   const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section class="eg-strip"'));
   assert.ok(!hero.includes("296"), "hero doesn't repeat the full proof card");
   assert.match(hero, /href="#results"/);
-  assert.equal((body.match(/See the full McKinney report/g) || []).length, 1);
+  assert.equal((body.match(/See the full results →/g) || []).length, 1, "one link to the full case study, same as Texas");
   if (PHONE_NV_TEL === PHONE_TEL) assert.equal((body.match(/Texas office line; it also answers Las Vegas calls\. A local 702 number is coming\./g) || []).length, 3, "hero, Prefer to talk and footer");
   assert.ok(!body.includes("/hvac-partners"), "no HVAC Partners on /las-vegas");
   // The ZIP inputs point at their (empty until needed) live regions.
