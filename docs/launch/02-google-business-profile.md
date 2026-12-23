@@ -94,7 +94,7 @@ Google has been scaling back the public Q&A feature. If the profile still shows 
 
 Post 1 – measured case study (add the before/after report image, with no address visible)
 ```
-Before we offered Aeroseal to anyone, we sealed the ducts in our own McKinney home. Measured result from the Aeroseal certified leakage report: duct leakage fell 74.6%, from 296 to 75 CFM at 25 Pa. That's one home, measured before and after. Results vary from home to home.
+Before we offered Aeroseal to anyone, we sealed the ducts in our own McKinney home. Measured result from the Aeroseal certified leakage report: duct leakage fell 74.5%, from 296 to 75 CFM at 25 Pa. That's one home, measured before and after. Results vary from home to home.
 ```
 Button: **Learn more** → `https://egcomfort.com/?utm_source=google&utm_medium=organic&utm_campaign=gbp-post-casestudy`
 

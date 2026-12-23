@@ -335,10 +335,10 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.match(body, /New to the Las Vegas Valley, same setup as Texas: same price, Aeroseal-certified technicians from our partner Aeroseal dealer, and the same before-and-after test and written report\. All the work happens inside your ducts, so nothing on the outside of your home changes\./);
   // Trust strip under the hero (owner wording, Dec 2026).
   assert.match(body, /Written before\/after report.*Sealed from the inside.*10-year Aeroseal limited seal warranty.*We never sell HVAC equipment/s);
-  // McKinney proof once: the hero only points to #results; the heading uses 74.6%.
-  assert.match(body, /Marquee case study: <span[^>]*>74\.6% less duct leakage, measured\.<\/span>/);
+  // McKinney proof once: the hero only points to #results; the heading uses 74.5%.
+  assert.match(body, /Marquee case study: <span[^>]*>74\.5% less duct leakage, measured\.<\/span>/);
   assert.match(body, /Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025\./);
-  assert.ok(!/75% less/.test(body), "74.6%, not 75% less");
+  assert.ok(!/(^|[^.\d])75% less/.test(body), "74.5% everywhere, never 75%");
   const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section class="eg-strip"'));
   assert.ok(!hero.includes("296"), "hero doesn't repeat the full proof card");
   assert.match(hero, /href="#results"/);

@@ -8,7 +8,7 @@ Warranty: Aeroseal's 10-year limited warranty on the seal in residential duct sy
 
 ## Case study: EG Comfort's own McKinney home (one home)
 
-- Measured result (Aeroseal certified leakage reports, October 31, 2025): whole-home duct leakage fell from 296.2 to 75.4 CFM at 25 Pa, 74.6% less (about 75%). Equivalent leakage hole 7.5 in → 3.8 in. 8.0 → 2.0 CFM per 100 sq ft.
+- Measured result (Aeroseal certified leakage reports, October 31, 2025): whole-home duct leakage fell from 296.2 to 75.4 CFM at 25 Pa, 74.5% less. Equivalent leakage hole 7.5 in → 3.8 in. 8.0 → 2.0 CFM per 100 sq ft.
 - Observed household results (utility bills, not weather-adjusted, several causes; not a measurement of the ducts): in the 12 billing months after sealing, the home used about 10% less gas per day than in the 12 months before (6.48 → 5.80 CCF per day), about $580 a year at the December 2026 gas rate. Gas use from November to March was 20% lower, in a milder 2026 winter. Electricity, January–November, was 1,783 kWh (about 7%) lower, mostly in winter and spring; the home heats with gas, so most of the electricity change is not attributed to duct sealing.
 - Results vary from home to home.
 

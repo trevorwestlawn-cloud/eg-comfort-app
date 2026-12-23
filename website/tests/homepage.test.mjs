@@ -76,7 +76,7 @@ for (const key of ["home", "lv"]) {
     assert.ok(!/aerosolized sealant/.test(text(hero)), "long technical paragraph removed");
     assert.match(text(hero), /Aeroseal seals your ducts from the inside, even leaks behind walls and ceilings\./);
     assert.match(hero, /<p class="eg-mq-h" id="eg-mq-h">Marquee case study<\/p>/);
-    assert.match(text(hero.match(/<a class="eg-hero-proof"[\s\S]*?<\/a>/)[0]), nv ? /^Marquee case study, our own home in McKinney, Texas: 74\.6% less duct leakage, measured\./ : /^Marquee case study: 75% less duct leakage\. See the results →$/);
+    assert.match(text(hero.match(/<a class="eg-hero-proof"[\s\S]*?<\/a>/)[0]), nv ? /^Marquee case study, our own home in McKinney, Texas: 74\.5% less duct leakage, measured\./ : /^Marquee case study: 74.5% less duct leakage\. See the results →$/);
   });
 
   test(`${PAGES[key].path}: no section has more than one main button`, { skip }, () => {
@@ -135,7 +135,7 @@ test("/: quiz teaser is a text link under the FAQ (Texas only)", { skip }, () =>
 
 test("/: marquee case study keeps the testimonial and its disclosure", { skip }, () => {
   const s = section(page("home"), "results");
-  assert.match(text(s), /Marquee case study: 75% less duct leakage, measured\./);
+  assert.match(text(s), /Marquee case study: 74.5% less duct leakage, measured\./);
   assert.ok(s.includes("— Stonebridge Ranch homeowner, McKinney"), "attribution word for word");
   assert.match(text(s), /Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.match(text(s), /Leakage is measured; bills are observed and have several causes\. Your results will vary; we don't promise a savings amount\./);
@@ -148,7 +148,7 @@ test("/las-vegas: Nevada proof stays a labelled Texas home, measured only", { sk
   const card = hero.match(/<aside class="eg-marquee"[\s\S]*?<\/aside>/)[0];
   assert.match(card, /Marquee case study/);
   assert.match(text(card), /Our own home in McKinney, Texas/);
-  assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong><\/li>/g)].map(m => m[1]), ["74.6% less duct leakage"]);
+  assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong><\/li>/g)].map(m => m[1]), ["74.5% less duct leakage"]);
   assert.ok(!/comfort results|Even heating|Less dust/.test(text(card)), "no homeowner-reported results on Nevada");
   assert.ok(!html.includes('id="compare"') && !html.includes('id="score"'), "Texas-sourced compare and quiz stay off Nevada");
 });

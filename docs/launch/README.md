@@ -29,5 +29,5 @@ Texting registration (01, section F) can be submitted any time after step 4, onc
 
 - Price: $3,250 first AC system, $500 each additional (2 = $3,750, 3 = $4,250).
 - Flow: see price on site → send 4 photos → 15-minute call → sealing by Aeroseal-certified technicians. You contract with and pay EG Comfort.
-- Measured: 74.6% less duct leakage in our own McKinney home (296 → 75 CFM25). Bill changes are "observed," never promised.
+- Measured: 74.5% less duct leakage in our own McKinney home (296 → 75 CFM25). Bill changes are "observed," never promised.
 - Not claimed anywhere: warranties, financing, licenses, reviews or certifications that aren't confirmed in writing; reply times beyond "within one business day."
