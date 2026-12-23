@@ -717,7 +717,7 @@ function Results({ market = "TX" }) {
           ) : (
           <div>
             <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 18px" }}>
-              <strong>Observed:</strong> in the year after sealing we used about 10% less gas per day, roughly $580 a year at today's rate. That's a household result, not weather-adjusted, and not all of it is from sealing.
+              <strong>Observed:</strong> in the year after sealing we used about 10% less gas and 7% less electricity, roughly $860 a year at today's rates. That's a household result, not weather-adjusted, and not all of it is from sealing.
             </p>
             <blockquote style={{ margin: "0 0 18px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
               <p style={{ color: C.text, fontSize: "1.05rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>

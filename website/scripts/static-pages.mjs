@@ -236,7 +236,7 @@ const CHARTS = {
   gas: () => chart("gas", "Gas, every billing month (observed)", "CCF", GAS, "Year before sealing", "Year after sealing",
     (b, a) => `${num(b)} → ${num(a)} CCF over 12 billing months (the last one was short): about 10% less per day.`),
   elec: () => chart("elec", "Electricity, Jan–Nov (observed)", "kWh", ELEC, "2025 (before)", "2026 (after)",
-    (b, a) => `${num(b)} → ${num(a)} kWh: ${num(b - a)} kWh less, mostly in winter and spring. Not credited to sealing.`),
+    (b, a) => `${num(b)} → ${num(a)} kWh: ${num(b - a)} kWh less (about 7%, ≈$280 at our rate), mostly in winter and spring.`),
 };
 
 // "In the Las Vegas Valley?" bar at the top of /results, only once Nevada is live.

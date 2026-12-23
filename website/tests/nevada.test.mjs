@@ -236,7 +236,7 @@ test("static Nevada pages: head, schema, links and claims", () => {
     assert.ok(!/140\s*°F|140°/.test(body), `${name}: no 140°F claim`);
     assert.ok(!body.includes("/savings-estimate"), `${name}: no North Texas savings estimate link`);
     assert.ok(!body.includes("/aeroseal-duct-sealing-dallas"), `${name}: no Texas-titled page link`);
-    assert.ok(!/Stonebridge|\$580|less gas/.test(body), `${name}: no McKinney bill result or testimonial`);
+    assert.ok(!/Stonebridge|\$580|\$860|less gas/.test(body), `${name}: no McKinney bill result or testimonial`);
     for (const m of body.matchAll(/href="(\/[^"#?]*)[^"]*"/g)) {
       const p = m[1];
       if (p.startsWith("/las-vegas") || ["/", "/locations", "/results", "/hvac-partners", "/privacy", "/terms", "/page.css", "/site.js", "/favicon.svg", "/logo-192.webp"].includes(p)) continue;
@@ -324,7 +324,7 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   const body = stripComments(html.slice(html.indexOf("<body")));
   if (!NV_LIVE) assert.doesNotMatch(body, NO_CLAIMS);
   assert.ok(!body.includes("/savings-estimate") && !body.includes("/aeroseal-duct-sealing-dallas") && !body.includes("/home-efficiency-score"));
-  assert.ok(!/Stonebridge|\$580|less gas|furnace no longer/i.test(body), "no McKinney bill or furnace result");
+  assert.ok(!/Stonebridge|\$580|\$860|less gas|furnace no longer/i.test(body), "no McKinney bill or furnace result");
   assert.match(body, /our own home in McKinney, Texas/i);
   assert.match(body, /Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley\./);
   assert.ok(!/140\s*°F|140°/.test(body), "no 140°F");
