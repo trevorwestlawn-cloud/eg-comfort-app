@@ -6,7 +6,7 @@ Service area: McKinney & North Dallas–Fort Worth: McKinney, Frisco, Allen, Pla
 
 Warranty: Aeroseal's 10-year limited warranty on the seal in residential duct systems is passed on to you. It covers the seal itself. It doesn't cover later damage to the ducts or ductwork that's changed or replaced after sealing. Ask us for a copy of the warranty terms before you book; you also get them with your report.
 
-## Case study: EG Comfort's own McKinney home (one home)
+## Case study: McKinney, Texas (one home)
 
 - Measured result (Aeroseal certified leakage reports, October 31, 2025): whole-home duct leakage fell from 296.2 to 75.4 CFM at 25 Pa, 74.5% less. Equivalent leakage hole 7.5 in → 3.8 in. 8.0 → 2.0 CFM per 100 sq ft.
 - Observed household results (utility bills, not weather-adjusted, several causes; not a measurement of the ducts): in the 12 billing months after sealing, the home used about 10% less gas per day than in the 12 months before (6.48 → 5.80 CCF per day), about $580 a year at the December 2026 gas rate. Gas use from November to March was 20% lower, in a milder 2026 winter. Electricity, January–November, was 1,783 kWh (about 7%) lower, mostly in winter and spring, about $280 at the December 2026 all-in rate (about $0.157 per kWh); the furnace blower and AC run on electricity. Gas and electricity together: about $860 a year at current rates.
@@ -14,8 +14,8 @@ Warranty: Aeroseal's 10-year limited warranty on the seal in residential duct sy
 
 ## Pages
 
-- [Home](https://egcomfort.com/): what we do, the problems duct leakage can cause, how it works, a summary of our own home's results, top questions and the price form
-- [Results: our own McKinney home](https://egcomfort.com/results): the measured Aeroseal leakage report (run by run) and about a year of gas and electricity bills month by month, labelled as observed, with the full disclosure
+- [Home](https://egcomfort.com/): what we do, the problems duct leakage can cause, how it works, a summary of the McKinney case study, top questions and the price form
+- [Results: McKinney case study](https://egcomfort.com/results): the measured Aeroseal leakage report (run by run) and about a year of gas and electricity bills month by month, labelled as observed, with the full disclosure
 - [Pricing](https://egcomfort.com/pricing): price by number of AC systems, what's included, what can change the price, how quoting works, and a comparison with a new AC, solar and windows
 - [FAQ](https://egcomfort.com/faq): all common questions, including cost, who does the work, the warranty and hot rooms
 - [Home Efficiency Score](https://egcomfort.com/home-efficiency-score): an 8-question, about 1-minute quiz about comfort, airflow and duct health
@@ -30,5 +30,5 @@ Warranty: Aeroseal's 10-year limited warranty on the seal in residential duct sy
 - [Aeroseal duct sealing in the Las Vegas Valley](https://egcomfort.com/las-vegas): the Nevada page; same setup, process, price and warranty as Texas. Aeroseal-certified technicians do the sealing; EG Comfort manages the project and the homeowner pays EG Comfort. $3,250 for the first AC system and $500 for each additional system in the same home (5 or more quoted). See the price, send 4 photos, a 15-minute call, then sealing with leakage measured before and after and a written report. Aeroseal's 10-year limited warranty on the seal in residential duct systems is passed on to you.
 - [Las Vegas pricing](https://egcomfort.com/las-vegas/pricing) and [Las Vegas FAQ](https://egcomfort.com/las-vegas/faq)
 - Service area: Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley, Nevada. Residential only.
-- No Nevada jobs yet. The case study above is EG Comfort's own home in McKinney, Texas; no Nevada result is claimed, and its gas-bill result (mostly winter heating) is not presented as a guide to Las Vegas cooling bills.
+- No Nevada jobs yet. The Las Vegas pages show the McKinney, Texas case study above, labelled as a Texas home; Las Vegas homes use more cooling and less heating, so their mix of gas and electric savings will differ.
 - Nevada phone (702) 659-2941, admin@egcomfort.com.

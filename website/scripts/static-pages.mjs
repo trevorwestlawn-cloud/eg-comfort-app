@@ -194,7 +194,7 @@ ${fcol("co", "Company", links(company))}
 </footer>`;
 }
 
-// ── /results charts (our own McKinney home's bills) ──
+// ── /results charts (the McKinney case-study home's bills) ──
 const GAS = [["Nov", 213, 182], ["Dec", 347, 372], ["Jan", 538, 431], ["Feb", 462, 269], ["Mar", 226, 181], ["Apr", 170, 167], ["May", 111, 128], ["Jun", 35, 81], ["Jul", 40, 65], ["Aug", 31, 51], ["Sep", 85, 70], ["Oct", 99, 51]];
 const ELEC = [["Jan", 1697, 1531], ["Feb", 2565, 1630], ["Mar", 1982, 1057], ["Apr", 1816, 1572], ["May", 1917, 1460], ["Jun", 2247, 2254], ["Jul", 2261, 3154], ["Aug", 3046, 3424], ["Sep", 3931, 3852], ["Oct", 2737, 2833], ["Nov", 1784, 1433]];
 const num = n => n.toLocaleString("en-US");
@@ -236,7 +236,7 @@ const CHARTS = {
   gas: () => chart("gas", "Gas, every billing month (observed)", "CCF", GAS, "Year before sealing", "Year after sealing",
     (b, a) => `${num(b)} → ${num(a)} CCF over 12 billing months (the last one was short): about 10% less per day.`),
   elec: () => chart("elec", "Electricity, Jan–Nov (observed)", "kWh", ELEC, "2025 (before)", "2026 (after)",
-    (b, a) => `${num(b)} → ${num(a)} kWh: ${num(b - a)} kWh less (about 7%, ≈$280 at our rate), mostly in winter and spring.`),
+    (b, a) => `${num(b)} → ${num(a)} kWh: ${num(b - a)} kWh less (about 7%, ≈$280 at the home's rate), mostly in winter and spring.`),
 };
 
 // "In the Las Vegas Valley?" bar at the top of /results, only once Nevada is live.
@@ -422,7 +422,7 @@ ${rows}
       <div class="promise" style="padding:24px 26px">
         <h3 style="font-size:1.05rem">Planning a new AC anyway? Seal first.</h3>
         <p class="muted" style="margin:0 0 10px;font-size:15px">A new system on leaky ducts loses air the same way the old one did, and in a Las Vegas attic that air is lost to the hottest part of the house. Sealed ducts deliver more of the air your equipment makes. ENERGY STAR says sealing and insulating ducts can improve heating and cooling efficiency by as much as 20%; Aeroseal does the sealing part.</p>
-        <p style="margin:0;font-size:15px">Most people come to us about a hot room, not the bill. Bill savings vary by home, so we measure your leakage instead of promising a number. Our own proof so far is <a href="/results">our own home in McKinney, Texas</a>: 74.5% less duct leakage, measured.</p>
+        <p style="margin:0;font-size:15px">Most people come to us about a hot room, not the bill. Bill savings vary by home, so we measure your leakage instead of promising a number. Our proof so far is <a href="/results">the McKinney case study</a>: 74.5% less duct leakage, measured.</p>
       </div>
       <p class="note" style="margin-top:18px;max-width:900px;line-height:1.6">Efficiency figure: <a href="${ENERGY_STAR_URL}">ENERGY STAR, Duct Sealing</a>.</p>
     </div>
@@ -456,7 +456,7 @@ export function nvFaqPage(o = defaults()) {
       <div class="crumbs"><a href="/las-vegas">Las Vegas Valley</a> › FAQ</div>
       <div class="label">FAQ · Las Vegas Valley</div>
       <h1>Aeroseal duct sealing in Las Vegas: <span class="grad">common questions.</span></h1>
-      <p class="lead">Straight answers about price, the process and what sealing can and can't fix in a Las Vegas Valley home. More on <a href="/las-vegas">Aeroseal in the Las Vegas Valley</a>, <a href="/las-vegas/pricing">pricing</a> and <a href="/results">our own home's results</a> (McKinney, Texas).</p>
+      <p class="lead">Straight answers about price, the process and what sealing can and can't fix in a Las Vegas Valley home. More on <a href="/las-vegas">Aeroseal in the Las Vegas Valley</a>, <a href="/las-vegas/pricing">pricing</a> and <a href="/results">the McKinney, Texas case study</a>.</p>
     </div>
   </div>
 
