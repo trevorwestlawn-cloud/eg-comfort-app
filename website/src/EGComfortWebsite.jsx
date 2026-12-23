@@ -664,9 +664,8 @@ function HowItWorks({ market = "TX" }) {
 // disclosure) lives on /results (public/results.html).
 // Nevada shows the same case study (owner's decision), labelled as the
 // McKinney, Texas case study, with a note that Las Vegas savings mix differs.
-// Required testimonial disclosure (FTC material connection): the homeowner is
-// EG Comfort's owner.
-const CASE_STUDY_HOME = "Case study home in McKinney, Texas, sealed Oct 31, 2025. The homeowner is EG Comfort's owner.";
+// No testimonial quote is shown (owner's decision): measured and observed data only.
+const CASE_STUDY_HOME = "Case study home in McKinney, Texas, sealed Oct 31, 2025.";
 function Results({ market = "TX" }) {
   const nv = marketOf(market) === "NV";
   const tiles = [
@@ -706,10 +705,6 @@ function Results({ market = "TX" }) {
             <p style={{ color: C.text, fontSize: 15, lineHeight: 1.6, margin: "0 0 18px" }}>
               <strong>Observed:</strong> in the year after sealing the home used about 10% less gas and 7% less electricity, roughly $860 a year at today's rates. That's a household result, not weather-adjusted, and not all of it is from sealing.
             </p>
-            <blockquote style={{ margin: "0 0 18px", padding: "4px 0 4px 18px", borderLeft: `3px solid ${C.lime}` }}>
-              <p style={{ color: C.text, fontSize: "1.05rem", lineHeight: 1.6, margin: "0 0 6px" }}>"Our furnace used to run constantly. Now it heats the house and shuts off. No more cold spots, less dust, and the house is much more comfortable in every season."</p>
-              <footer style={{ color: C.muted, fontSize: 13 }}>— Stonebridge Ranch homeowner, McKinney</footer>
-            </blockquote>
             <a href="/results" style={{ color: C.sky, fontSize: 15, fontWeight: 600, textDecoration: "none", display: "inline-block", padding: "6px 0" }}>See the full results →</a>
             <p style={{ fontSize: 12, color: C.faint, lineHeight: 1.6, margin: "10px 0 0" }}>{CASE_STUDY_HOME} One home. Leakage is measured; bills are observed and have several causes. {nv ? "Las Vegas homes use more cooling and less heating than this one, so your mix of gas and electric savings will differ. " : ""}Your results will vary; we don't promise a savings amount.</p>
           </div>

@@ -338,7 +338,7 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.match(body, /Written before\/after report.*Sealed from the inside.*10-year Aeroseal limited seal warranty.*We never sell HVAC equipment/s);
   // McKinney proof once: the hero only points to #results; the heading uses 74.5%.
   assert.match(body, /Marquee case study: <span[^>]*>74\.5% less duct leakage, measured\.<\/span>/);
-  assert.match(body, /Case study home in McKinney, Texas, sealed Oct 31, 2025\. The homeowner is EG Comfort&#x27;s owner\./);
+  assert.match(body, /Case study home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.ok(!/(^|[^.\d])75% less/.test(body), "74.5% everywhere, never 75%");
   const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section class="eg-strip"'));
   assert.ok(!hero.includes("296"), "hero doesn't repeat the full proof card");

@@ -136,8 +136,8 @@ test("/: quiz teaser is a text link under the FAQ (Texas only)", { skip }, () =>
 test("/: marquee case study keeps the testimonial and its disclosure", { skip }, () => {
   const s = section(page("home"), "results");
   assert.match(text(s), /Marquee case study: 74.5% less duct leakage, measured\./);
-  assert.ok(s.includes("— Stonebridge Ranch homeowner, McKinney"), "attribution word for word");
-  assert.match(text(s), /Case study home in McKinney, Texas, sealed Oct 31, 2025\. The homeowner is EG Comfort's owner\./);
+  assert.ok(!/Stonebridge|<blockquote/.test(s), "no testimonial quote");
+  assert.match(text(s), /Case study home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.match(text(s), /Leakage is measured; bills are observed and have several causes\. Your results will vary; we don't promise a savings amount\./);
   assert.match(s, /href="\/results"[^>]*>See the full results →/);
 });
@@ -152,8 +152,8 @@ test("/las-vegas: same marquee case study, labelled as the McKinney, Texas case 
   assert.deepEqual([...card.matchAll(/<li><strong>([^<]+)<\/strong><\/li>/g)].map(m => m[1]), ["74.5% less duct leakage", "More comfortable home", "Even heating", "Less dust"]);
   const res = section(html, "results");
   assert.match(text(res), /roughly \$860 a year at today's rates/);
-  assert.match(text(res), /— Stonebridge Ranch homeowner, McKinney/);
-  assert.match(text(res), /Case study home in McKinney, Texas, sealed Oct 31, 2025\. The homeowner is EG Comfort's owner\./);
+  assert.ok(!/Stonebridge|<blockquote/.test(res), "no testimonial quote");
+  assert.match(text(res), /Case study home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.match(text(res), /Las Vegas homes use more cooling and less heating than this one/);
   assert.ok(!html.includes('id="compare"') && !html.includes('id="score"'), "Texas-sourced compare and quiz stay off Nevada");
 });
