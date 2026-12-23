@@ -10,6 +10,7 @@ import { zipFromSearch, prefillFromSearch, prefillSearch } from "../src/lib/lead
 import { leadSession, serializeLeadSession, restoreLeadSession, sessionForMarket } from "../src/lib/session.js";
 import { PAGES, pageForPath, pageHead } from "../src/lib/pages.js";
 import { NV_LIVE } from "../src/lib/market.js";
+import { PHONE_NV_DISPLAY } from "../src/lib/business.js";
 
 const REF = "abc123xyz0";
 const NOW = Date.UTC(2026, 11, 22, 12);
@@ -113,14 +114,14 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
       // The H1's two lines need a space between them in the HTML text.
       const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<!--.*?-->/g, "").replace(/<br\/?>/g, "").replace(/<[^>]+>/g, "");
       assert.equal(h1, "Hot or cold rooms? High bills? Dusty house? Your leaky ducts are losing the air you pay for.");
-      // Price in the hero price line, the quick price check, the first-step tag,
-      // the compare chart's cost row and the form.
+      // Price in the hero price line, the quick price check, the first-step
+      // options and the form (the full comparison is on /pricing#compare).
       const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
       const sections = [...main.matchAll(/<section id="([^"]+)"[\s\S]*?<\/section>/g)];
       const withPrice = sections.filter(m => /\$3,250/.test(m[0])).map(m => m[1]);
-      assert.deepEqual(withPrice, ["hero", "price", "first-step", "compare", "cta"], `price shown in ${withPrice}`);
+      assert.deepEqual(withPrice, ["hero", "price", "first-step", "cta"], `price shown in ${withPrice}`);
       // Shared navigation: same order as the static pages, Get your price -> /#price.
-      assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>Aeroseal<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/faq"[^>]*>FAQ<\/a><a href="\/hvac-partners"[^>]*>HVAC Partners<\/a><\/nav>/);
+      assert.match(html, /<nav aria-label="Main"[^>]*><a href="\/aeroseal-duct-sealing-dallas"[^>]*>How it works<\/a><a href="\/pricing"[^>]*>Pricing<\/a><a href="\/results"[^>]*>Results<\/a><a href="\/faq"[^>]*>FAQ<\/a><\/nav>/);
       assert.ok(!/<a [^>]*aria-current="page"/.test(html), "no current page on the homepage");
       // The location selector (once Nevada is live) marks North Texas as the current location.
       if (NV_LIVE) assert.match(html, /<a role="menuitemradio" aria-checked="true" href="\/" data-loc="TX" tabindex="-1">/);
@@ -136,7 +137,13 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
       assert.doesNotMatch(main, /aria-current/);
     }
     const menuLabels = [...mobileMenu(html).matchAll(/<a [^>]*>([^<]*(?:<!-- -->[^<]*)*)<\/a>/g)].map(m => m[1].replace(/<!-- -->/g, ""));
-    if (key !== "lv") assert.deepEqual(menuLabels, ["Get your price", "Aeroseal", "Duct Leakage Testing", "Results", "Pricing", "FAQ", "Home Efficiency Score", "Savings Estimate", "HVAC Partners", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
+    // Compact menu order: Get your price, locations, the four main links, "Not
+    // sure yet?" tools, For HVAC contractors (Texas only), Call, Email.
+    if (key !== "lv") assert.deepEqual(menuLabels, ["Get your price", "How it works", "Pricing", "Results", "FAQ", "Home Efficiency Score", "Savings Estimate", "For HVAC contractors", "Call (469) 863-6262", "Email admin@egcomfort.com"], `${page.file}: menu`);
+    else assert.deepEqual(menuLabels, ["Get your price", "How it works", "Pricing", "Results", "FAQ", `Call ${PHONE_NV_DISPLAY}`, "Email admin@egcomfort.com"], `${page.file}: menu`);
+    const menu = mobileMenu(html);
+    if (NV_LIVE) assert.ok(menu.indexOf("eg-mcta") < menu.indexOf('class="mloc"') && menu.indexOf('class="mloc"') < menu.indexOf(">How it works<"), `${page.file}: Get your price, then locations, then links`);
+    assert.equal(menu.includes('<p class="mnav-h">Not sure yet?</p>'), key !== "lv", `${page.file}: Not sure yet? heading`);
     if (key === "score") {
       assert.ok(html.includes(`<title>${PAGES.score.title}</title>`));
       for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);

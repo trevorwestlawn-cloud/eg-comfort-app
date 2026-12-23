@@ -64,7 +64,14 @@ test("compact menu: a Location group with both locations as rows, the current on
     assert.match(m, new RegExp(`<a class="mloc-row" href="${LOCATIONS[mk].home}" data-loc="${mk}" aria-current="true">`));
   }
   assert.ok(!mobileLocations("ALL").includes("aria-current"));
-  assert.equal(footerLocations("NV"), '<nav class="fmkts" aria-label="Locations"><span class="fmkts-h">Locations:</span> <a href="/">North Texas</a> <span class="fmkts-dot" aria-hidden="true">·</span> <a href="/las-vegas" aria-current="true">Las Vegas Valley</a> <span class="fmkts-dot" aria-hidden="true">·</span> <a href="/locations">All locations</a></nav>');
+  // Footer Locations column: own market first, each with its phone and cities, then All service areas.
+  const f = footerLocations("NV");
+  assert.match(f, /^      <nav class="fcol fcol-locs" aria-labelledby="fcol-locs-h">\n\s+<p class="fcol-h" id="fcol-locs-h">Locations<\/p>/);
+  assert.deepEqual([...f.matchAll(/<a class="floc-name" href="([^"]+)" data-loc="(\w+)"/g)].map(m => [m[1], m[2]]), [["/las-vegas", "NV"], ["/", "TX"]]);
+  assert.match(f, /<a class="floc-name" href="\/las-vegas" data-loc="NV" aria-current="true">Las Vegas Valley<\/a><a class="floc-tel" href="tel:\+1\d{10}">\(\d{3}\) \d{3}-\d{4}<\/a><p class="floc-cities">Las Vegas · Henderson · /);
+  assert.match(f, /<a href="\/locations">All service areas →<\/a>/);
+  assert.match(footerLocations("ALL"), /<a href="\/locations" aria-current="page">All service areas →<\/a>/);
+  assert.equal((footerLocations("TX", { ...defaults(), live: false }).match(/class="floc"/g) || []).length, 1, "Texas only before launch");
 });
 
 test("one stylesheet for the selector: page.css carries it, the React header injects it", () => {
@@ -120,7 +127,7 @@ test("/locations: both cards, same price, ZIP helper, head", () => {
   assert.ok(html.indexOf(`<p class="same-price">${SAME_PRICE_LINE}</p>`) > html.indexOf("</article>"));
   assert.match(html, /<label for="loc-zip">Not sure\? Enter your ZIP<\/label>/);
   assert.match(html, /<p id="loc-zip-out" class="zipout" role="status" aria-live="polite"><\/p>/);
-  assert.match(html, /<header>[\s\S]*<span class="loc-name">All locations<\/span>[\s\S]*<\/header>/);
+  assert.match(html, /<header data-shared[^>]*>[\s\S]*<span class="loc-name">All locations<\/span>[\s\S]*<\/header>/);
   // No network from the page's own script.
   const script = html.match(/<script>\n\(function \(\) \{\n  var LOCATIONS[\s\S]*?<\/script>/)[0];
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|\/api\//.test(script));
@@ -158,7 +165,7 @@ test("React /las-vegas: same selector markup as the static pages", { skip: exist
   assert.match(html, /<a role="menuitemradio" aria-checked="true" href="\/las-vegas" data-loc="NV" tabindex="-1">/);
   assert.match(html, /<a class="loc-all" role="menuitem" href="\/locations" tabindex="-1">/);
   assert.match(html, /<div class="mloc" role="group" aria-labelledby="mloc-h"><p class="mloc-h" id="mloc-h">Location<\/p>/);
-  assert.match(html, /<span class="fmkts-h">Locations:<\/span>/);
+  assert.match(html, /<nav class="fcol fcol-locs" aria-labelledby="fcol-locs-h"><p class="fcol-h" id="fcol-locs-h">Locations<\/p><div class="floc"><a class="floc-name" href="\/las-vegas" data-loc="NV" aria-current="true">Las Vegas Valley<\/a>/);
   const dist = readFileSync(join(root, "dist/locations.html"), "utf8");
   assert.equal(dist, read(LOC_PAGE), "dist/locations.html is the generated page");
 });

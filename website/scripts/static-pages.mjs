@@ -23,8 +23,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_DISPLAY, PHONE_NV_TEL, nvLicenseLine } from "../src/lib/business.js";
-import { NV_LIVE, MARKETS, MARKET_KEYS, LOCATIONS, ALL_LOCATIONS, LOCATIONS_URL, LOCATION_STORAGE_KEY, FOOTER_LOCATIONS, SAME_PRICE_LINE, showMarketLinks, nvPhoneNote, zipMarket, zipTxServed, zipLocation } from "../src/lib/market.js";
-import { LOCATION_CSS, PIN_PATH, PIN_DOT, CARET_PATH } from "../src/lib/locationSelect.js";
+import { NV_LIVE, MARKETS, MARKET_KEYS, LOCATIONS, ALL_LOCATIONS, LOCATIONS_URL, LOCATION_STORAGE_KEY, LEGAL, ALL_AREAS_LABEL, NOT_SURE_NV, SAME_PRICE_LINE, footerMarkets, priceUrl, showMarketLinks, nvPhoneNote, zipMarket, zipTxServed, zipLocation } from "../src/lib/market.js";
+import { LOCATION_CSS, CHROME_CSS, PIN_PATH, PIN_DOT, CARET_PATH } from "../src/lib/locationSelect.js";
 import { FAQS_NV } from "../src/lib/faqNv.js";
 import { SITE, ROBOTS_NOINDEX, nvAreaServed, telSchema } from "../src/lib/pages.js";
 
@@ -61,6 +61,11 @@ export const NV_URLS = ["/las-vegas", "/las-vegas/pricing", "/las-vegas/faq"];
 // from Texas pages and out of sitemap.xml until NV_LIVE). Its chrome is the
 // Texas one with no location current ("ALL").
 export const LOC_PAGE = "public/locations.html";
+// Pages both markets share. Their HTML is Texas; site.js swaps the header and
+// sticky-bar phone and the "Get your price" links to Las Vegas when the
+// visitor's saved location (localStorage egc_market) is NV. Marked
+// <header data-shared data-nv-tel=… data-nv-phone=… data-tx-phone=…>.
+export const SHARED_PAGES = ["public/results.html", "public/privacy.html", "public/terms.html", "public/hvac-partners.html", "public/404.html", LOC_PAGE];
 const SITEMAP_GATED = [...NV_URLS, LOCATIONS_URL];
 
 const link = (href, label, cur, indent) => `${indent}<a href="${href}"${href === cur ? ' aria-current="page"' : ""}>${esc(label)}</a>`;
@@ -104,13 +109,20 @@ ${rows}
 // Pages without a market of their own (/locations) use the Texas chrome.
 const chromeOf = mk => (mk === "NV" ? "NV" : "TX");
 
-export function header(cur, mk, o = defaults()) {
+export function header(cur, mk, o = defaults(), shared = false) {
   const M = MARKETS[chromeOf(mk)];
   const { tel, display } = o.phones[chromeOf(mk)];
   const links = showMarketLinks(mk, o.live);
   const main = M.nav.map(([l, h]) => link(h, l, cur, "      ")).join("\n");
-  const menu = M.menu.map(([l, h]) => link(h, l, cur, "          ")).join("\n");
-  return `<header>
+  // Compact menu: Get your price, locations, the four main links, "Not sure
+  // yet?" tools, For HVAC contractors, Call, Email (src/lib/market.js).
+  const menu = [
+    ...M.nav.map(([l, h]) => link(h, l, cur, "          ")),
+    ...(M.tools.length ? ['          <p class="mnav-h">Not sure yet?</p>', ...M.tools.map(([l, h]) => link(h, l, cur, "          "))] : []),
+    ...(M.partners ? [link(M.partners[1], M.partners[0], cur, "          ")] : []),
+  ].join("\n");
+  const sharedAttrs = shared ? ` data-shared data-nv-tel="${o.phones.NV.tel}" data-nv-phone="${o.phones.NV.display}" data-tx-phone="${o.phones.TX.display}"` : "";
+  return `<header${sharedAttrs}>
   <div class="wrap">
     <a class="brand" href="${M.home}" aria-label="${mk === "NV" ? "EG Comfort Las Vegas home" : "EG Comfort home"}"><img src="/logo-192.webp" width="48" height="48" alt="" /><span>EG Comfort<small>Energy Guys</small></span></a>
     <nav class="snav" aria-label="Main">
@@ -122,8 +134,8 @@ ${links ? `      ${locationSelect(mk)}\n` : ""}      <a class="btn btn-g hide-sm
       <details class="mnav">
         <summary aria-label="Menu"><svg class="mnav-o" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="mnav-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg></summary>
         <nav class="mnav-panel" aria-label="Menu">
-${links ? `          ${mobileLocations(mk)}\n` : ""}          <a class="btn btn-p" href="${M.priceHref}">Get your price</a>
-${menu}
+          <a class="btn btn-p" href="${M.priceHref}">Get your price</a>
+${links ? `          ${mobileLocations(mk)}\n` : ""}${menu}
           <a href="tel:${tel}">Call ${display}</a>
           <a href="mailto:${EMAIL}">Email ${EMAIL}</a>
         </nav>
@@ -133,30 +145,51 @@ ${menu}
 </header>`;
 }
 
-// Footer locations line: "Locations: North Texas · Las Vegas Valley · All locations".
-export function footerLocations(mk) {
-  const a = FOOTER_LOCATIONS.map(([l, h, k]) => `<a href="${h}"${k ? (k === mk ? ' aria-current="true"' : "") : mk === "ALL" ? ' aria-current="page"' : ""}>${esc(l)}</a>`);
-  return `<nav class="fmkts" aria-label="Locations"><span class="fmkts-h">Locations:</span> ${a.join(' <span class="fmkts-dot" aria-hidden="true">·</span> ')}</nav>`;
+// Footer "Locations" column: each market with its phone and cities, the
+// page's own first, then "All service areas →" (only once Nevada is live).
+export function footerLocations(mk, o = defaults()) {
+  const keys = footerMarkets(mk, o.live);
+  const rows = keys.map(k => {
+    const L = LOCATIONS[k];
+    const { tel, display } = o.phones[k];
+    return `        <div class="floc"><a class="floc-name" href="${L.home}" data-loc="${k}"${k === mk ? ' aria-current="true"' : ""}>${esc(L.name)}</a><a class="floc-tel" href="tel:${tel}">${display}</a><p class="floc-cities">${L.cities.map(esc).join(" · ")}</p></div>`;
+  });
+  const all = keys.length > 1 ? `\n        <a href="${LOCATIONS_URL}"${mk === "ALL" ? ' aria-current="page"' : ""}>${esc(ALL_AREAS_LABEL)}</a>` : "";
+  return `      <nav class="fcol fcol-locs" aria-labelledby="fcol-locs-h">
+        <p class="fcol-h" id="fcol-locs-h">Locations</p>
+${rows.join("\n")}${all}
+      </nav>`;
 }
+
+const fcol = (id, title, body) => `      <nav class="fcol" aria-labelledby="fcol-${id}-h">
+        <p class="fcol-h" id="fcol-${id}-h">${esc(title)}</p>
+${body}
+      </nav>`;
 
 export function footer(cur, mk, o = defaults()) {
   const M = MARKETS[chromeOf(mk)];
   const { tel, display } = o.phones[chromeOf(mk)];
-  const links = M.footer.map(([l, h]) => link(h, l, cur, "      ")).join("\n");
-  const area = mk === "ALL" ? `Serving ${LOCATIONS.TX.name} (${LOCATIONS.TX.region}) and the ${LOCATIONS.NV.name}, Nevada.` : M.area;
   const nv = mk === "NV";
+  const area = mk === "ALL" ? `Serving ${LOCATIONS.TX.name} (${LOCATIONS.TX.region}) and the ${LOCATIONS.NV.name}, Nevada.` : M.area;
   const note = nv && !o.live ? "\n  <!-- OWNER-APPROVAL: Nevada contractor license number to display -->" : "";
-  const phoneNote = nv && nvNote(o) ? `\n    <p class="pnote">${esc(nvNote(o))}</p>` : "";
-  const mktNav = showMarketLinks(mk, o.live) ? `\n    ${footerLocations(mk)}` : "";
-  const license = nv && o.live && o.licenseLine ? `\n    <p class="license">${esc(o.licenseLine)}</p>` : "";
+  const phoneNote = nv && nvNote(o) ? `\n      <p class="pnote">${esc(nvNote(o))}</p>` : "";
+  const license = nv && o.live && o.licenseLine ? `\n      <p class="license">${esc(o.licenseLine)}</p>` : "";
+  const links = list => list.map(([l, h]) => link(h, l, cur, "        ")).join("\n");
+  const notSure = M.tools.length ? links(M.tools) : `        <p class="fcol-txt">${esc(NOT_SURE_NV)}</p>\n        <a href="tel:${tel}">Call ${display}</a>`;
+  const company = [...(M.partners ? [M.partners] : []), [EMAIL, `mailto:${EMAIL}`], ...LEGAL];
   return `<footer>${note}
   <div class="wrap">
-    <nav class="flinks" aria-label="Footer">
-${links}
-    </nav>
-    <p>${esc(area)} <a href="tel:${tel}">${display}</a> · <a href="mailto:${EMAIL}">${EMAIL}</a></p>${phoneNote}${mktNav}${license}
-    <p>© <span id="yr">2026</span> Energy Guys Comfort, LLC · <a href="/">egcomfort.com</a><br />
-    Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
+    <div class="fcols">
+${fcol("seal", "Duct sealing", links(M.sealing))}
+${footerLocations(mk, o)}
+${fcol("sure", "Not sure yet?", notSure)}
+${fcol("co", "Company", links(company))}
+    </div>
+    <div class="fbase">
+      <p>${esc(area)}</p>${phoneNote}${license}
+      <p>© <span id="yr">2026</span> Energy Guys Comfort, LLC · <a href="/">egcomfort.com</a><br />
+      Aeroseal® is a registered trademark of Aeroseal, LLC. EG Comfort is an independent company.</p>
+    </div>
   </div>
 </footer>`;
 }
@@ -222,14 +255,16 @@ export function applyChrome(t, file, o = defaults()) {
   const cur = file === LOC_PAGE ? LOCATIONS_URL : nv ? NV_PAGES[file] : TX_PAGES[file];
   const mk = file === LOC_PAGE ? "ALL" : nv ? "NV" : "TX";
   let n1 = 0, n2 = 0;
-  t = t.replace(/^<header>\n[\s\S]*?^<\/header>/m, () => { n1++; return header(cur, mk, o); });
+  t = t.replace(/^<header( data-shared[^>]*)?>\n[\s\S]*?^<\/header>/m, () => { n1++; return header(cur, mk, o, SHARED_PAGES.includes(file)); });
   t = t.replace(/^<footer>\n[\s\S]*?^<\/footer>/m, () => { n2++; return footer(cur, mk, o); });
   if (n1 !== 1 || n2 !== 1) throw new Error(`${file}: header ${n1}, footer ${n2}`);
   for (const [k, make] of Object.entries(CHARTS)) {
     t = t.replace(new RegExp(`<!--CHART:${k}-->[\\s\\S]*?<!--/CHART-->`), () => `<!--CHART:${k}-->${make()}<!--/CHART-->`);
   }
   if (file === "public/results.html") t = resultsBar(t, o);
-  return t.replace('<a class="btn btn-p" href="/#cta">Get your price</a>', '<a class="btn btn-p" href="/#price">Get your price</a>');
+  // "Get your price" goes to the quick price check (/#price), never the form (#cta).
+  return t.replace(/<a class="btn btn-p" href="\/#cta">Get your price<\/a>/g, '<a class="btn btn-p" href="/#price">Get your price</a>')
+    .replace(/href="\/\?systems=(\d)#cta"/g, (m, n) => `href="${priceUrl("TX", { systems: n })}"`);
 }
 
 // ── Nevada pages and /locations (head + body; header and footer come from applyChrome) ──
@@ -307,7 +342,7 @@ const ENERGY_STAR_URL = "https://www.energystar.gov/saveathome/heating-cooling/d
 export function nvPricingPage(o = defaults()) {
   const areaServed = nvAreaServed();
   const offers = [1, 2, 3, 4].map(n => ({ "@type": "Offer", name: `${n} AC system${n > 1 ? "s" : ""}`, price: String(3250 + 500 * (n - 1)), priceCurrency: "USD", ...(n === 1 ? { description: "Price for the first AC system; each additional system in the same home is $500." } : {}) }));
-  const rows = [1, 2, 3, 4].map(n => `              <tr><th scope="row">${n} system${n > 1 ? "s" : ""}</th><td>$${(3250 + 500 * (n - 1)).toLocaleString("en-US")}</td><td><a href="/las-vegas?systems=${n}#cta" aria-label="Get your price for ${n} system${n > 1 ? "s" : ""}">Start →</a></td></tr>`).join("\n");
+  const rows = [1, 2, 3, 4].map(n => `              <tr><th scope="row">${n} system${n > 1 ? "s" : ""}</th><td>$${(3250 + 500 * (n - 1)).toLocaleString("en-US")}</td><td><a href="${priceUrl("NV", { systems: n })}" aria-label="Get your price for ${n} system${n > 1 ? "s" : ""}">Start →</a></td></tr>`).join("\n");
   return nvHead({
     title: "Aeroseal Duct Sealing Cost in Las Vegas | EG Comfort",
     description: "Aeroseal duct sealing cost in the Las Vegas Valley: $3,250 for the first AC system, $500 for each additional. Leakage tests and written report included.",
@@ -341,7 +376,7 @@ export function nvPricingPage(o = defaults()) {
             <thead><tr><th scope="col">AC systems</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Start</span></th></tr></thead>
             <tbody>
 ${rows}
-              <tr class="total"><th scope="row">5 or more</th><td>Quoted</td><td><a href="/las-vegas?systems=5#cta" aria-label="Get a quote for 5 or more systems">Start →</a></td></tr>
+              <tr class="total"><th scope="row">5 or more</th><td>Quoted</td><td><a href="${priceUrl("NV", { systems: 5 })}" aria-label="Get a quote for 5 or more systems">Start →</a></td></tr>
             </tbody>
           </table>
         </div>
@@ -551,7 +586,7 @@ const CSS_END = "/* /LOCATION */\n";
 export function pageCss(t) {
   const i = t.indexOf(CSS_START), j = t.indexOf(CSS_END);
   if (i < 0 || j < i) throw new Error("page.css: LOCATION markers not found");
-  return t.slice(0, i + CSS_START.length) + LOCATION_CSS + "\n" + t.slice(j);
+  return t.slice(0, i + CSS_START.length) + LOCATION_CSS + "\n" + CHROME_CSS + "\n" + t.slice(j);
 }
 
 // ── sitemap.xml: the Nevada URLs only once Nevada is live ──

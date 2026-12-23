@@ -126,7 +126,7 @@ function Result({ result, systems }) {
       {result.notes.length > 0 && <ul>{result.notes.map((x) => <li key={x}>{x}</li>)}</ul>}
       <p className="muted">{DISCLAIMER}</p>
       <div className="row">
-        <a className="btn btn-p" href={n ? `/?systems=${n}#cta` : "/#cta"}>Get your price</a>
+        <a className="btn btn-p" href={n ? `/?systems=${n}#price` : "/#price"}>Get your price</a>
         <button type="button" className="btn btn-g" onClick={copy}>Copy this estimate</button>
         <span role="status">{copied}</span>
       </div>

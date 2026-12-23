@@ -50,7 +50,7 @@ test("ZIP note: gentle, only for ZIPs outside the page's market, never on partia
   for (const live of [false, true]) {
     assert.equal(zipNote("NV", "89101", live), null);
     assert.equal(zipNote("NV", "891", live), null);
-    assert.deepEqual(zipNote("NV", "75070", live), { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/" });
+    assert.deepEqual(zipNote("NV", "75070", live), { text: "That ZIP looks outside the Las Vegas Valley. Texas homes: see ", linkText: "egcomfort.com", href: "/?zip=75070#price" });
     assert.deepEqual(zipNote("NV", "10001", live), { text: "We currently serve the Las Vegas Valley and North Texas." });
     assert.equal(zipNote("TX", "75070", live), null);
     assert.equal(zipNote("TX", "76102", live), null, "Fort Worth is North DFW");
@@ -60,7 +60,7 @@ test("ZIP note: gentle, only for ZIPs outside the page's market, never on partia
   assert.deepEqual(zipNote("TX", "10001", true), { text: "We currently serve North Texas and the Las Vegas Valley." });
   assert.deepEqual(zipNote("TX", "10001", false), { text: "We currently serve North Texas." });
   // Texas pages point Nevada ZIPs to /las-vegas only once Nevada is live.
-  assert.deepEqual(zipNote("TX", "89052", true), { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas" });
+  assert.deepEqual(zipNote("TX", "89052", true), { text: "That ZIP looks like Nevada. Nevada homes: see ", linkText: "egcomfort.com/las-vegas", href: "/las-vegas?zip=89052#price" }, "carries the ZIP to the Las Vegas price check");
   assert.deepEqual(zipNote("TX", "89052", false), { text: "That ZIP looks outside our North Texas service area." });
   assert.deepEqual(zipNote(undefined, "89052"), zipNote("TX", "89052", NV_LIVE), "default market is Texas, default gate is NV_LIVE");
   assert.equal(zipNoteText(zipNote("TX", "89052", false)), "That ZIP looks outside our North Texas service area.");
@@ -95,7 +95,11 @@ test("every phone on the Nevada pages and in llms.txt's Nevada section is the Ne
   const tx = currentDigits("TX");
   assert.deepEqual(nvFiles().sort(), NV_STATIC.slice().sort());
   for (const file of nvFiles()) {
-    const found = read(file).match(phoneLike) || [];
+    // The footer's Locations column lists both markets, each with its own phone.
+    const html = read(file);
+    const locs = html.match(/<nav class="fcol fcol-locs"[\s\S]*?<\/nav>/)[0];
+    assert.ok(locs.includes(`tel:${PHONE_NV_TEL}`) && (!NV_LIVE || locs.includes(`tel:${PHONE_TEL}`)), `${file}: footer locations`);
+    const found = html.replace(locs, "").match(phoneLike) || [];
     assert.ok(found.length > 0, `${file}: has a phone number`);
     for (const m of found) assert.equal(digits(m), nv, `${file}: ${m}`);
   }
@@ -213,8 +217,8 @@ test("static Nevada pages: head, schema, links and claims", () => {
     // Nevada header: no HVAC Partners, Nevada links, Nevada price link, location selector with Nevada current.
     const head = html.match(/<header>[\s\S]*?<\/header>/)[0];
     const main = head.match(/<nav class="snav" aria-label="Main">([\s\S]*?)<\/nav>/)[1];
-    assert.deepEqual([...main.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ["/las-vegas#how", "/las-vegas#results", "/las-vegas/pricing", "/las-vegas/faq"]);
-    assert.ok(!head.includes("/hvac-partners") && !head.includes('href="/#price"'));
+    assert.deepEqual([...main.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ["/las-vegas#how", "/las-vegas/pricing", "/las-vegas#results", "/las-vegas/faq"]);
+    assert.ok(!head.includes("/hvac-partners") && !head.includes('href="/#price"') && !head.includes("Not sure yet?"), "no Texas-only menu items");
     // The selector shows on Nevada pages even before launch (the owner can get back to Texas).
     assert.match(head, /<span class="sr-only">Location: <\/span><span class="loc-name">Las Vegas Valley<\/span>/);
     assert.match(head, /<a role="menuitemradio" aria-checked="false" href="\/" data-loc="TX" tabindex="-1">/);
@@ -239,13 +243,14 @@ test("static Nevada pages: head, schema, links and claims", () => {
       assert.fail(`${name}: unexpected link ${p}`);
     }
   }
-  // Price table rows go to the Nevada form, prefilled.
+  // Price table rows go to the Nevada price check, prefilled.
   const pricing = read(NV_STATIC[0]);
-  for (const n of [1, 2, 3, 4, 5]) assert.ok(pricing.includes(`href="/las-vegas?systems=${n}#cta"`), `systems=${n}`);
+  for (const n of [1, 2, 3, 4, 5]) assert.ok(pricing.includes(`href="/las-vegas?systems=${n}#price"`), `systems=${n}`);
+  assert.ok(!pricing.includes("#cta"), "no deep links to the form");
   assert.match(pricing, /Efficiency figure: <a href="https:\/\/www\.energystar\.gov\/saveathome\/heating-cooling\/duct-sealing">ENERGY STAR, Duct Sealing<\/a>\./);
 });
 
-test("location selector and footer locations line: Nevada pages and /locations always, Texas pages only once live", () => {
+test("location selector and footer Locations column: Nevada pages and /locations always, Texas pages only once live", () => {
   const files = [...readdirSync(`${root}public`).filter(f => f.endsWith(".html") && !f.startsWith("google")).map(f => `${root}public/${f}`), `${root}savings-estimate.html`, ...NV_STATIC];
   for (const file of files) {
     const html = read(file);
@@ -254,12 +259,15 @@ test("location selector and footer locations line: Nevada pages and /locations a
     const shown = nv || all || NV_LIVE;
     assert.equal((html.match(/<div class="loc">/g) || []).length, shown ? 1 : 0, `${file}: header selector`);
     assert.equal((html.match(/<div class="mloc" role="group" aria-labelledby="mloc-h">/g) || []).length, shown ? 1 : 0, `${file}: compact menu group`);
-    assert.equal((html.match(/<nav class="fmkts" aria-label="Locations">/g) || []).length, shown ? 1 : 0, `${file}: footer locations`);
+    const locs = html.match(/<nav class="fcol fcol-locs"[\s\S]*?<\/nav>/)[0];
+    assert.equal((locs.match(/class="floc"/g) || []).length, shown ? 2 : 1, `${file}: footer locations`);
+    assert.equal(locs.includes('href="/locations"'), shown, `${file}: All service areas`);
     if (shown && !all) {
       assert.match(html, new RegExp(`<a role="menuitemradio" aria-checked="true" href="${nv ? "/las-vegas" : "/"}" data-loc="${nv ? "NV" : "TX"}"`), file);
-      assert.match(html, new RegExp(`<a href="${nv ? "/las-vegas" : "/"}" aria-current="true">${nv ? "Las Vegas Valley" : "North Texas"}</a>`), `${file}: footer current`);
+      assert.match(locs, new RegExp(`<a class="floc-name" href="${nv ? "/las-vegas" : "/"}" data-loc="${nv ? "NV" : "TX"}" aria-current="true">${nv ? "Las Vegas Valley" : "North Texas"}</a>`), `${file}: footer current`);
+      // The page's own market is listed first.
+      assert.ok(locs.indexOf(`data-loc="${nv ? "NV" : "TX"}"`) < locs.indexOf(`data-loc="${nv ? "TX" : "NV"}"`), `${file}: own market first`);
     }
-    if (shown) assert.match(html, /<span class="fmkts-h">Locations:<\/span> <a href="\/"[^>]*>North Texas<\/a> <span class="fmkts-dot" aria-hidden="true">·<\/span> <a href="\/las-vegas"[^>]*>Las Vegas Valley<\/a> <span class="fmkts-dot" aria-hidden="true">·<\/span> <a href="\/locations"[^>]*>All locations<\/a><\/nav>/, `${file}: footer line`);
   }
 });
 
@@ -300,17 +308,19 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.deepEqual(ld.find(o => o["@type"] === "BreadcrumbList").itemListElement.map(i => i.item), ["https://egcomfort.com/", "https://egcomfort.com/las-vegas"]);
   // Sections in the spec's order; the price check is #price.
   const ids = [...html.matchAll(/<section id="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(ids, ["hero", "watch", "price", "problem", "first-step", "how", "results", "trust", "faq", "cta"]);
+  assert.deepEqual(ids, ["hero", "price", "first-step", "results", "how", "trust", "faq", "cta"]);
   // Nevada navigation, phone and price links.
   assert.equal(html.includes('<meta name="robots" content="noindex,nofollow" />'), !NV_LIVE, "noindex until Nevada is live");
-  assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/las-vegas#results">Results<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
+  assert.match(html, /<nav aria-label="Main" class="eg-nav"><a href="\/las-vegas#how">How it works<\/a><a href="\/las-vegas\/pricing">Pricing<\/a><a href="\/las-vegas#results">Results<\/a><a href="\/las-vegas\/faq">FAQ<\/a><\/nav>/);
   assert.match(html, /<span class="sr-only">Location: <\/span><span class="loc-name">Las Vegas Valley<\/span><span class="loc-short">Las Vegas<\/span>/);
   assert.match(html, /<a role="menuitemradio" aria-checked="true" href="\/las-vegas" data-loc="NV" tabindex="-1">/);
   assert.ok(!html.includes('href="/#price"'), "every Get your price stays on /las-vegas");
-  for (const m of html.match(/href="tel:[^"]+"/g)) assert.equal(m, `href="tel:${PHONE_NV_TEL}"`);
+  // Every phone is the Nevada one, except the footer's list of both locations.
+  const locs = html.match(/<nav class="fcol fcol-locs"[\s\S]*?<\/nav>/)[0];
+  for (const m of html.replace(locs, "").match(/href="tel:[^"]+"/g)) assert.equal(m, `href="tel:${PHONE_NV_TEL}"`);
   assert.equal(/<!-- OWNER-APPROVAL: Nevada contractor license number to display --><footer/.test(html), !NV_LIVE);
   assert.match(html, /<a class="mloc-row" href="\/las-vegas" data-loc="NV" aria-current="true">/, "compact menu: Nevada current");
-  assert.match(html, /<nav aria-label="Locations" class="eg-foot-mkts fmkts"/, "footer locations line");
+  assert.match(locs, /<a class="floc-name" href="\/las-vegas" data-loc="NV" aria-current="true">Las Vegas Valley<\/a>/, "footer Locations column");
   const body = stripComments(html.slice(html.indexOf("<body")));
   if (!NV_LIVE) assert.doesNotMatch(body, NO_CLAIMS);
   assert.ok(!body.includes("/savings-estimate") && !body.includes("/aeroseal-duct-sealing-dallas") && !body.includes("/home-efficiency-score"));
@@ -319,16 +329,17 @@ test("prerender: /las-vegas is Nevada through and through", { skip: existsSync(l
   assert.match(body, /Serving Las Vegas, Henderson, North Las Vegas, Summerlin, Spring Valley, Enterprise, Paradise, Boulder City and across the Las Vegas Valley\./);
   assert.ok(!/140\s*°F|140°/.test(body), "no 140°F");
   assert.match(body, /In many Las Vegas Valley homes the ducts run through a vented attic, one of the hottest places in the house on a summer afternoon\./);
+  assert.match(body, /Hot rooms, AC running all afternoon, desert dust, or told you need a new unit\? You have three options\./);
   assert.match(body, /Upstairs too hot by 4 p\.m\.\? AC running nonstop through an NV Energy summer\? Leaky attic ducts are a common cause, and we measure yours before and after sealing\./);
-  assert.match(body, /Leaky return ducts can pull dusty attic air in\. Sealing them can mean less of it gets in, but it isn&#x27;t a filter\./);
+  assert.match(body, /It isn&#x27;t a filter\./);
   assert.match(body, /New to the Las Vegas Valley, same setup as Texas: same price, Aeroseal-certified technicians from our partner Aeroseal dealer, and the same before-and-after test and written report\. All the work happens inside your ducts, so nothing on the outside of your home changes\./);
-  assert.match(body, /Price posted up front/);
-  assert.ok(!body.includes("Price posted, no surprises"));
+  // Trust strip under the hero (owner wording, Dec 2026).
+  assert.match(body, /Written before\/after report.*Sealed from the inside.*10-year Aeroseal limited seal warranty.*We never sell HVAC equipment/s);
   // McKinney proof once: the hero only points to #results; the heading uses 74.6%.
   assert.match(body, /Marquee case study: <span[^>]*>74\.6% less duct leakage, measured\.<\/span>/);
   assert.match(body, /Case study home: our own home in McKinney, Texas, sealed Oct 31, 2025\./);
   assert.ok(!/75% less/.test(body), "74.6%, not 75% less");
-  const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section id="watch"'));
+  const hero = body.slice(body.indexOf('<section id="hero"'), body.indexOf('<section class="eg-strip"'));
   assert.ok(!hero.includes("296"), "hero doesn't repeat the full proof card");
   assert.match(hero, /href="#results"/);
   assert.equal((body.match(/See the full McKinney report/g) || []).length, 1);

@@ -78,7 +78,7 @@ test("gate on vs off, generated in memory: links, sitemap, llms.txt, noindex, li
     assert.match(on[f], /<span class="sr-only">Location: <\/span><span class="loc-name">North Texas<\/span>/, `${f}: selector when live`);
     assert.match(on[f], /<a role="menuitemradio" aria-checked="true" href="\/" data-loc="TX" tabindex="-1">/, `${f}: Texas checked`);
     assert.match(on[f], /<a class="mloc-row" href="\/" data-loc="TX" aria-current="true">/, `${f}: compact menu group when live`);
-    assert.match(on[f], /<a href="\/las-vegas">Las Vegas Valley<\/a> <span class="fmkts-dot" aria-hidden="true">·<\/span> <a href="\/locations">All locations<\/a><\/nav>/, `${f}: footer locations when live`);
+    assert.match(on[f], /<a class="floc-name" href="\/las-vegas" data-loc="NV">Las Vegas Valley<\/a>[\s\S]*<a href="\/locations">All service areas →<\/a>\n\s*<\/nav>/, `${f}: footer locations when live`);
     assert.ok(!off[f].includes("/las-vegas") && !off[f].includes("/locations") && !off[f].includes('class="loc"'), `${f}: nothing when off`);
   }
   assert.ok(!on[LOC_PAGE].includes(NOINDEX) && off[LOC_PAGE].includes(NOINDEX), "/locations: noindex only when off");
@@ -136,9 +136,9 @@ test("gate on: a real build with NV_LIVE = true links Nevada, drops noindex and 
     assert.match(home, /<span class="sr-only">Location: <\/span><span class="loc-name">North Texas<\/span>/, "homepage selector: North Texas");
     assert.match(home, /<a role="menuitemradio" aria-checked="true" href="\/" data-loc="TX" tabindex="-1">/, "homepage selector: Texas checked");
     assert.match(home, /<a class="mloc-row" href="\/" data-loc="TX" aria-current="true">/, "homepage compact menu group");
-    assert.match(home, /<a href="\/las-vegas"[^>]*>Las Vegas Valley<\/a>/, "homepage footer link");
-    assert.match(home, /<a href="\/locations"[^>]*>All locations<\/a>/, "homepage footer All locations");
-    for (const f of ["pricing.html", "faq.html", "results.html", "aeroseal-duct-sealing-dallas.html"]) assert.ok(d(f).includes('<a href="/las-vegas">Las Vegas Valley</a> <span class="fmkts-dot" aria-hidden="true">·</span> <a href="/locations">All locations</a>'), f);
+    assert.match(home, /<a class="floc-name" href="\/las-vegas" data-loc="NV">Las Vegas Valley<\/a>/, "homepage footer link");
+    assert.match(home, /<a href="\/locations">All service areas →<\/a>/, "homepage footer All service areas");
+    for (const f of ["pricing.html", "faq.html", "results.html", "aeroseal-duct-sealing-dallas.html"]) assert.ok(d(f).includes('<a class="floc-name" href="/las-vegas" data-loc="NV">Las Vegas Valley</a>') && d(f).includes('<a href="/locations">All service areas →</a>'), f);
     assert.ok(!d("locations.html").includes(NOINDEX), "/locations indexable");
     assert.ok(d("sitemap.xml").includes("<loc>https://egcomfort.com/locations</loc>"), "/locations in sitemap");
     assert.ok(d("results.html").includes("In the Las Vegas Valley? Get your price →"));
