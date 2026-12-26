@@ -128,3 +128,15 @@ export function pageHead(html, key, live = NV_LIVE) {
   }
   return out.replace("</head>", `  <script type="application/ld+json">${breadcrumbJson(page)}</script>\n  </head>`);
 }
+
+// /hvac-partners (public/hvac-partners.html, copied by Vite as-is): its form
+// falls back to Formspree when /api/lead fails, reading the endpoint from
+// data-fallback="" on the form. scripts/prerender.mjs writes the build's
+// VITE_FORMSPREE_ENDPOINT (the homeowner form's fallback) into the built copy.
+// Anything but an https URL leaves it empty (no fallback: call/email message).
+export function partnerFallback(html, endpoint) {
+  const marker = 'data-fallback=""';
+  if (!html.includes(marker)) throw new Error("partnerFallback: data-fallback marker not found");
+  if (!/^https:\/\/[^\s"<>]+$/.test(endpoint || "")) return html;
+  return html.replace(marker, () => `data-fallback="${endpoint.replace(/&/g, "&amp;")}"`);
+}

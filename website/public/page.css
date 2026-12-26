@@ -40,6 +40,13 @@
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
   .note{font-size:12px;color:#8291a7}
   #status{font-size:15px}
+  .fld label{display:block;font-size:13px;font-weight:600;color:#f8fafc;margin-bottom:6px}
+  .fld .opt{font-weight:400;color:#8291a7}
+  .ferr{font-size:13px;color:#fca5a5;margin-top:6px}
+  .ferr[hidden]{display:none}
+  input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#f87171}
+  .fsum{font-size:13px;color:#fca5a5}
+  .fsum:empty{display:none}
   details{border-bottom:1px solid rgba(255,255,255,.08);padding:16px 0}
   summary{cursor:pointer;color:#f8fafc;font-weight:600}
   details p{margin:10px 0 0;color:#94a3b8}
@@ -62,8 +69,11 @@ header .row{flex-wrap:nowrap}
   .brand img{width:40px;height:40px}
   .mbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:60;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(13,17,23,.93);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08)}
   .mbar .btn{height:48px;padding:0}
+  .mbar{transition:opacity .15s,visibility .15s}
+  .mbar-off{opacity:0;visibility:hidden;pointer-events:none}
   body{padding-bottom:72px}
 }
+@media (prefers-reduced-motion: reduce){.mbar{transition:none}}
 .price{font-size:2.4rem;font-weight:800;color:#f8fafc;line-height:1}
 .checks{margin:0;padding:0;list-style:none;display:grid;gap:10px}
 .checks li{padding-left:28px;position:relative;color:#cbd5e1}

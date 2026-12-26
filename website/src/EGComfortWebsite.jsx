@@ -252,13 +252,24 @@ function Header({ home = true, current = "", market = "TX" }) {
   useEffect(() => {
     if (!open) return;
     const onKey = e => { if (e.key === "Escape") { setOpen(false); hamRef.current?.focus(); } };
+    // A click or tap outside the menu (and outside its button) closes it, like
+    // LocationSelect. Focus goes back to the menu button unless the tap moved
+    // it somewhere else on purpose (e.g. into a form field).
+    const onClick = e => {
+      if (hamRef.current?.contains(e.target) || panelRef.current?.contains(e.target)) return;
+      setOpen(false);
+      const a = document.activeElement;
+      if (!a || a === document.body || panelRef.current?.contains(a)) hamRef.current?.focus();
+    };
     document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
     const html = document.documentElement, body = document.body;
     const prev = [html.style.overflow, body.style.overflow];
     html.style.overflow = "hidden"; body.style.overflow = "hidden";
     panelRef.current?.querySelector("a,button")?.focus();
     return () => {
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
       html.style.overflow = prev[0]; body.style.overflow = prev[1];
     };
   }, [open]);
@@ -903,15 +914,27 @@ function ScoreTool({ page = false }) {
                   </div>
                   <h3 ref={focusRef} tabIndex={-1} id="eg-quiz-q" style={{ ...headStyle, fontWeight: 700, fontSize: 17, color: C.text, marginBottom: 20, lineHeight: 1.4 }}>{QUIZ[qIdx].q}</h3>
                   <div role="group" aria-labelledby="eg-quiz-q" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {QUIZ[qIdx].opts.map(opt => (
-                      <button key={opt.label} onClick={() => handleAnswer(opt)}
-                        style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", cursor: "pointer", color: C.text, fontSize: 14, fontFamily: "inherit", textAlign: "left", transition: "all 0.18s" }}
-                        onMouseEnter={e => { e.currentTarget.style.borderColor = C.sky; e.currentTarget.style.background = "rgba(56,189,248,0.06)"; }}
-                        onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.background = C.surfaceAlt; }}>
-                        {opt.label}
-                      </button>
-                    ))}
+                    {QUIZ[qIdx].opts.map(opt => {
+                      // The answer given earlier (after Back) stays marked.
+                      const picked = answers[qIdx] === opt;
+                      const idle = picked ? { borderColor: C.sky, background: "rgba(56,189,248,0.10)" } : { borderColor: C.border, background: C.surfaceAlt };
+                      return (
+                        <button key={opt.label} type="button" onClick={() => handleAnswer(opt)} aria-pressed={picked}
+                          style={{ background: idle.background, border: `1px solid ${idle.borderColor}`, borderRadius: 12, padding: "14px 16px", cursor: "pointer", color: C.text, fontSize: 14, fontWeight: picked ? 600 : 400, fontFamily: "inherit", textAlign: "left", transition: "all 0.18s", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
+                          onMouseEnter={e => { e.currentTarget.style.borderColor = C.sky; e.currentTarget.style.background = "rgba(56,189,248,0.06)"; }}
+                          onMouseLeave={e => { e.currentTarget.style.borderColor = idle.borderColor; e.currentTarget.style.background = idle.background; }}>
+                          <span>{opt.label}</span>
+                          {picked && <span aria-hidden="true" style={{ color: C.sky, fontWeight: 700 }}>✓</span>}
+                        </button>
+                      );
+                    })}
                   </div>
+                  {step > 1 && (
+                    <button type="button" onClick={() => go(step - 1)} className="eg-quiz-back"
+                      style={{ marginTop: 16, background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: 14, fontFamily: "inherit", padding: "10px 4px", minHeight: 44 }}>
+                      ← Back<span className="sr-only"> to question {step - 1}</span>
+                    </button>
+                  )}
                 </div>
               )}
 

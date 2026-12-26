@@ -163,35 +163,67 @@
         <p class="muted">Tell us a little about your shop and we'll call you within one business day to walk through partner pricing and how scheduling works.</p>
         <p class="muted">Prefer to talk now? <a href="tel:+14698636262">(469) 863-6262</a> · <a href="mailto:admin@egcomfort.com">admin@egcomfort.com</a></p>
       </div>
-      <form id="partner-form" novalidate>
+      <form id="partner-form" novalidate aria-label="Become a partner" data-fallback="">
         <div class="pair">
-          <input name="name" aria-label="Your name" placeholder="Your name *" autocomplete="name" required />
-          <input name="company" aria-label="Company" placeholder="Company *" autocomplete="organization" required />
+          <div class="fld">
+            <label for="pf-name">Your name</label>
+            <input id="pf-name" name="name" autocomplete="name" required />
+            <div class="ferr" id="pf-name-err" hidden></div>
+          </div>
+          <div class="fld">
+            <label for="pf-company">Company</label>
+            <input id="pf-company" name="company" autocomplete="organization" required />
+            <div class="ferr" id="pf-company-err" hidden></div>
+          </div>
         </div>
         <div class="pair">
-          <input name="phone" aria-label="Phone" type="tel" inputmode="tel" placeholder="Phone *" autocomplete="tel" required />
-          <input name="email" aria-label="Email" type="email" placeholder="Email *" autocomplete="email" required />
+          <div class="fld">
+            <label for="pf-phone">Phone</label>
+            <input id="pf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required />
+            <div class="ferr" id="pf-phone-err" hidden></div>
+          </div>
+          <div class="fld">
+            <label for="pf-email">Email</label>
+            <input id="pf-email" name="email" type="email" autocomplete="email" required />
+            <div class="ferr" id="pf-email-err" hidden></div>
+          </div>
         </div>
         <div class="pair">
-          <input name="license" aria-label="TDLR license number" placeholder="TDLR license # (optional)" />
-          <input name="area" aria-label="Area you serve" placeholder="Area you serve (e.g. Collin County)" />
+          <div class="fld">
+            <label for="pf-license">TDLR license # <span class="opt">(optional)</span></label>
+            <input id="pf-license" name="license" />
+          </div>
+          <div class="fld">
+            <label for="pf-area">Area you serve <span class="opt">(optional)</span></label>
+            <input id="pf-area" name="area" placeholder="e.g. Collin County" />
+          </div>
         </div>
         <div class="pair">
-          <select name="model" aria-label="How would you like to work?">
-            <option value="">How would you like to work?</option>
-            <option>Refer the job</option>
-            <option>You sell it, we deliver it</option>
-            <option>Not sure yet</option>
-          </select>
-          <select name="volume" aria-label="Jobs per month that might need sealing">
-            <option value="">Jobs that might need sealing / month</option>
-            <option>1–2</option><option>3–5</option><option>6–10</option><option>10+</option>
-          </select>
+          <div class="fld">
+            <label for="pf-model">How would you like to work? <span class="opt">(optional)</span></label>
+            <select id="pf-model" name="model">
+              <option value="">Choose…</option>
+              <option>Refer the job</option>
+              <option>You sell it, we deliver it</option>
+              <option>Not sure yet</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label for="pf-volume">Jobs per month that might need sealing <span class="opt">(optional)</span></label>
+            <select id="pf-volume" name="volume">
+              <option value="">Choose…</option>
+              <option>1–2</option><option>3–5</option><option>6–10</option><option>10+</option>
+            </select>
+          </div>
         </div>
-        <textarea name="notes" aria-label="Anything else" rows="3" placeholder="Anything else? (optional)"></textarea>
+        <div class="fld">
+          <label for="pf-notes">Anything else? <span class="opt">(optional)</span></label>
+          <textarea id="pf-notes" name="notes" rows="3"></textarea>
+        </div>
         <div class="hp" aria-hidden="true"><label>Leave this empty <input name="eg_hp" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="fsum" id="pf-summary" role="status"></div>
         <button class="btn btn-p" type="submit" id="submit">Send partner inquiry</button>
-        <div id="status" role="status" aria-live="polite"></div>
+        <div id="status" role="status" aria-live="polite" tabindex="-1"></div>
         <div class="note">We use your details only to follow up about partnering. <a href="/privacy">Privacy Policy</a></div>
       </form>
     </div>
@@ -254,20 +286,84 @@
 </footer>
 
 <script>
+// Partner form. Same rules and wording as the homeowner form (src/lib/leadForm.js):
+// per-field messages, the first invalid field gets focus, phone is 10 digits
+// (or 11 starting with 1). Delivery: /api/lead; if that fails (network error or
+// any non-2xx except 400 field errors), straight to Formspree (data-fallback,
+// written into dist/hvac-partners.html at build from VITE_FORMSPREE_ENDPOINT by
+// scripts/prerender.mjs, the same value the homeowner form's fallback uses).
+// Only when both fail does it ask the visitor to call or email.
 (function () {
   var loadedAt = Date.now();
   var form = document.getElementById("partner-form");
   var status = document.getElementById("status");
+  var summary = document.getElementById("pf-summary");
   var btn = document.getElementById("submit");
+  var MESSAGES = {
+    name: "Please enter your name.",
+    company: "Please enter your company name.",
+    phone: "Please enter a 10-digit phone number.",
+    email: "Please enter a valid email address, like name@example.com."
+  };
+  var ORDER = ["name", "company", "phone", "email"];
+  var f = form.elements;
+  var v = function (n) { return (f[n].value || "").trim(); };
+  var phoneOk = function (raw) {
+    var d = String(raw || "").replace(/\D/g, "");
+    return d.length === 10 || (d.length === 11 && d.charAt(0) === "1");
+  };
+  var validate = function () {
+    var e = {};
+    if (!v("name")) e.name = MESSAGES.name;
+    if (!v("company")) e.company = MESSAGES.company;
+    if (!phoneOk(v("phone"))) e.phone = MESSAGES.phone;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email").slice(0, 200))) e.email = MESSAGES.email;
+    return e;
+  };
+  var setError = function (n, msg) {
+    var input = f[n], box = document.getElementById("pf-" + n + "-err");
+    box.textContent = msg || "";
+    box.hidden = !msg;
+    if (msg) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", box.id); }
+    else { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
+  };
+  var countLine = function () {
+    var n = ORDER.filter(function (k) { return f[k].getAttribute("aria-invalid") === "true"; }).length;
+    summary.textContent = n ? "Please fix the " + (n === 1 ? "highlighted field" : n + " highlighted fields") + " above." : "";
+  };
+  var showErrors = function (errs) {
+    ORDER.forEach(function (k) { setError(k, errs[k]); });
+    countLine();
+    var first = ORDER.filter(function (k) { return errs[k]; })[0];
+    if (first) f[first].focus();
+  };
+  ORDER.forEach(function (k) {
+    f[k].addEventListener("input", function () {
+      if (f[k].getAttribute("aria-invalid") === "true") { setError(k, ""); countLine(); }
+    });
+  });
+  var say = function (ok, text) {
+    status.textContent = "";
+    status.style.color = ok ? "#a3e635" : "#fca5a5";
+    status.appendChild(document.createTextNode(text));
+  };
+  var fail = function () {
+    say(false, "Couldn't send. Please call ");
+    var tel = document.createElement("a");
+    tel.href = "tel:+14698636262"; tel.textContent = "(469) 863-6262"; tel.style.color = "inherit";
+    var mail = document.createElement("a");
+    mail.href = "mailto:admin@egcomfort.com"; mail.textContent = "admin@egcomfort.com"; mail.style.color = "inherit";
+    status.appendChild(tel);
+    status.appendChild(document.createTextNode(" or email "));
+    status.appendChild(mail);
+    status.appendChild(document.createTextNode("."));
+    status.focus();
+  };
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var f = form.elements;
-    var v = function (n) { return (f[n].value || "").trim(); };
-    if (!v("name") || !v("company") || !v("phone") || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) {
-      status.style.color = "#fca5a5";
-      status.textContent = "Please fill in your name, company, phone and a valid email.";
-      return;
-    }
+    var errs = validate();
+    if (Object.keys(errs).length) { status.textContent = ""; showErrors(errs); return; }
+    showErrors({});
     var message = [
       "HVAC PARTNER INQUIRY",
       "Company: " + v("company"),
@@ -277,26 +373,47 @@
       "Jobs per month: " + (v("volume") || "not given"),
       v("notes") ? "Notes: " + v("notes") : ""
     ].filter(Boolean).join("\n");
-    btn.disabled = true; btn.textContent = "Sending…"; status.textContent = "";
-    fetch("/api/lead", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: v("name"), phone: v("phone"), email: v("email"), issue: "hvacPartner",
-        message: message, eg_hp: v("eg_hp"), fillMs: Date.now() - loadedAt, pageUrl: location.href
-      })
-    }).then(function (r) {
-      if (r.status === 400) throw new Error("invalid");
-      if (!r.ok) throw new Error("server");
+    var payload = {
+      name: v("name"), phone: v("phone"), email: v("email"), issue: "hvacPartner",
+      message: message, eg_hp: v("eg_hp"), fillMs: Date.now() - loadedAt, pageUrl: location.href
+    };
+    var done = function () {
       if (window.va) window.va("event", { name: "partner_inquiry", data: { model: v("model") || "not given" } });
       form.reset();
-      status.style.color = "#a3e635";
-      status.textContent = "Thanks! We'll call you within one business day.";
-    }).catch(function (err) {
-      status.style.color = "#fca5a5";
-      status.textContent = err.message === "invalid"
-        ? "Please check your phone number and email."
-        : "Something went wrong. Please call (469) 863-6262 or email admin@egcomfort.com.";
+      say(true, "Thanks! We'll call you within one business day.");
+    };
+    var post = function (url, body) {
+      return fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body)
+      });
+    };
+    // Resolves "ok", "fields" (400 with field errors, already shown) or "error".
+    var viaApi = function () {
+      return post("/api/lead", payload).then(function (r) {
+        if (r.ok) return "ok";
+        if (r.status !== 400) return "fallback";
+        return r.json().catch(function () { return null; }).then(function (j) {
+          var errs = {};
+          (j && Array.isArray(j.fields) ? j.fields : []).forEach(function (k) { if (MESSAGES[k]) errs[k] = MESSAGES[k]; });
+          if (!Object.keys(errs).length) return "error";
+          showErrors(errs);
+          return "fields";
+        });
+      }, function () { return "fallback"; });
+    };
+    var viaEmail = function () {
+      var endpoint = form.getAttribute("data-fallback");
+      if (!endpoint) return Promise.resolve("error");
+      var body = { _subject: "New HVAC partner inquiry", company: v("company"), license: v("license"), area: v("area"), model: v("model"), volume: v("volume"), notes: v("notes") };
+      for (var k in payload) body[k] = payload[k];
+      return post(endpoint, body).then(function (r) { return r.ok ? "ok" : "error"; }, function () { return "error"; });
+    };
+    btn.disabled = true; btn.textContent = "Sending…"; status.textContent = "";
+    viaApi().then(function (r) { return r === "fallback" ? viaEmail() : r; }).then(function (r) {
+      if (r === "ok") done();
+      else if (r === "error") fail();
     }).finally(function () { btn.disabled = false; btn.textContent = "Send partner inquiry"; });
   });
 })();

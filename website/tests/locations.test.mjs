@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
+import { fakeDocument } from "./fakedom.mjs";
 import { zipLocation, LOCATIONS, NV_LIVE, SAME_PRICE_LINE, LOCATION_STORAGE_KEY } from "../src/lib/market.js";
 import { LOCATION_CSS } from "../src/lib/locationSelect.js";
 import { PHONE_DISPLAY, PHONE_TEL, PHONE_NV_TEL } from "../src/lib/business.js";
@@ -145,6 +146,34 @@ test("/locations: the inline ZIP helper is market.js's zipLocation and answers t
   assert.equal(ctx.zipLocation("75070").name, "North Texas");
   assert.equal(ctx.zipLocation("89123").name, "Las Vegas Valley");
   assert.match(ctx.zipLocation("10001").text, /^We don't serve that ZIP yet\./);
+});
+
+// Runs the page's inline script with ?zip=<q>; returns the live region's text.
+function locationsWithZip(search) {
+  const script = read(LOC_PAGE).match(/<script>\n(\(function \(\) \{\n  var LOCATIONS[\s\S]*?)<\/script>/)[1];
+  const doc = fakeDocument();
+  const store = { getItem: () => null };
+  vm.runInNewContext(script, { document: doc, location: { search }, localStorage: store, URLSearchParams, JSON, String });
+  return { out: doc.getElementById("loc-zip-out"), input: doc.getElementById("loc-zip"), form: doc.getElementById("loc-zip-form") };
+}
+
+test("/locations?zip=: a bad or empty ZIP asks for a 5-digit ZIP in the live region; a good one answers", () => {
+  for (const q of ["?zip=bad", "?zip=7507", "?zip=", "?zip=%3Cscript%3E"]) {
+    assert.equal(locationsWithZip(q).out.textContent, "Enter a 5-digit ZIP code.", q);
+  }
+  const ok = locationsWithZip("?zip=75070");
+  assert.equal(ok.input.value, "75070");
+  assert.equal(ok.out.textContent, "North Texas serves that ZIP. Go to North Texas →");
+  assert.equal(locationsWithZip("").out.textContent, "", "no ?zip=: nothing shown");
+  // Submit gives the same answer as the prefill.
+  const r = locationsWithZip("");
+  r.input.value = "abc";
+  r.form.dispatch("submit");
+  assert.equal(r.out.textContent, "Enter a 5-digit ZIP code.");
+  // Typing an unfinished ZIP stays quiet.
+  r.input.value = "750";
+  r.input.dispatch("input");
+  assert.equal(r.out.textContent, "");
 });
 
 test("/locations: the Nevada card drops the placeholder note once the Nevada number is its own", () => {

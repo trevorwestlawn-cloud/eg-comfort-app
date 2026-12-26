@@ -150,3 +150,12 @@ test("prerender: every page exists with one H1 and the right canonical", { skip:
     }
   }
 });
+
+test("React mobile menu: an outside click or tap closes it and focus returns to the menu button", () => {
+  const src = readFileSync(new URL("../src/EGComfortWebsite.jsx", import.meta.url), "utf8");
+  const header = src.slice(src.indexOf("function Header("), src.indexOf("\n  return (", src.indexOf("function Header(")));
+  assert.match(header, /if \(hamRef\.current\?\.contains\(e\.target\) \|\| panelRef\.current\?\.contains\(e\.target\)\) return;\n\s+setOpen\(false\);/);
+  assert.match(header, /if \(!a \|\| a === document\.body \|\| panelRef\.current\?\.contains\(a\)\) hamRef\.current\?\.focus\(\);/);
+  assert.match(header, /document\.addEventListener\("click", onClick\);/);
+  assert.match(header, /document\.removeEventListener\("click", onClick\);/, "listener removed when the menu closes");
+});

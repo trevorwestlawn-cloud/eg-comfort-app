@@ -181,3 +181,18 @@ test('typical answers do not reproduce the sample card', () => {
     assert.notDeepEqual(r.dims, SAMPLE_RESULT.dims, `dust ${dust} seal ${seal}`)
   }
 })
+
+// The quiz component (ScoreTool in src/EGComfortWebsite.jsx): Back control.
+// Behaviour checked in a browser (Playwright) too; this keeps the wiring.
+test('quiz: Back button from question 2 on, keeps the earlier answer marked', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../src/EGComfortWebsite.jsx', import.meta.url), 'utf8')
+  const tool = src.slice(src.indexOf('function ScoreTool'), src.indexOf('{/* RESULT */}'))
+  assert.match(tool, /\{step > 1 && \(\n\s+<button type="button" onClick=\{\(\) => go\(step - 1\)\}/, 'hidden on question 1, a real <button>')
+  assert.match(tool, /← Back<span className="sr-only"> to question \{step - 1\}<\/span>/)
+  assert.match(tool, /const picked = answers\[qIdx\] === opt;/)
+  assert.match(tool, /aria-pressed=\{picked\}/, 'the earlier answer is exposed as pressed')
+  // Answering only replaces the current question's answer, so going back and
+  // forward keeps the others.
+  assert.match(tool, /const next = answers\.map\(\(a, i\) => \(i === qIdx \? opt : a\)\);/)
+})
