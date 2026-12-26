@@ -78,6 +78,25 @@
   });
 })();
 
+// Sticky bar (.mbar, phones only): steps aside while a form on the page is on
+// screen (e.g. #partner-form), so it never covers the fields, the submit button
+// or the status/error line. Same IntersectionObserver approach as the React
+// pages (Shell in src/EGComfortWebsite.jsx).
+(function () {
+  var bar = document.querySelector(".mbar");
+  var forms = Array.prototype.slice.call(document.querySelectorAll("main form"));
+  if (!bar || !forms.length || typeof IntersectionObserver === "undefined") return;
+  var seen = new Map();
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { seen.set(e.target, e.isIntersecting); });
+    var off = Array.from(seen.values()).some(Boolean);
+    bar.classList.toggle("mbar-off", off);
+    if (off) { bar.setAttribute("aria-hidden", "true"); bar.setAttribute("inert", ""); }
+    else { bar.removeAttribute("aria-hidden"); bar.removeAttribute("inert"); }
+  }, { threshold: 0 });
+  forms.forEach(function (f) { io.observe(f); });
+})();
+
 // Click-to-load YouTube: <div class="video" data-yt="ID" data-title="…" data-name="process">
 (function () {
   document.querySelectorAll(".video[data-yt]").forEach(function (v) {

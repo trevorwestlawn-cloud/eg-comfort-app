@@ -5,8 +5,9 @@
 // built index.html.
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { PAGES, pageHead } from '../src/lib/pages.js'
+import { PAGES, pageHead, partnerFallback } from '../src/lib/pages.js'
 import { NV_LIVE } from '../src/lib/market.js'
+import { loadEnv } from 'vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const { render } = await import(`${root}dist-ssr/entry-server.js`)
@@ -24,4 +25,16 @@ for (const [key, page] of Object.entries(PAGES)) {
   writeFileSync(`${root}dist/${page.file}`, html)
   console.log(`prerender: wrote dist/${page.file}`)
 }
+
+// The /hvac-partners form (a static page Vite copies as-is) falls back to
+// Formspree when /api/lead fails, like the homeowner form. It reads the
+// endpoint from data-fallback on the form; write the same
+// VITE_FORMSPREE_ENDPOINT the homeowner form gets (Vite env files or the
+// build environment) into the built copy. Not set: stays empty, and the page
+// asks visitors to call or email when /api/lead fails.
+const env = loadEnv('production', root, 'VITE_')
+const partners = `${root}dist/hvac-partners.html`
+writeFileSync(partners, partnerFallback(readFileSync(partners, 'utf8'), env.VITE_FORMSPREE_ENDPOINT))
+console.log(`prerender: hvac-partners fallback ${env.VITE_FORMSPREE_ENDPOINT ? 'set' : 'not set'}`)
+
 rmSync(`${root}dist-ssr`, { recursive: true, force: true })

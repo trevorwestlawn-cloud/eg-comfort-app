@@ -201,14 +201,19 @@
       out.appendChild(a);
     }
   };
+  // Submit and ?zip= (the no-JS submit, or a link) give an answer or ask for
+  // a 5-digit ZIP; typing only answers once the ZIP is complete.
+  var check = function (zip) {
+    show(zip);
+    if (!zipLocation(zip)) out.textContent = "Enter a 5-digit ZIP code.";
+  };
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    show(input.value);
-    if (!zipLocation(input.value)) out.textContent = "Enter a 5-digit ZIP code.";
+    check(input.value);
   });
   input.addEventListener("input", function () { show(input.value); });
   var q = new URLSearchParams(location.search).get("zip");
-  if (q) { input.value = q.slice(0, 10); show(input.value); }
+  if (q !== null) { input.value = q.slice(0, 10); check(input.value); }
   // Highlight the location this visitor picked before (never redirects).
   var saved = null;
   try { saved = localStorage.getItem("egc_market"); } catch (err) { saved = null; }
